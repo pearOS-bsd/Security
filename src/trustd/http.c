@@ -29,9 +29,78 @@ static int wait_fd(int fd, short ev, double end) {
 	return r > 0 ? 1 : 0;
 }
 
+/* A name that getaddrinfo cannot resolve (the Mac's libinfo asks mDNSResponder, which a pearOS image may not run yet): the first A record from the name
+ * servers of /etc/resolv.conf over UDP (RFC 1035), after /etc/hosts.  Returns an IPv4 address in network order, 0 on failure. */
+static uint32_t resolve_a(const char *name, double end) {
+	char line[256];
+	FILE *f = fopen("/etc/hosts", "r");
+	while (f && fgets(line, sizeof line, f)) {
+		char addr[64], n1[128], n2[128];
+		if (line[0] == '#') continue;
+		int k = sscanf(line, "%63s %127s %127s", addr, n1, n2);
+		struct in_addr a;
+		if (k >= 2 && inet_pton(AF_INET, addr, &a) == 1 && (strcasecmp(n1, name) == 0 || (k == 3 && strcasecmp(n2, name) == 0))) { fclose(f); return a.s_addr; }
+	}
+	if (f) fclose(f);
+	f = fopen("/etc/resolv.conf", "r");
+	if (!f) return 0;
+	uint8_t q[300];
+	size_t ql = 12;
+	memset(q, 0, 12);
+	q[0] = (uint8_t)(getpid() >> 8); q[1] = (uint8_t)getpid(); q[2] = 1; q[5] = 1;	/* id, recursion desired, one question */
+	for (const char *p = name; *p; ) {
+		size_t l = strcspn(p, ".");
+		if (l == 0 || l > 63 || ql + l + 6 > sizeof q) { fclose(f); return 0; }
+		q[ql++] = (uint8_t)l; memcpy(q + ql, p, l); ql += l;
+		p += l; if (*p == '.') p++;
+	}
+	q[ql++] = 0; q[ql++] = 0; q[ql++] = 1; q[ql++] = 0; q[ql++] = 1;	/* type A, class IN */
+	uint32_t result = 0;
+	while (!result && fgets(line, sizeof line, f)) {
+		char ns[64];
+		struct sockaddr_in sa = { .sin_family = AF_INET, .sin_port = htons(53) };
+		if (sscanf(line, "nameserver %63s", ns) != 1 || inet_pton(AF_INET, ns, &sa.sin_addr) != 1) continue;
+		int s = socket(AF_INET, SOCK_DGRAM, 0);
+		if (s < 0) continue;
+		uint8_t r[512];
+		if (sendto(s, q, ql, 0, (struct sockaddr *)&sa, sizeof sa) == (ssize_t)ql && wait_fd(s, POLLIN, end)) {
+			ssize_t n = recv(s, r, sizeof r, 0);
+			if (n > 12 && r[0] == q[0] && r[1] == q[1] && (r[3] & 15) == 0) {
+				size_t i = 12;
+				for (int an = (r[6] << 8) | r[7], qd = (r[4] << 8) | r[5]; qd > 0 && i < (size_t)n; qd--) { while (i < (size_t)n && r[i]) i += (r[i] & 0xc0) == 0xc0 ? 2 : r[i] + 1; i += (r[i] & 0xc0) == 0xc0 ? 2 : 1; i += 4; (void)an; }
+				for (int an = (r[6] << 8) | r[7]; an > 0 && i + 12 <= (size_t)n; an--) {
+					while (i < (size_t)n && r[i] && (r[i] & 0xc0) != 0xc0) i += r[i] + 1;
+					i += (i < (size_t)n && (r[i] & 0xc0) == 0xc0) ? 2 : 1;
+					unsigned type = (r[i] << 8) | r[i + 1], rdlen = (r[i + 8] << 8) | r[i + 9];
+					if (type == 1 && rdlen == 4 && i + 14 <= (size_t)n) { memcpy(&result, r + i + 10, 4); break; }
+					i += 10 + rdlen;
+				}
+			}
+		}
+		close(s);
+	}
+	fclose(f);
+	return result;
+}
+
 static int connect_to(const char *host, const char *port, double end) {
 	struct addrinfo hints = { .ai_socktype = SOCK_STREAM, .ai_family = AF_UNSPEC }, *res = NULL, *a;
-	if (getaddrinfo(host, port, &hints, &res) != 0 || !res) return -1;
+	if (getaddrinfo(host, port, &hints, &res) != 0 || !res) {
+		uint32_t a = resolve_a(host, end);
+		if (!a) return -1;
+		struct sockaddr_in sa = { .sin_family = AF_INET, .sin_port = htons((uint16_t)atoi(port)) };
+		sa.sin_addr.s_addr = a;
+		int s = socket(AF_INET, SOCK_STREAM, 0);
+		if (s < 0) return -1;
+		fcntl(s, F_SETFL, fcntl(s, F_GETFL) | O_NONBLOCK);
+		int r = connect(s, (struct sockaddr *)&sa, sizeof sa);
+		if (r == 0 || (errno == EINPROGRESS && wait_fd(s, POLLOUT, end))) {
+			int err = 0; socklen_t l = sizeof err;
+			if (r == 0 || (getsockopt(s, SOL_SOCKET, SO_ERROR, &err, &l) == 0 && err == 0)) return s;
+		}
+		close(s);
+		return -1;
+	}
 	int fd = -1;
 	for (a = res; a && fd < 0; a = a->ai_next) {
 		int s = socket(a->ai_family, a->ai_socktype, a->ai_protocol);
