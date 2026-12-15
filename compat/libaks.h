@@ -1,7 +1,11 @@
 /* The AppleKeyStore types trustd's and secd's headers name (there is no key store on pearOS).  SPDX-License-Identifier: BSD-2-Clause */
 #pragma once
 #include <stdint.h>
+#ifdef AKS_OPENSSL
+typedef unsigned char uuid_t[16];
+#else
 #include <uuid/uuid.h>
+#endif
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <stddef.h>
@@ -17,8 +21,11 @@ typedef uint32_t keybag_state_t;
 #define keybag_state_been_unlocked 4
 typedef struct aks_ref_key *aks_ref_key_t;
 /* Constants of AppleKeyStore that secd's sources name.  The key class numbers are our own choice (the Mac's are private); they are only compared and stored, never sent to Apple's clients. */
+#ifndef AKS_OPENSSL	/* AKS_OPENSSL: host unit test of src/secd/aks.c, no CoreFoundation there */
 #include <CoreFoundation/CoreFoundation.h>
+#endif
 enum { key_class_none = 0, key_class_ak = 6, key_class_ck = 7, key_class_dk = 8, key_class_aku = 9, key_class_cku = 10, key_class_dku = 11, key_class_akpu = 12, key_class_f = 13, key_class_last = 0x1f };
+#ifndef AKS_OPENSSL
 #define kAKSKeyOpEncrypt CFSTR("encrypt")
 #define kAKSKeyOpEncrpyt CFSTR("encrypt")
 #define kAKSKeyOpDecrypt CFSTR("decrypt")
@@ -33,9 +40,9 @@ enum { key_class_none = 0, key_class_ak = 6, key_class_ck = 7, key_class_dk = 8,
 #define kAKSKeyAcl CFSTR("acl")
 #define kAKSKeyAclParamRequirePasscode CFSTR("requirepasscode")
 #define kAppleKeyStoreLockStatusNotificationID "com.apple.mobile.keybagd.lock_status"
+#endif
 
 /* The calls of libaks that secd, SecAKSWrappers and the V7 item code make.  Prototypes follow their uses in Apple's sources; the key store behind them is ours (src/secd/aks.c). */
-#include <mach/kern_return.h>
 typedef int aks_return;
 enum { kAKSReturnSuccess = 0, kAKSReturnError = (int)0xe00002bc, kAKSReturnBadArgument = (int)0xe00002c2, kAKSReturnNotReady = (int)0xe00002d8, kAKSReturnTimeout = (int)0xe00002d6,
 	kAKSReturnNotFound = (int)0xe00002f0, kAKSReturnNoPermission = (int)0xe00002e2, kAKSReturnNotPrivileged = (int)0xe00002c1, kAKSReturnDecodeError = (int)0xe00002c9,
