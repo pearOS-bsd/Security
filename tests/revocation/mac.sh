@@ -17,9 +17,8 @@ kill $R 2>/dev/null || true
 # the same with other forms of the responder URL (information: which one does Apple's trustd fetch from?)
 for u in http://localhost:8888 http://localhost.localdomain:8888; do
 	sh "$H/pki.sh" "$W/pki2" "$u" >/dev/null
-	( cd pki2 && exec openssl ocsp -index index.txt -CA ca.pem -rsigner ca.pem -rkey ca.key -port 8889 -ndays 1 ) >ocsp2.log 2>&1 &
+	( cd pki2 && exec openssl ocsp -index index.txt -CA ca.pem -rsigner ca.pem -rkey ca.key -port 8888 -ndays 1 ) >ocsp2.log 2>&1 &
 	R2=$!; sleep 1
-	sed -i.bak 's/8888/8889/' pki2/ca.cnf 2>/dev/null || true
 	./trusteval -a pki2/ca.der -R pki2/revoked.der 2>&1 | grep -E '^(evaluate|error)' | sed "s|^|info[$u]: |" || true
 	echo "info[$u]: responder requests: $(grep -c 'Received request' ocsp2.log)"
 	kill $R2 2>/dev/null || true
