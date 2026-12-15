@@ -10,7 +10,7 @@ for c in good revoked; do
 	R=$!
 	sleep 1
 	for try in 1 2 3; do	# -26276 = trustd did not answer: a loaded VM starts it slowly; ask again from the start
-		WAIT=${WAIT:-35} sh "$H/../run.sh" "$L" "$O" "$T" "$T/te -h test.pearos.example -a pki/ca.der -R12 pki/$c.der" 2>&1 | grep -E '^(evaluate|error)' | sed "s/^/$c: /" > "$T/case.txt" || true
+		WAIT=${WAIT:-35} sh "$H/../run.sh" "$L" "$O" "$T" "$T/te -a pki/ca.der -R12 pki/$c.der" 2>&1 | grep -E '^(evaluate|error)' | sed "s/^/$c: /" > "$T/case.txt" || true
 		grep -q -e "-26276" "$T/case.txt" || break
 	done
 	cat "$T/case.txt" >> "$T/out.txt"

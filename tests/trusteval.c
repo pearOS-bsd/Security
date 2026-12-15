@@ -19,13 +19,33 @@ static SecCertificateRef load(const char *path) {
 	return c;
 }
 
+/* "@file" as an argument: the words of that file (a test launchd passes only a few arguments) */
+static char **expand(int *argc, char **argv) {
+	char **out = calloc(64, sizeof *out);
+	int n = 0;
+	for (int i = 0; i < *argc && n < 60; i++) {
+		if (argv[i][0] != '@') { out[n++] = argv[i]; continue; }
+		FILE *f = fopen(argv[i] + 1, "r");
+		if (!f) { perror(argv[i] + 1); exit(2); }
+		char *buf = calloc(1, 4096);
+		size_t len = fread(buf, 1, 4095, f);
+		fclose(f);
+		buf[len] = 0;
+		for (char *w = strtok(buf, " \t\n"); w && n < 60; w = strtok(NULL, " \t\n")) out[n++] = w;
+	}
+	*argc = n;
+	return out;
+}
+
 int main(int argc, char **argv) {
+	argv = expand(&argc, argv);
 	const char *host = NULL, *anchor = NULL;
 	int revocation = 0, fetch = 0;	/* -r: add a revocation policy (OCSP, a positive answer is required); -f: the network may be used */
 	CFMutableArrayRef certs = CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks);
 	for (int i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "-h") && i + 1 < argc) host = argv[++i];
 		else if (!strcmp(argv[i], "-u") && i + 1 < argc) { if (setuid((uid_t)atoi(argv[++i]))) { perror("setuid"); return 2; } }
+		else if (!strcmp(argv[i], "agent")) continue;	/* a test launchd puts a program whose last word is "agent" in the Aqua session: asks com.apple.trustd.agent */
 		else if (!strcmp(argv[i], "-r")) revocation = 1;
 		else if (!strcmp(argv[i], "-f")) fetch = 1;
 		else if (!strncmp(argv[i], "-R", 2)) { revocation = fetch = 1; if (argv[i][2]) sleep((unsigned)atoi(argv[i] + 2)); }	/* -R[N]: -r -f, and wait N seconds first (the daemon of a test launchd is still starting); one argument because the test launcher passes at most 6 */
