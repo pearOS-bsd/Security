@@ -1,4 +1,4 @@
-/* trusteval [-h host] [-u uid] [-a anchor.der] leaf.der [intermediate.der ...]: SecTrustEvaluateWithError through the system's Security.framework (trustd). */
+/* trusteval [-h host] [-u uid] [-a anchor.der] [-r] [-f] [-R = -r -f] leaf.der [intermediate.der ...]: SecTrustEvaluateWithError through the system's Security.framework (trustd). */
 #include <CoreFoundation/CoreFoundation.h>
 #include <Security/Security.h>
 #include <stdio.h>
@@ -21,10 +21,15 @@ static SecCertificateRef load(const char *path) {
 
 int main(int argc, char **argv) {
 	const char *host = NULL, *anchor = NULL;
+	if (getenv("TRUSTEVAL_WAIT")) sleep((unsigned)atoi(getenv("TRUSTEVAL_WAIT")));	/* the daemon of a test launchd is still starting */
+	int revocation = 0, fetch = 0;	/* -r: add a revocation policy (OCSP, a positive answer is required); -f: the network may be used */
 	CFMutableArrayRef certs = CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks);
 	for (int i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "-h") && i + 1 < argc) host = argv[++i];
 		else if (!strcmp(argv[i], "-u") && i + 1 < argc) { if (setuid((uid_t)atoi(argv[++i]))) { perror("setuid"); return 2; } }
+		else if (!strcmp(argv[i], "-r")) revocation = 1;
+		else if (!strcmp(argv[i], "-f")) fetch = 1;
+		else if (!strcmp(argv[i], "-R")) revocation = fetch = 1;	/* both: the test launcher passes at most 6 arguments */
 		else if (!strcmp(argv[i], "-a") && i + 1 < argc) anchor = argv[++i];
 		else {
 			SecCertificateRef c = load(argv[i]);
@@ -35,10 +40,19 @@ int main(int argc, char **argv) {
 	CFStringRef h = host ? CFStringCreateWithCString(NULL, host, kCFStringEncodingUTF8) : NULL;
 	SecPolicyRef pol = h ? SecPolicyCreateSSL(true, h) : SecPolicyCreateBasicX509();
 	SecTrustRef trust = NULL;
-	OSStatus st = SecTrustCreateWithCertificates(certs, pol, &trust);
+	CFTypeRef pols = pol;
+	if (revocation) {
+		SecPolicyRef rev = SecPolicyCreateRevocation(kSecRevocationOCSPMethod | kSecRevocationRequirePositiveResponse);
+		if (!rev) { fprintf(stderr, "SecPolicyCreateRevocation failed\n"); return 2; }
+		const void *pv[2] = { pol, rev };
+		pols = CFArrayCreate(NULL, pv, 2, &kCFTypeArrayCallBacks);
+	}
+	OSStatus st = SecTrustCreateWithCertificates(certs, pols, &trust);
 	printf("SecTrustCreateWithCertificates: %d\n", (int)st);
+	if (st) for (int i = 0; i < argc; i++) fprintf(stderr, "certs argv[%d]=%s\n", i, argv[i]);
+	if (st) fprintf(stderr, "certs %ld policies type %lu (array %lu, policy %lu) count %ld\n", (long)CFArrayGetCount(certs), (unsigned long)CFGetTypeID(pols), (unsigned long)CFArrayGetTypeID(), (unsigned long)SecPolicyGetTypeID(), CFGetTypeID(pols) == CFArrayGetTypeID() ? (long)CFArrayGetCount(pols) : -1L);
 	if (st) return 2;
-	SecTrustSetNetworkFetchAllowed(trust, false);
+	SecTrustSetNetworkFetchAllowed(trust, fetch ? true : false);
 	if (anchor) {
 		SecCertificateRef a = load(anchor);
 		if (!a) return 2;
@@ -47,6 +61,7 @@ int main(int argc, char **argv) {
 	}
 	CFErrorRef err = NULL;
 	bool ok = SecTrustEvaluateWithError(trust, &err);
+
 	SecTrustResultType res = 0;
 	SecTrustGetTrustResult(trust, &res);
 	printf("evaluate: %s, result %u, chain %ld\n", ok ? "TRUSTED" : "not trusted", (unsigned)res, (long)SecTrustGetCertificateCount(trust));

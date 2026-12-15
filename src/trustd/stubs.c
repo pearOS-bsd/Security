@@ -30,7 +30,7 @@ bool TrustdVariantAllowsAnalytics(void) { return false; }
 bool TrustdVariantAllowsFileWrite(void) { return true; }
 bool TrustdVariantAllowsKeychain(void) { return false; }
 bool TrustdVariantAllowsMobileAsset(void) { return false; }
-bool TrustdVariantAllowsNetwork(void) { return false; }
+bool TrustdVariantAllowsNetwork(void) { return true; }
 bool TrustdVariantHasCertificatesBundle(void) { return true; }
 bool TrustdVariantLowMemoryDevice(void) { return false; }
 bool TrustdVariantPrivateServerOS(void) { return false; }
@@ -127,7 +127,6 @@ CFDictionaryRef SecPinningDbCopyMatching(CFDictionaryRef q) { (void)q; return NU
 
 /* -- network: never; "false" = nothing was started, the caller goes on -- */
 bool SecCAIssuerCopyParents(SecCertificateRef c, void *context, void (*callback)(void *, CFArrayRef)) { (void)c; callback(context, NULL); return true; }
-bool SecORVCBeginFetches(SecORVCRef orvc, SecCertificateRef cert) { (void)orvc; (void)cert; return false; }
 
 /* -- trust settings and exceptions kept by the Objective-C half -- */
 bool _SecTrustStoreSetCTExceptions(CFStringRef a, CFDictionaryRef d, CFErrorRef *e) { (void)a; (void)d; (void)e; return false; }

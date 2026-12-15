@@ -9,6 +9,7 @@ for n in com.apple.trustd.agent com.apple.trustd; do
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>Label</key><string>$n</string>
+<key>RunAtLoad</key><true/>
 <key>MachServices</key><dict><key>$n</key><true/></dict>
 <key>ProgramArguments</key><array><string>$O/trustd</string>$agent</array>
 <key>EnvironmentVariables</key><dict><key>PEAROS_SECLOG</key><string>1</string><key>PEAROS_ANCHORS</key><string>$O/Certificates.bundle/Contents/Resources/Anchors</string></dict>
