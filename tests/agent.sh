@@ -10,7 +10,7 @@ chown -R "$U" "$T/home"; chmod -R a+rX "$T"
 for n in com.apple.trustd.agent com.apple.trustd; do
 	agent=""; user=""; home="/var/empty"
 	[ $n = com.apple.trustd ] && [ "$MODE" = system ] && { user="<key>UserName</key><string>$U</string>"; home="$T/home"; }
-	[ $n = com.apple.trustd.agent ] && { agent="<string>--agent</string>"; user="<key>UserName</key><string>$U</string>"; home="$T/home"; }
+	[ $n = com.apple.trustd.agent ] && { agent="<string>--agent</string>"; user="<key>UserName</key><string>${JOBUSER:-$U}</string>"; home="$T/home"; }
 	cat > "$T/$n.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
