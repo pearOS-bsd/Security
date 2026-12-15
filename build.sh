@@ -24,7 +24,7 @@ cc_one() {	# source -> object
 	rm -f "$o.log"
 }
 fail=0
-for f in ${SOURCES:-$(ls $S/trust/trustd/*.c | grep -v -e SecOCSPCache.c -e SecCAIssuerCache.c) $H/upstream/apple-libDER/libDER/*.c $(ls $S/OSX/utilities/*.c | grep -v SecAKSWrappers) $S/OSX/sec/Security/SecuritydXPC.c $S/OSX/sec/ipc/server_entitlement_helpers.c $H/src/trustd/*.c}; do [ -f "$f" ] || continue; cc_one "$f" || fail=1; done
+for f in ${SOURCES:-$(ls $S/trust/trustd/*.c) $H/upstream/apple-libDER/libDER/*.c $(ls $S/OSX/utilities/*.c | grep -v SecAKSWrappers) $S/OSX/sec/Security/SecuritydXPC.c $S/OSX/sec/ipc/server_entitlement_helpers.c $H/src/trustd/*.c}; do [ -f "$f" ] || continue; cc_one "$f" || fail=1; done
 # the certificate policy graph (RFC 5280 policy validation) is Objective-C: the open Foundation headers of dyld/tools/sdk, patched as apps/controlcenter-cocoa does
 cp -R "$W/sdk/ravyn" "$O/ravyn"
 grep -rl "typedef float CGFloat;" "$O/ravyn" | while read f; do sed -i.bak "s/typedef float CGFloat;/typedef double CGFloat;/" "$f"; rm -f "$f.bak"; done

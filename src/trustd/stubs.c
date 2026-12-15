@@ -36,9 +36,8 @@ bool TrustdVariantLowMemoryDevice(void) { return false; }
 bool TrustdVariantPrivateServerOS(void) { return false; }
 
 /* -- where trustd keeps its files (trustdFileLocations.m): the system trustd in /private/var/protected/trustd, an agent in the user's Library -- */
-/* On the Mac: true for root and _trustd.  Its only other use is "owner of the Valid revocation database" (SecRevocationDb.c: isDbOwner), which here has no
- * updates, and creating it leaves sqlite busy for ever on this system (not yet understood): so no trustd owns it. */
-bool SecOTAPKIIsSystemTrustd(void) { return false; }
+/* On the Mac: true for root and _trustd: the system trustd owns the Valid revocation database and the OCSP / TrustStore files. */
+bool SecOTAPKIIsSystemTrustd(void) { return getuid() == 0; }
 
 static CFURLRef dirURL(const char *base, const char *sub, CFStringRef name) {
 	char dir[1024], file[512] = "", path[1600];
@@ -185,12 +184,3 @@ CFStringRef TAAnchorSourceCopyDescription(TAAnchorSource s) { (void)s; return CF
 CFDictionaryRef SecCRLiteInfoCopyInfo(SecCRLiteInfoRef v) { (void)v; return NULL; }
 /* darwinator has no Seatbelt: trustd asks for its sandbox profile and goes on */
 int sandbox_init_with_parameters(const char *profile, uint64_t flags, const char *const parameters[], char **errorbuf) { (void)profile; (void)flags; (void)parameters; (void)errorbuf; return 0; }
-/* The OCSP response cache and the cache of fetched intermediates (SecOCSPCache.c, SecCAIssuerCache.c) keep what the network gave; this trustd
- * fetches nothing.  (Built, the OCSP cache stays "busy" for ever on this system: the cause is not yet found.) */
-#include "trust/trustd/SecOCSPCache.h"
-#include "trust/trustd/SecCAIssuerCache.h"
-void SecOCSPCacheReplaceResponse(SecOCSPResponseRef old, SecOCSPResponseRef response, CFURLRef uri, CFAbsoluteTime time) { (void)old; (void)response; (void)uri; (void)time; }
-SecOCSPResponseRef SecOCSPCacheCopyMatching(SecOCSPRequestRef request, CFURLRef uri) { (void)request; (void)uri; return NULL; }
-SecOCSPResponseRef SecOCSPCacheCopyMatchingWithMinInsertTime(SecOCSPRequestRef request, CFURLRef uri, CFAbsoluteTime minInsertTime) { (void)request; (void)uri; (void)minInsertTime; return NULL; }
-bool SecOCSPCacheFlush(CFErrorRef *error) { (void)error; return true; }
-void SecCAIssuerCacheClear(void) {}
