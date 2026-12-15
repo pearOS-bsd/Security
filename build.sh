@@ -12,7 +12,8 @@ cp /usr/local/include/sqlite3.h /usr/local/include/sqlite3ext.h /usr/include/zli
 cp "$W"/xnu/bsd/bsm/*.h "$I"/bsm/*.h "$H/compat/libbsm.h" "$O/hdr/bsm/"
 cp "$S/trust/headers/SecAppleCorporateAnchors.h" "$S/keychain/headers/SecItemFetchOutOfBandPriv.h" "$O/hdr/Security/"
 cp "$H"/upstream/apple-libDER/libDER/*.h "$O/hdr/libDER/"
-T="--target=x86_64-apple-macosx14.0 -DXNU_PLATFORM_MacOSX -nostdinc -isystem $RES -isystem $I"
+[ -f "$O/hdr/libDER/DERItem.h" ] || printf "#pragma once\n#include <libDER/libDER.h>\n" > "$O/hdr/libDER/DERItem.h"	# the header tree has a newer DERItem.h: one definition
+T="--target=x86_64-apple-macosx14.0 -D__DARWIN_ONLY_UNIX_CONFORMANCE=1 -DXNU_PLATFORM_MacOSX -nostdinc -isystem $RES -isystem $I"
 DEFS="-DSEC_IOS_ON_OSX=1 -DLIBTRUSTD=1"
 INC="-I$H/compat -I$O/hdr -I$S/header_symlinks/iOS -I$S/header_symlinks/macOS -I$S/header_symlinks -I$S -I$S/OSX -I$S/OSX/utilities -I$S/OSX/sec -I$S/keychain/headers -I$S/trust -I$S/trust/headers -I$S/OSX/sec/Security -I$S/OSX/sec/ipc -I$S/base -I$S/OSX/libsecurity_asn1 -I$S/keychain/securityd -isystem $W/sdk/stubs"
 CF="$T $DEFS -include $H/compat/prelude.h -include $H/compat/security_undeclared.h -std=gnu11 -fblocks -O1 -g0 -Wno-everything -Werror=implicit-function-declaration -Werror=int-conversion $INC"

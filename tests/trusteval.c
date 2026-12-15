@@ -1,8 +1,10 @@
-/* trusteval [-h host] [-a anchor.der] [-s] leaf.der [intermediate.der ...]: SecTrustEvaluateWithError through the system's Security.framework (trustd). -s: print the number of system anchors. */
+/* trusteval [-h host] [-u uid] [-a anchor.der] leaf.der [intermediate.der ...]: SecTrustEvaluateWithError through the system's Security.framework (trustd). */
 #include <CoreFoundation/CoreFoundation.h>
 #include <Security/Security.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 static SecCertificateRef load(const char *path) {
 	FILE *f = fopen(path, "rb");
@@ -22,6 +24,7 @@ int main(int argc, char **argv) {
 	CFMutableArrayRef certs = CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks);
 	for (int i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "-h") && i + 1 < argc) host = argv[++i];
+		else if (!strcmp(argv[i], "-u") && i + 1 < argc) { if (setuid((uid_t)atoi(argv[++i]))) { perror("setuid"); return 2; } }
 		else if (!strcmp(argv[i], "-a") && i + 1 < argc) anchor = argv[++i];
 		else {
 			SecCertificateRef c = load(argv[i]);
