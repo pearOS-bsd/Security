@@ -22,3 +22,13 @@ void TrustdHealthAnalyticsLogSuccess(int event);
 #include <libDER/DER_Encode.h>
 DERReturn DERLengthOfEncodedSequenceFromObject(DERTag tag, const void *src, DERSize srcSize, DERShort numItems, const DERItemSpec *specs, DERSize *length);
 DERReturn DEREncodeSequenceFromObject(DERTag tag, const void *src, DERSize srcSize, DERShort numItems, const DERItemSpec *specs, DERByte *out, DERSize outSize, DERSize *length);
+/* secd */
+bool _SecSystemKeychainAlwaysIsEnabled(void);
+#ifndef kCFNotificationDeliverImmediately
+#define kCFNotificationDeliverImmediately (1UL << 0)
+#define kCFNotificationPostToAllSessions (1UL << 1)
+#endif
+void CFNotificationCenterPostNotificationWithOptions(CFNotificationCenterRef center, CFNotificationName name, const void *object, CFDictionaryRef userInfo, CFOptionFlags options);
+#ifndef nullptr
+#define nullptr ((void *)0)
+#endif
