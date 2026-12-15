@@ -58,6 +58,7 @@
 #undef CF_ENUM_DEPRECATED
 #define CF_ENUM_DEPRECATED(...)
 #include <dispatch/dispatch.h>
+#include <mach/mach.h>
 #include <mach/mach_time.h>
 #include <time.h>
 #undef __OSX_AVAILABLE_STARTING
