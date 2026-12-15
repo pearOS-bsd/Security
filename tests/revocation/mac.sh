@@ -14,7 +14,7 @@ done | tee out.txt
 kill $R 2>/dev/null || true
 # not compared (macOS 26 refuses an SSL policy here with -67635 "pinning requirements"; pearOS' trustd has no pinning yet): the SSL policy with the host name
 ./trusteval -h test.pearos.example -a pki/ca.der pki/good.der 2>&1 | grep -E '^(evaluate|error)' | sed "s/^/ssl-info: /" || true
-echo "--- trustd log of the last minutes (why no OCSP request?)"; log show --last 2m --info --debug --predicate 'process == "trustd"' 2>/dev/null | grep -i -E "ocsp|revoc|http|network|rvc|valid" | cut -c1-400 | head -60 || true
+echo "--- trustd log of the last minutes (why no OCSP request?)"; sudo log show --last 2m --info --debug --predicate 'process == "trustd"' 2>/dev/null | grep -i -E "ocsp|revoc|http|network|rvc|valid" | cut -c1-400 | head -60 || true
 echo "--- responder log"; head -5 ocsp.log; sw_vers 2>/dev/null | head -3; openssl version
 grep -c "Received request" ocsp.log | sed 's/^/ocsp requests: /'
 diff expected.txt out.txt && echo "SAME as expected.txt"
