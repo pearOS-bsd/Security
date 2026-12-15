@@ -33,7 +33,11 @@
 static struct { char host[128]; int count; time_t last; } hosts[16];
 static dispatch_queue_t hostq;
 
-static bool host_skipped(const char *h) {
+static dispatch_once_t hostonce;
+static void host_init(void) { dispatch_once(&hostonce, ^{ hostq = dispatch_queue_create("trustd fetch hosts", DISPATCH_QUEUE_SERIAL); }); }
+/* shared with caissuer.c: the same table of hosts that timed out (Apple's TrustURLSessionDelegate keeps one for both) */
+bool pear_host_skipped(const char *h) {
+	host_init();
 	__block bool skip = false;
 	dispatch_sync(hostq, ^{
 		for (int i = 0; i < 16; i++)
@@ -41,7 +45,8 @@ static bool host_skipped(const char *h) {
 	});
 	return skip;
 }
-static void host_result(const char *h, bool timedout) {
+void pear_host_result(const char *h, bool timedout) {
+	host_init();
 	dispatch_sync(hostq, ^{
 		int free_ix = -1;
 		for (int i = 0; i < 16; i++) {
@@ -81,8 +86,6 @@ static void finish(SecORVCRef orvc, SecPathBuilderRef builder) {
 }
 
 bool SecORVCBeginFetches(SecORVCRef orvc, SecCertificateRef cert) {
-	static dispatch_once_t once;
-	dispatch_once(&once, ^{ hostq = dispatch_queue_create("trustd ocsp hosts", DISPATCH_QUEUE_SERIAL); });
 	CFArrayRef responders = SecCertificateGetOCSPResponders(cert);
 	CFIndex count = responders ? CFArrayGetCount(responders) : 0;
 	if (count > OCSP_REQUEST_THRESHOLD) {
@@ -111,7 +114,7 @@ bool SecORVCBeginFetches(SecORVCRef orvc, SecCertificateRef cert) {
 			if (!CFStringGetCString(CFURLGetString(uri), url, sizeof url, kCFStringEncodingUTF8)) continue;
 			CFStringRef h = CFURLCopyHostName(uri);
 			if (h) { CFStringGetCString(h, host, sizeof host, kCFStringEncodingUTF8); CFRelease(h); }
-			if (host[0] && host_skipped(host)) { secnotice("http", "skipping host due to too many recent timeouts: %s", host); continue; }
+			if (host[0] && pear_host_skipped(host)) { secnotice("http", "skipping host due to too many recent timeouts: %s", host); continue; }
 			CFDataRef der = SecOCSPRequestGetDER(orvc->ocspRequest);
 			if (!der) break;
 			orvc->responder = uri;
@@ -127,7 +130,7 @@ bool SecORVCBeginFetches(SecORVCRef orvc, SecCertificateRef cert) {
 				r = pear_http_fetch(url, CFDataGetBytePtr(der), (size_t)CFDataGetLength(der), FETCH_TIMEOUT, &resp, &rlen, &maxage);
 			}
 			free(reqpath);
-			if (host[0]) host_result(host, r == -2 || r == -4);
+			if (host[0]) pear_host_result(host, r == -2 || r == -4);
 			if (r != 0) { secnotice("rvc", "Failed to download ocsp response %s (%d)", url, r); continue; }
 			CFDataRef rd = CFDataCreate(NULL, resp, (CFIndex)rlen);
 			free(resp);

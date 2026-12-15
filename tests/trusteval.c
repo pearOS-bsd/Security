@@ -46,6 +46,7 @@ int main(int argc, char **argv) {
 		if (!strcmp(argv[i], "-h") && i + 1 < argc) host = argv[++i];
 		else if (!strcmp(argv[i], "-u") && i + 1 < argc) { if (setuid((uid_t)atoi(argv[++i]))) { perror("setuid"); return 2; } }
 		else if (!strcmp(argv[i], "agent")) continue;	/* a test launchd puts a program whose last word is "agent" in the Aqua session: asks com.apple.trustd.agent */
+		else if (!strncmp(argv[i], "-w", 2) && argv[i][2]) sleep((unsigned)atoi(argv[i] + 2));	/* -wN: wait N seconds (the daemon is still starting) */
 		else if (!strcmp(argv[i], "-r")) revocation = 1;
 		else if (!strcmp(argv[i], "-f")) fetch = 1;
 		else if (!strncmp(argv[i], "-R", 2)) { revocation = fetch = 1; if (argv[i][2]) sleep((unsigned)atoi(argv[i] + 2)); }	/* -R[N]: -r -f, and wait N seconds first (the daemon of a test launchd is still starting); one argument because the test launcher passes at most 6 */

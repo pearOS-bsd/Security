@@ -7,6 +7,7 @@
 #include <mach/mach.h>
 extern kern_return_t bootstrap_check_in(mach_port_t, const char *, mach_port_t *);
 extern kern_return_t bootstrap_look_up(mach_port_t, const char *, mach_port_t *);
+extern kern_return_t mach_port_allocate(ipc_space_t, mach_port_right_t, mach_port_name_t *);
 typedef struct { mach_msg_header_t h; char body[64]; } msg_t;
 typedef struct { mach_msg_header_t h; char body[64]; mach_msg_trailer_t t; } rmsg_t;
 int main(int argc, char **argv) {

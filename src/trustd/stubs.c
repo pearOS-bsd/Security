@@ -125,8 +125,7 @@ const CFStringRef kSecPinningDbKeyTransparentConnection = CFSTR("PinningTranspar
 void SecPinningDbInitialize(void) {}
 CFDictionaryRef SecPinningDbCopyMatching(CFDictionaryRef q) { (void)q; return NULL; }
 
-/* -- network: never; "false" = nothing was started, the caller goes on -- */
-bool SecCAIssuerCopyParents(SecCertificateRef c, void *context, void (*callback)(void *, CFArrayRef)) { (void)c; callback(context, NULL); return true; }
+/* -- network: OCSP in ocspfetch.c, CA issuers in caissuer.c -- */
 
 /* -- trust settings and exceptions kept by the Objective-C half -- */
 bool _SecTrustStoreSetCTExceptions(CFStringRef a, CFDictionaryRef d, CFErrorRef *e) { (void)a; (void)d; (void)e; return false; }
