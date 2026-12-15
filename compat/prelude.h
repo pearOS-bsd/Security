@@ -59,6 +59,10 @@
 #define CF_ENUM_DEPRECATED(...)
 #include <dispatch/dispatch.h>
 #include <mach/mach.h>
+#ifndef mach_task_self
+extern mach_port_t mach_task_self_;
+#define mach_task_self() mach_task_self_
+#endif
 #include <mach/mach_time.h>
 #include <time.h>
 #undef __OSX_AVAILABLE_STARTING
