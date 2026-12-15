@@ -5,3 +5,10 @@ Everything under `upstream/` is unmodified source of other open projects, copied
 | folder | origin | commit | licence | files |
 |---|---|---|---|---|
 | `upstream/ravynos-Security` | ravynsoft/ravynos Frameworks/Security | `60aa4ff4` | as the files say (Apple Security sources, APSL 2.0; sources only, files over 1 MB left out) | 6226 (57514 KB) |
+
+## Apple's open source (2026-12-15)
+| folder | origin | commit | licence | what |
+|---|---|---|---|---|
+| `upstream/apple-Security` | apple-oss-distributions/Security, tag `Security-61901.120.67` | `97c3a429` | APSL 2.0 (file headers, `OSX/APPLE_LICENSE`) | unmodified subset: `trust`, `base`, `header_symlinks`, `OSX/{utilities,libsecurity_asn1,sec/{Security,ipc,os_log}}`, `keychain/{headers,securityd,SecureObjectSync/*.h}`, `sectask/SystemEntitlements.h`; test folders and files over 1 MB left out |
+| `upstream/apple-libDER` | apple-oss-distributions/Security, tag `Security-57740.60.18`, `OSX/libsecurity_keychain/libDER` | `db455f62` | APSL 2.0 | the last published libDER (current releases ship without it) |
+| `upstream/security_certificates` | apple-oss-distributions/security_certificates, tag `security_certificates-55349.120.10` | `b313971b` | certificates of their CAs; the README is Apple's | `certificates/roots` |
