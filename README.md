@@ -28,14 +28,19 @@ Checked on the pearOS VM (2026-12-15), with `trusteval` calling `SecTrustEvaluat
   the calls of today's libDER, and "not available" answers.
 * `tests/symcheck.c`: every undefined symbol of the binary exists on the system (`llvm-nm -u out/trustd | out/tests/symcheck` on pearOS: 0 missing).
 
+### Revocation (round 2026-12-15)
+OCSP works: `src/trustd/ocspfetch.c` + `http.c` (C replacement of `SecRevocationNetworking.m`; DNS without mDNSResponder), the real OCSP and CA-issuer
+caches, the system trustd owns the Valid database.  Same program, same PKI: a good leaf is TRUSTED (1 request, then the cache), a revoked leaf is refused
+with -67820 (`tests/revocation`, `sh tests/revocation/vm.sh`).  A real chain (www.apple.com) gets Apple's OCSP answer and is checked.
+The "busy" sqlite files were a darwinator gap (`fcntl F_OFD_SETLKWTIMEOUT`), fixed in darwinator `fix/fcntl-ofd-timeout`; `src/trustd/sqlite_compat.c` covers
+a kernel without it.  Details, numbers and open points: `docs/development/TRUSTD-SECD.md` in the docs repository.
+
 ### Not there
-* **Revocation** (OCSP, CRL, the Valid database), fetching missing intermediates, certificate transparency, pinning rules, EV, over-the-air updates:
-  stubbed.  A revoked certificate is accepted; macOS would refuse it.
-* The OCSP cache and the Valid database are not built / not owned: their sqlite files stay "busy" for ever here.  A small sqlite WAL program works on the
-  same system, so the cause is not known yet; it matters for secd too.
-* User and admin trust settings are not tested ("Trust settings not implemented in this environment" appears in the log).
-* The system trustd runs as root (no `_trustd` user), without a sandbox.  The agent job is installed; in the tests the framework asked `com.apple.trustd`
-  even after `setuid(501)`, so the agent has not answered a request yet.
+* The Valid database as a data source (no update), CRLite, https OCSP, fetching missing intermediates (AIA), certificate transparency, pinning, EV,
+  over-the-air updates: stubbed.  Apple's trustd on a macOS 26 runner did not contact a loopback responder (so the revoked-certificate comparison with
+  Apple is still open).
+* User and admin trust settings are not tested.  The system trustd runs as root (no `_trustd` user), without a sandbox.
+* The agent job answers when it runs as root; run as a user it receives no message (open, see the doc).
 * Not in the ISO yet.
 
 ## secd / securityd (keychain): not started
