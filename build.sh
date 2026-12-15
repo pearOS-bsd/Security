@@ -6,10 +6,11 @@ set -e
 H="$(cd "$(dirname "$0")" && pwd)"; O="${1:-$H/out}"; W="${SDK_WORK:-/root/oss}"; I="$W/sdk/usr/include"
 S="$H/upstream/apple-Security"
 RES=$(ls -d /usr/local/llvm*/lib/clang/*/include 2>/dev/null | tail -1); LD=$(ls /usr/local/llvm*/bin/ld64.lld 2>/dev/null | tail -1); CC="${CC:-clang}"
-rm -rf "$O/o" "$O/ravyn"; mkdir -p "$O/o" "$O/hdr/Security" "$O/hdr/bsm" "$O/hdr/libDER" "$O/fw"
+rm -rf "$O/o" "$O/ravyn"; mkdir -p "$O/o" "$O/hdr/kern" "$O/hdr/Security" "$O/hdr/bsm" "$O/hdr/libDER" "$O/fw"
 # headers that are not ours to keep: taken from the host and the open trees at build time
 cp /usr/local/include/sqlite3.h /usr/local/include/sqlite3ext.h /usr/include/zlib.h /usr/include/zconf.h "$W"/Libinfo/membership.subproj/*.h "$O/hdr/"
 cp "$W"/xnu/bsd/bsm/*.h "$I"/bsm/*.h "$H/compat/libbsm.h" "$O/hdr/bsm/"
+cp "$W"/xnu/osfmk/kern/cs_blobs.h "$O/hdr/kern/"	# sys/codesign.h includes it
 cp "$S/trust/headers/SecAppleCorporateAnchors.h" "$S/keychain/headers/SecItemFetchOutOfBandPriv.h" "$O/hdr/Security/"
 cp "$H"/upstream/apple-libDER/libDER/*.h "$O/hdr/libDER/"
 [ -f "$O/hdr/libDER/DERItem.h" ] || printf "#pragma once\n#include <libDER/libDER.h>\n" > "$O/hdr/libDER/DERItem.h"	# the header tree has a newer DERItem.h: one definition
