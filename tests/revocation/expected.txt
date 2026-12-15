@@ -1,0 +1,3 @@
+good: evaluate: TRUSTED, result 4, chain 2
+revoked: evaluate: not trusted, result 6, chain 2
+revoked: error -67820: “test.pearos.example” certificate is revoked

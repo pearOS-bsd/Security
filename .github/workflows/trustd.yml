@@ -3,10 +3,18 @@ name: trustd
 # the shared cache of an owner's Mac, so that is not done here (tests/run.sh does it on a pearOS VM).
 on:
   push:
-    paths: ['build.sh', 'src/**', 'compat/**', 'upstream/apple-*/**', 'upstream/security_certificates/**', '.github/workflows/trustd.yml']
+    paths: ['build.sh', 'src/**', 'tests/**', 'compat/**', 'upstream/apple-*/**', 'upstream/security_certificates/**', '.github/workflows/trustd.yml']
   pull_request:
   workflow_dispatch:
 jobs:
+  revocation-mac:
+    # Apple's own trustd on a macOS runner against the test PKI of tests/revocation: these are the lines pearOS' trustd has to give (expected.txt)
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tests, sparse-checkout-cone-mode: false }
+      - run: sh tests/revocation/mac.sh "$RUNNER_TEMP/rev"
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45

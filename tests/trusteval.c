@@ -21,7 +21,6 @@ static SecCertificateRef load(const char *path) {
 
 int main(int argc, char **argv) {
 	const char *host = NULL, *anchor = NULL;
-	if (getenv("TRUSTEVAL_WAIT")) sleep((unsigned)atoi(getenv("TRUSTEVAL_WAIT")));	/* the daemon of a test launchd is still starting */
 	int revocation = 0, fetch = 0;	/* -r: add a revocation policy (OCSP, a positive answer is required); -f: the network may be used */
 	CFMutableArrayRef certs = CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks);
 	for (int i = 1; i < argc; i++) {
@@ -29,7 +28,7 @@ int main(int argc, char **argv) {
 		else if (!strcmp(argv[i], "-u") && i + 1 < argc) { if (setuid((uid_t)atoi(argv[++i]))) { perror("setuid"); return 2; } }
 		else if (!strcmp(argv[i], "-r")) revocation = 1;
 		else if (!strcmp(argv[i], "-f")) fetch = 1;
-		else if (!strcmp(argv[i], "-R")) revocation = fetch = 1;	/* both: the test launcher passes at most 6 arguments */
+		else if (!strncmp(argv[i], "-R", 2)) { revocation = fetch = 1; if (argv[i][2]) sleep((unsigned)atoi(argv[i] + 2)); }	/* -R[N]: -r -f, and wait N seconds first (the daemon of a test launchd is still starting); one argument because the test launcher passes at most 6 */
 		else if (!strcmp(argv[i], "-a") && i + 1 < argc) anchor = argv[++i];
 		else {
 			SecCertificateRef c = load(argv[i]);

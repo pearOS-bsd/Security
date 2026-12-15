@@ -1,0 +1,16 @@
+#!/bin/sh
+# Apple's trustd against the same cases (macOS): build tests/trusteval.c with the system frameworks, make the test PKI, serve it with `openssl ocsp`, run
+# the good and the revoked certificate, print "case: line" for the lines compared with expected.txt.   sh mac.sh [WORKDIR]
+set -e
+H="$(cd "$(dirname "$0")" && pwd)"; W="${1:-$(mktemp -d)}"; mkdir -p "$W"; cd "$W"
+clang -O1 -o trusteval "$H/../trusteval.c" -framework CoreFoundation -framework Security
+sh "$H/pki.sh" "$W/pki" >/dev/null
+( cd pki && exec openssl ocsp -index index.txt -CA ca.pem -rsigner ca.pem -rkey ca.key -port 8888 -ndays 1 ) >ocsp.log 2>&1 &
+R=$!
+sleep 2
+for c in good revoked; do
+	./trusteval -h test.pearos.example -a pki/ca.der -R pki/$c.der 2>&1 | grep -E '^(evaluate|error)' | sed "s/^/$c: /" || true
+done | tee out.txt
+kill $R 2>/dev/null || true
+grep -c "Received request" ocsp.log | sed 's/^/ocsp requests: /'
+diff expected.txt out.txt && echo "SAME as expected.txt"
