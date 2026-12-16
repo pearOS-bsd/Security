@@ -1,0 +1,51 @@
+name: trustd
+# trustd built on FreeBSD from Apple's sources (build.sh): it links as a Mach-O program and the root certificates are there.  Running it needs darwinator and
+# the shared cache of an owner's Mac, so that is not done here (tests/run.sh does it on a pearOS VM).
+on:
+  push:
+    paths: ['build.sh', 'src/**', 'tests/**', 'compat/**', 'upstream/apple-*/**', 'upstream/security_certificates/**', '.github/workflows/trustd.yml']
+  pull_request:
+  workflow_dispatch:
+jobs:
+  revocation-mac:
+    # Apple's own trustd on a macOS runner against the test PKI of tests/revocation: these are the lines pearOS' trustd has to give (expected.txt)
+    runs-on: macos-latest
+    timeout-minutes: 15
+    continue-on-error: true   # until Apple's trustd contacts the loopback responder (docs/development/TRUSTD-SECD.md); the lines are the evidence
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tests, sparse-checkout-cone-mode: false }
+      - run: sh tests/revocation/mac.sh "$RUNNER_TEMP/rev"
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: Security }
+      - uses: actions/checkout@v4
+        with: { repository: pearOS-bsd/dyld, path: dyld }
+      - uses: actions/checkout@v4
+        with: { repository: pearOS-bsd/Foundation, path: Foundation }
+      - uses: actions/checkout@v4
+        with: { repository: pearOS-bsd/CoreGraphics, path: CoreGraphics }
+      - name: Build on FreeBSD
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.3"
+          usesh: true
+          run: |
+            pkg install -y git python3 perl5 llvm21 sqlite3
+            export PATH="/usr/local/llvm21/bin:$PATH"
+            H=dyld/tools/sdk
+            sh $H/fetch-sources.sh /root/oss && sh $H/build-migcom.sh /root/oss && sh $H/gen-headers.sh /root/oss/inc && sh $H/assemble-sdk.sh /root/oss
+            sh $H/try-appkit.sh /root/oss /nonexistent 0 || true
+            sh Security/build.sh "$PWD/out"
+            file out/trustd
+            /usr/local/llvm21/bin/llvm-objdump --macho --private-header out/trustd | grep -q EXECUTE
+            test "$(ls out/Certificates.bundle/Contents/Resources/Anchors | wc -l)" -gt 100
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trustd-x86_64
+          path: |
+            out/trustd
+            out/Certificates.bundle
