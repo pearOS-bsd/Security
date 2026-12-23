@@ -5,6 +5,8 @@
  *               needs a SecurityAgent; without a user session securityd answers errSecInteractionNotAllowed)
  *   concurrent  8 processes add 5 items each to one keychain and read them back
  *   system      the system keychain: status, lookup
+ *   login PW    SecKeychainLogin(PW) as loginwindow does for an account without a login keychain, then the login and default keychains (changes the account's preferences:
+ *               run it only for a test account)
  * SPDX-License-Identifier: BSD-2-Clause */
 #include <CoreFoundation/CoreFoundation.h>
 #include <Security/Security.h>
@@ -128,6 +130,14 @@ static int run_concurrent(const char *path, const char *self) {
 	st = SecKeychainDelete(kc); step("delete", st);
 	return 0;
 }
+static int run_login(const char *pw) {	/* what loginwindow does at the first login of an account without a login keychain: SecKeychainLogin(password); then the default and login keychains exist */
+	OSStatus st = SecKeychainLogin((UInt32)strlen(pw), pw); step("SecKeychainLogin", st);
+	SecKeychainRef kc = NULL;
+	st = SecKeychainCopyLogin(&kc); pathof("login", kc, st);
+	if (kc) { SecKeychainStatus ks = 0; st = SecKeychainGetStatus(kc, &ks); printf("login status: %d, unlocked bit %d\n", (int)st, !!(ks & kSecUnlockStateStatus)); }
+	kc = NULL; st = SecKeychainCopyDefault(&kc); pathof("default", kc, st);
+	return 0;
+}
 static int run_system(void) {
 	SecKeychainRef kc = NULL; OSStatus st = SecKeychainCopyDomainDefault(kSecPreferencesDomainSystem, &kc); pathof("system default", kc, st);
 	if (kc) {
@@ -145,5 +155,6 @@ int main(int argc, char **argv) {
 	if (!strcmp(sc, "concurrent")) return run_concurrent(path, argv[0]);
 	if (!strcmp(sc, "worker")) return run_worker(path, argc > 3 ? atoi(argv[3]) : 0);
 	if (!strcmp(sc, "system")) return run_system();
+	if (!strcmp(sc, "login")) return run_login(argc > 2 ? argv[2] : "kclogin");
 	fprintf(stderr, "kcfull domains|acl|concurrent|system [PATH]\n"); return 2;
 }
