@@ -21,5 +21,23 @@ chown 0:0 "$V"; chmod 755 "$V"
 chown 282:282 "$V/trustd" 2>/dev/null || echo "NOTE: could not chown $V/trustd to 282 (not root?)"; chmod 755 "$V/trustd"
 chown 0:0 "$V/trustd/private" 2>/dev/null || true; chmod 777 "$V/trustd/private"
 
-# secd (build-secd.sh), when it was built: the keychain daemon and its job
-if [ -x "$O/secd" ]; then install -m 755 "$O/secd" "$R/usr/libexec/secd"; else rm -f "$R/usr/libexec/pearos/jobs/com.apple.secd.plist"; fi
+# secd (build-secd.sh), when it was built: the keychain daemon and its job.  On the Mac it is a LaunchAgent (launchd runs it in the user's session, as that user: its database and
+# key bag are in the user's ~/Library/Keychains); pearOS' launchd runs a job as the UserName, so the image fills @USER@ with the console user, as for the trustd agent
+if [ -x "$O/secd" ]; then
+	install -m 755 "$O/secd" "$R/usr/libexec/secd"
+	sed 's#<key>Umask</key>#<key>UserName</key><string>@USER@</string><key>Umask</key>#' "$H/launchd/com.apple.secd.plist" > "$R/usr/libexec/pearos/jobs/com.apple.secd.plist"
+else rm -f "$R/usr/libexec/pearos/jobs/com.apple.secd.plist"; fi
+
+# securityd (securityd/build.sh, built in SECURITYD_OUT, default OUTDIR/securityd-out), when it was built: the daemon of the file keychains (com.apple.SecurityServer) and its job,
+# as root like the Mac's /System/Library/LaunchDaemons/com.apple.securityd.plist.  The folders it uses, with the owners and modes of its source (libsecurity_mds/lib/MDSSession.cpp):
+# /private/var/db/mds 1777 root, mds/system 0755 root (the MDS databases are made in them from the framework's resources: mdsDirectory.db, mdsObject.db, *.mdsinfo);
+# /Library/Keychains 0755 root (System.keychain, the system file keychains).  The code names /private/var/db/mds itself (the Mac has /var -> private/var; the image has both as real
+# folders, /private/var/db from iso's layout of the Mac).
+SD="${SECURITYD_OUT:-$O/securityd-out}"
+if [ -x "$SD/securityd" ]; then
+	mkdir -p "$R/usr/sbin" "$R/Library/Keychains"
+	install -m 755 "$SD/securityd" "$R/usr/sbin/securityd"
+	mkdir -p "$R/private/var/db/mds/system"
+	chown 0:0 "$R/private/var/db/mds" "$R/private/var/db/mds/system" "$R/Library/Keychains" 2>/dev/null || echo "NOTE: could not chown the securityd folders to root (not root?)"
+	chmod 1777 "$R/private/var/db/mds"; chmod 755 "$R/private/var/db/mds/system" "$R/Library/Keychains"
+else rm -f "$R/usr/libexec/pearos/jobs/com.apple.securityd.plist"; fi

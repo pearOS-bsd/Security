@@ -1,5 +1,6 @@
 #!/bin/sh
-# trustd in an image root (or on a pearOS VM as root): sh tests/install-check.sh [ROOT]      Exit 0 = all pass.  iso/build.sh runs it after install.sh.
+# trustd, secd and securityd in an image root (or on a pearOS VM as root): sh tests/install-check.sh [ROOT]      Exit 0 = all pass.  iso/build.sh runs it after install.sh.
+# secd and securityd are checked when installed (their files are there); KEYCHAIN=1 makes them required.
 # The files, the account and the vault the Mac has (checked with ls -leO / dscl on macOS 26.7.2), the two jobs of Apple, the system anchors.
 R="${1:-}"; fail=0
 ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; fail=1; }
@@ -19,4 +20,28 @@ st() { stat -f "%u:%g %Lp" "$1" 2>/dev/null || stat -c "%u:%g %a" "$1" 2>/dev/nu
 [ "$(st $V)" = "0:0 755" ] && ok "$V root:wheel 755" || bad "$V: $(st $V)"
 [ "$(st $V/trustd)" = "282:282 755" ] && ok "$V/trustd _trustd:_trustd 755" || bad "$V/trustd: $(st $V/trustd)"
 [ "$(st $V/trustd/private)" = "0:0 777" ] && ok "$V/trustd/private root:wheel 777" || bad "$V/trustd/private: $(st $V/trustd/private)"
+# secd: the keychain daemon (data protection keychain, com.apple.securityd.xpc), a per-user job of the console user
+if [ -x "$R/usr/libexec/secd" ] || [ -n "$KEYCHAIN" ]; then
+	[ -x "$R/usr/libexec/secd" ] && ok "/usr/libexec/secd" || bad "/usr/libexec/secd missing"
+	f="$J/com.apple.secd.plist"
+	[ -f "$f" ] && grep -q "<string>com.apple.secd</string>" "$f" && ok "job com.apple.secd" || bad "job com.apple.secd"
+	for m in com.apple.securityd.xpc com.apple.securityd.general com.apple.securityd.sos com.apple.securityd.ckks com.apple.securityd.aps com.apple.security.octagon com.apple.security.escrow-update com.apple.security.kcsharing; do
+		grep -q "<key>$m</key>" "$f" 2>/dev/null || bad "com.apple.secd.plist: no Mach service $m"
+	done
+	grep -q "<string>@USER@</string>" "$f" 2>/dev/null && ok "the secd job runs as the console user (@USER@)" || bad "secd job has no @USER@"
+	grep -q "<key>RunAtLoad</key>" "$f" 2>/dev/null && bad "com.apple.secd.plist has RunAtLoad (the Mac starts secd on demand)" || ok "secd is started on demand (no RunAtLoad, as the Mac's)"
+fi
+# securityd: the file keychain daemon (com.apple.SecurityServer), root, started at load as the Mac's job is
+if [ -x "$R/usr/sbin/securityd" ] || [ -n "$KEYCHAIN" ]; then
+	[ -x "$R/usr/sbin/securityd" ] && ok "/usr/sbin/securityd" || bad "/usr/sbin/securityd missing"
+	f="$J/com.apple.securityd.plist"
+	[ -f "$f" ] && grep -q "<key>com.apple.SecurityServer</key>" "$f" && ok "job com.apple.securityd (Mach service com.apple.SecurityServer)" || bad "job com.apple.securityd"
+	grep -q "<string>/usr/sbin/securityd</string>" "$f" 2>/dev/null && grep -q "<string>-i</string>" "$f" 2>/dev/null && ok "securityd runs as /usr/sbin/securityd -i" || bad "securityd job: ProgramArguments"
+	grep -q "<key>UserName</key>" "$f" 2>/dev/null && bad "securityd job has a UserName (root on the Mac)" || ok "the securityd job runs as root"
+	grep -q "<key>RunAtLoad</key>" "$f" 2>/dev/null && ok "securityd job has RunAtLoad (as the Mac's)" || bad "securityd job: no RunAtLoad"
+	[ -d "$R/private/var/db" ] && ok "/private/var/db" || bad "/private/var/db missing"
+	[ "$(st $R/private/var/db/mds)" = "0:0 1777" ] && ok "/private/var/db/mds root 1777" || bad "/private/var/db/mds: $(st $R/private/var/db/mds)"
+	[ "$(st $R/private/var/db/mds/system)" = "0:0 755" ] && ok "/private/var/db/mds/system root 755" || bad "/private/var/db/mds/system: $(st $R/private/var/db/mds/system)"
+	[ "$(st $R/Library/Keychains)" = "0:0 755" ] && ok "/Library/Keychains root 755" || bad "/Library/Keychains: $(st $R/Library/Keychains)"
+fi
 exit $fail
