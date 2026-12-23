@@ -1,0 +1,89 @@
+acc/WhenUnlocked/add               0
+acc/WhenUnlocked/copy              0  accessible=ak value=v1
+acc/WhenUnlocked/delete            0
+acc/AfterFirstUnlock/add           0
+acc/AfterFirstUnlock/copy          0  accessible=ck value=v1
+acc/AfterFirstUnlock/delete        0
+acc/Always/add                     0
+acc/Always/copy                    0  accessible=dk value=v1
+acc/Always/delete                  0
+acc/WhenPasscodeSetThisDeviceOnly/add 0
+acc/WhenPasscodeSetThisDeviceOnly/copy 0  accessible=akpu value=v1
+acc/WhenPasscodeSetThisDeviceOnly/delete 0
+acc/WhenUnlockedThisDeviceOnly/add 0
+acc/WhenUnlockedThisDeviceOnly/copy 0  accessible=aku value=v1
+acc/WhenUnlockedThisDeviceOnly/delete 0
+acc/AfterFirstUnlockThisDeviceOnly/add 0
+acc/AfterFirstUnlockThisDeviceOnly/copy 0  accessible=cku value=v1
+acc/AfterFirstUnlockThisDeviceOnly/delete 0
+acc/AlwaysThisDeviceOnly/add       0
+acc/AlwaysThisDeviceOnly/copy      0  accessible=dku value=v1
+acc/AlwaysThisDeviceOnly/delete    0
+acl/none/create                    0
+acl/none/add                       0
+acl/none/copy-no-ui                0
+acl/none/copy-attrs                0
+acl/none/delete                    0
+acl/UserPresence/create            0
+acl/UserPresence/add               0
+acl/UserPresence/copy-no-ui        -25308
+acl/UserPresence/copy-attrs        -25308
+acl/UserPresence/delete            0
+acl/DevicePasscode/create          0
+acl/DevicePasscode/add             0
+acl/DevicePasscode/copy-no-ui      -25308
+acl/DevicePasscode/copy-attrs      -25308
+acl/DevicePasscode/delete          0
+acl/BiometryAny/create             0
+acl/BiometryAny/add                -25293
+acl/BiometryAny/copy-no-ui         -25300
+acl/BiometryAny/copy-attrs         -25300
+acl/BiometryAny/delete             -25300
+acl/BiometryCurrentSet/create      0
+acl/BiometryCurrentSet/add         -25293
+acl/BiometryCurrentSet/copy-no-ui  -25300
+acl/BiometryCurrentSet/copy-attrs  -25300
+acl/BiometryCurrentSet/delete      -25300
+acl/BiometryAny|Or|DevicePasscode/create 0
+acl/BiometryAny|Or|DevicePasscode/add -25293
+acl/BiometryAny|Or|DevicePasscode/copy-no-ui -25300
+acl/BiometryAny|Or|DevicePasscode/copy-attrs -25300
+acl/BiometryAny|Or|DevicePasscode/delete -25300
+acl/BiometryAny|And|DevicePasscode/create 0
+acl/BiometryAny|And|DevicePasscode/add -25293
+acl/BiometryAny|And|DevicePasscode/copy-no-ui -25300
+acl/BiometryAny|And|DevicePasscode/copy-attrs -25300
+acl/BiometryAny|And|DevicePasscode/delete -25300
+acl/Watch/create                   0
+acl/Watch/add                      0
+acl/Watch/copy-no-ui               -25293
+acl/Watch/copy-attrs               -25293
+acl/Watch/delete                   0
+acl/ApplicationPassword/create     0
+acl/ApplicationPassword/add        -25308
+acl/ApplicationPassword/copy-no-ui -25300
+acl/ApplicationPassword/copy-attrs -25300
+acl/ApplicationPassword/delete     -25300
+inet/add                           0
+inet/copy                          0
+sync/add                           0
+sync/copy-any                      0
+sync/delete-any                    0
+pref/add                           0  got a data ref
+pref/copy-by-ref                   0  value=p1
+many/add-m1                        0
+many/add-m2                        0
+many/add-m3                        0
+many/copy-all                      0  count=3
+many/copy-one                      0  one dictionary
+many/delete-all                    0
+many/copy-gone                     -25300
+upd/add                            0
+upd/update                         0
+upd/copy                           0  label=label-2 comment=c2
+upd/delete                         0
+key/create-permanent               0
+key/sign                           0
+key/verify                         0
+key/find-by-label                  0
+key/delete                         0

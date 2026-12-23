@@ -1,0 +1,87 @@
+--- SecItemSchema.c	2026-12-23 15:24:47.647165337 +0200
++++ SecItemSchema.c	2026-12-23 15:24:47.711872929 +0200
+@@ -285,6 +285,7 @@
+ SECDB_ATTR(v12_1_sharingFlags,                        "flag", Number, SecDbFlags( ,L, , ,A, , , ,H, ,Z, ,N, , , ), NULL, NULL);
+ SECDB_ATTR(v12_1_sharingLastWrittenWithSchemaVersion, "lwsv", Number, SecDbFlags( ,L, , ,A, , , ,H, , , ,N, , , ), NULL, NULL);
+ 
++SECDB_ATTR(v13_tlkOwnershipProof, "tlkOwnershipProof", Blob, SecDbFlags( ,L, , , , , , , , , , , , ,  , ), NULL, NULL);
+ SECDB_ATTR(v12_2contextID,    "contextID",     String,   SecDbFlags(P,L, , , , , , , , , ,E,N, ,  , ), NULL, NULL);
+ 
+ SECDB_ATTR(v12_3_sharingZone, "zone", String, SecDbFlags(P,L, , ,A, , , ,H, , ,E,N, , , ), NULL, NULL);
+@@ -692,6 +693,29 @@
+     }
+ };
+ 
++/* Version 13 (macOS 26.7.2, Security-61901.160.44): tlkshare gets tlkOwnershipProof (observed in the Mac's keychain-2.db: tversion 13.0, nothing else of the SQL differs from 12.12) */
++const SecDbClass v13_tlkshare_class = {
++    .name = CFSTR("tlkshare"),
++    .itemclass = false,
++    .attrs = {
++        &v10ckzone,
++        &v10syncuuid,
++        &v10_5senderPeerID,
++        &v10_5recvPeerID,
++        &v10_5recvPubKey,
++        &v10_5curve,
++        &v10_5poisoned,
++        &v10_5epoch,
++        &v10wrappedkey,
++        &v10_5signature,
++        &v10_1encRecord,
++        &v10_5version,
++        &v12_2contextID,
++        &v13_tlkOwnershipProof,
++        0
++    }
++};
++
+ 
+ const SecDbClass v12_keys_class = {
+     .name = CFSTR("keys"),
+@@ -4582,9 +4606,46 @@
+     }
+ };
+ 
++/* Version 13.0 (see v13_tlkshare_class) */
++const SecDbSchema v13_schema = {
++    .majorVersion = 13,
++    .minorVersion = 0,
++    .classes = {
++        &v12_genp_class,
++        &v12_10_inet_class,
++        &v12_cert_class,
++        &v12_10_keys_class,
++        &v10_0_tversion_class,
++        &v12_2_outgoing_queue_class,
++        &v12_2_incoming_queue_class,
++        &v12_2_sync_key_class,
++        &v12_8_ckmirror_class,
++        &v12_2_current_key_class,
++        &v12_12_ckstate_class,
++        &v10_0_item_backup_class,
++        &v10_0_backup_keybag_class,
++        &v10_2_ckmanifest_class,
++        &v10_2_pending_manifest_class,
++        &v10_1_ckmanifest_leaf_class,
++        &v10_1_backup_keyarchive_class,
++        &v10_1_current_keyarchive_class,
++        &v10_1_current_archived_keys_class,
++        &v10_1_pending_manifest_leaf_class,
++        &v12_2_current_item_class,
++        &v12_2_ckdevicestate_class,
++        &v13_tlkshare_class,
++        &v11_2_metadatakeys_class,
++        &v12_8_sharing_incoming_queue_class,
++        &v12_8_sharing_mirror_class,
++        &v12_8_sharing_outgoing_queue_class,
++        0
++    }
++};
++
+ SecDbSchema const * const * kc_schemas = NULL;
+ 
+ const SecDbSchema *v10_kc_schemas[] = {
++    &v13_schema,
+     &v12_12_schema,
+     &v12_11_schema,
+     &v12_10_schema,

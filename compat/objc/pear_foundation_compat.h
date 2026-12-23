@@ -22,3 +22,7 @@ typedef NSString *NSErrorDomain;
 - (void)getUUIDBytes:(unsigned char *)uuid;
 @property (readonly, copy) NSString *UUIDString;
 @end
+
+@interface NSDictionary (PearCompatEnumerate)
+- (void)enumerateKeysAndObjectsUsingBlock:(void (^)(id key, id obj, BOOL *stop))block;
+@end

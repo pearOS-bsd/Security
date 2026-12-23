@@ -11,6 +11,7 @@ extern void objc_autoreleasePoolPop(void *pool);
 
 void SecAutoreleaseInvokeWithPool(void (^block)(void)) { void *p = objc_autoreleasePoolPush(); block(); objc_autoreleasePoolPop(p); }
 bool SecPLShouldLogRegisteredEvent(CFStringRef event) { (void)event; return false; }
+void SecPLDisable(void) {}	/* securityd_system: no PowerLog (nothing logs without it) */
 void SecPLLogRegisteredEvent(CFStringRef event, CFDictionaryRef dict) { (void)event; (void)dict; }
 void SecDbStorageStatsReportMetrics(void) {}
 bool _SecSystemKeychainAlwaysIsEnabled(void) { return false; }	/* feature flag SecSystemKeychainAlways: off (the default) */
@@ -29,8 +30,7 @@ void reportQueryAccessStructure(CFDictionaryRef query, CFDictionaryRef attrs, co
 void *ACMContextCreateWithExternalForm(const void *bytes, size_t length) { (void)bytes; (void)length; return NULL; }
 int ACMContextRemovePassphraseCredentialsByPurposeAndScope(void *ctx, int purpose, int scope) { (void)ctx; (void)purpose; (void)scope; return -1; }
 int ACMContextDelete(void *ctx, bool keep) { (void)ctx; (void)keep; return -1; }
-/* the memory watchdog of secd (SecdWatchdog.m, kills it over a limit) and the keychain control XPC endpoint (SFKeychainControlManager.m, for the Passwords UI): not built */
-void SecdLoadWatchDog(void) {}
+/* the keychain control XPC endpoint (SFKeychainControlManager.m, for the Passwords UI): not built.  The watchdog of secd (SecdWatchdog.m) is Apple's file, built unchanged. */
 void *SecServerCreateKeychainControlEndpoint(void) { return NULL; }
 /* PEAROS_CRASHBT=1: print a symbolised backtrace of the faulting thread on SIGSEGV/SIGBUS/SIGILL/SIGABRT (there are no core files under darwinator) */
 #include <signal.h>

@@ -28,6 +28,12 @@ if [ -x "$O/secd" ]; then
 	install -m 755 "$O/secd" "$R/usr/libexec/secd"
 	sed 's#<key>Umask</key>#<key>UserName</key><string>@USER@</string><key>Umask</key>#' "$H/launchd/com.apple.secd.plist" > "$R/usr/libexec/pearos/jobs/com.apple.secd.plist"
 else rm -f "$R/usr/libexec/pearos/jobs/com.apple.secd.plist"; fi
+# securityd_system (SYSTEM=1 sh build-secd.sh): the system keychain daemon (com.apple.securityd.systemkeychain, /Library/Keychains/system-keychain-2.db), root, Apple's job unchanged
+# (the Mac's /System/Library/LaunchDaemons/com.apple.securityd.system.plist: no RunAtLoad, started when a client asks)
+if [ -x "$O/securityd_system" ]; then
+	install -m 755 "$O/securityd_system" "$R/usr/libexec/securityd_system"
+	mkdir -p "$R/Library/Keychains"; chown 0:0 "$R/Library/Keychains" 2>/dev/null || true; chmod 755 "$R/Library/Keychains"
+else rm -f "$R/usr/libexec/pearos/jobs/com.apple.securityd.system.plist"; fi
 
 # the keychain stasher agent (build-stasher.sh): a LaunchAgent on the Mac, here a job of the console user like secd; the key it holds is an item in that user's secd database
 if [ -x "$O/KeychainStasher" ]; then

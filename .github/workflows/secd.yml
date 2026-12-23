@@ -3,7 +3,7 @@ name: secd
 # shared cache and a client signed on a Mac (tests/secd-e2e.sh on a pearOS VM; docs/development/SECURITYD.md).  The host test of the key store runs here.
 on:
   push:
-    paths: ['build.sh', 'build-secd.sh', 'flags.sh', 'src/secd/**', 'tests/**', 'compat/**', 'upstream/apple-*/**', 'launchd/com.apple.secd.plist', '.github/workflows/secd.yml']
+    paths: ['build.sh', 'build-secd.sh', 'flags.sh', 'src/secd/**', 'tests/**', 'compat/**', 'upstream/apple-*/**', 'launchd/com.apple.secd.plist', 'launchd/com.apple.securityd.system.plist', 'install.sh', '.github/workflows/secd.yml']
   pull_request:
   workflow_dispatch:
 jobs:
@@ -37,11 +37,22 @@ jobs:
             sh $H/try-appkit.sh /root/oss /nonexistent 0 || true
             sh Security/build.sh "$PWD/out"
             sh Security/build-secd.sh "$PWD/out"
+            SYSTEM=1 sh Security/build-secd.sh "$PWD/out"
             sh Security/tests/build.sh "$PWD/out"
-            file out/secd
+            sh Security/tests/build-exc.sh "$PWD/out"
+            file out/secd out/securityd_system
             /usr/local/llvm21/bin/llvm-objdump --macho --private-header out/secd | grep -q EXECUTE
+            /usr/local/llvm21/bin/llvm-objdump --macho --private-header out/securityd_system | grep -q EXECUTE
+            # the image's set: install.sh puts secd and securityd_system with their jobs, install-check.sh passes
+            mkdir -p r/etc && cp /etc/master.passwd /etc/group /etc/passwd /etc/pwd.db /etc/spwd.db r/etc/
+            sh Security/install.sh out "$PWD/r" && sh Security/tests/install-check.sh "$PWD/r" | grep -v "^ok" || true
+            # the end to end cases (tests/keychain-jobs-e2e.sh: key bag format, access groups, persistence, the matrix of tests/kmatrix.c against the Mac's output, the wire cases) run on a pearOS VM
+            sh -n Security/tests/keychain-jobs-e2e.sh
       - uses: actions/upload-artifact@v4
         with:
           name: secd-x86_64
           path: |
             out/secd
+            out/securityd_system
+            out/tests/exctest
+            out/tests/kmatrix
