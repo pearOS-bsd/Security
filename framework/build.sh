@@ -5,6 +5,7 @@
 #   SURVEY=1    compile every file that can be compiled, do not link; OUTDIR/failed.txt names what stops
 #   J=n         parallel compilers (default 4)
 H="$(cd "$(dirname "$0")/.." && pwd)"; O="${1:-$H/out-framework}"; W="${SDK_WORK:-/root/oss}"; I="$W/sdk/usr/include"
+mkdir -p "$O"; O="$(cd "$O" && pwd)"
 S="${SRC:-$H/upstream/apple-Security}"; X="$S/OSX"; F="$H/framework"
 LLVM=$(ls -d /usr/local/llvm2* 2>/dev/null | tail -1); RES=$(ls -d $LLVM/lib/clang/*/include | tail -1); LD=$LLVM/bin/ld64.lld; CC="$LLVM/bin/clang"; CXX="$LLVM/bin/clang++"
 mkdir -p "$O/o" "$O/fw" "$O/mig" "$O/mach_pub/mach" "$O/mach_pub/servers"
@@ -76,6 +77,10 @@ CXXPRE="-include $H/securityd/compat/prelude++.h -include $W/xnu/osfmk/mach/noti
 	echo "INC='$INC'"; echo "C_INC='$C_INC'"; echo "CXX_INC='$CXX_INC'"; echo "OBJC='$OBJC'; CPRE='$CPRE'; CXXPRE='$CXXPRE'"
 	echo "O='$O'; S='$S'; H='$H'; HDI='$HDI'"
 } > "$O/env.sh"
+# today's libDER reads the content of subjectPublicKeyInfo, not its whole DER (SecCertificateParse calls DERParseSequenceContent on it); the published
+# libDER (57740) still saves the DER.  A generated copy of the one table, upstream stays unmodified.
+mkdir -p "$O/gen"; sed '/DER_OFFSET(DERTBSCert, subjectPubKey)/,/}/ s/DER_DEC_NO_OPTS | DER_DEC_SAVE_DER | DER_ENC_WRITE_DER/DER_DEC_NO_OPTS/' "$H/upstream/apple-libDER/libDER/DER_CertCrl.c" > "$O/gen/DER_CertCrl.c"
+! cmp -s "$H/upstream/apple-libDER/libDER/DER_CertCrl.c" "$O/gen/DER_CertCrl.c" || { echo "libDER patch did not apply"; exit 1; }
 sh "$F/sources.sh" "$S" "$O" > "$O/sources.txt"
 export PEAR_ENV="$O/env.sh"
 < "$O/sources.txt" xargs -n 1 -P "${J:-4}" sh "$F/cc.sh" > "$O/build.log" 2>&1

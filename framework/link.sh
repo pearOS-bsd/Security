@@ -20,5 +20,5 @@ for p in CoreFoundation:/System/Library/Frameworks/CoreFoundation.framework/Vers
 	n=${p%%:*}; stub "$n" "${p#*:}"; L="$L $O/fw/$n.tbd"
 done
 "$LD" -arch x86_64 -platform_version macos 14.0 26.7 -dylib -install_name "${NAME:-/System/Library/Frameworks/Security.framework/Versions/A/Security}" \
-	-compatibility_version 1 -current_version 61901.160.44 -undefined dynamic_lookup -exported_symbols_list "$O/exports.txt" \
+	-compatibility_version 1 -current_version 61901.160.44 -undefined dynamic_lookup -exported_symbols_list "${EXPORTS:-$O/exports.txt}" $LDEXTRA \
 	-o "$O/Security" "$O"/o/*.o -L"$H/darwin-tbd" -lSystem $L && echo "built $O/Security"

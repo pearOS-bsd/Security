@@ -4,6 +4,7 @@
 #include <Security/SecCertificate.h>
 #include <Security/SecCertificatePriv.h>
 #include <Security/SecPolicy.h>
+#include <Security/SecItem.h>
 #include <Security/SecAccessControl.h>
 #include <dlfcn.h>
 #include <stdio.h>
@@ -47,6 +48,9 @@ int main(int argc, char **argv) {
 		data("serial", SecCertificateCopySerialNumberData(c, NULL));
 		data("issuer", SecCertificateCopyNormalizedIssuerSequence(c));
 		data("subject", SecCertificateCopyNormalizedSubjectSequence(c));
+		data("spki sha256", SecCertificateCopySubjectPublicKeyInfoSHA256Digest(c));
+		data("sha256", SecCertificateCopySHA256Digest(c));
+		data("subject key id", SecCertificateGetSubjectKeyID(c) ? CFRetain(SecCertificateGetSubjectKeyID(c)) : NULL);
 		CFDataRef back = SecCertificateCopyData(c);
 		printf("data round trip: %d\n", back && CFEqual(back, d));
 		SecCertificateRef c2 = SecCertificateCreateWithData(NULL, d);
