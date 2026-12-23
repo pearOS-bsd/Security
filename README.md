@@ -57,7 +57,10 @@ Apple's `secd` (`keychain/securityd`, unmodified in `upstream/`) built by `sh bu
 Apple's `Security.framework` from the Mac's cache does SecItemAdd / CopyMatching / Update / Delete against it, with the same answers as macOS 26.7.2
 (`sh tests/secd-e2e.sh`, access groups, persistence; client signed on a Mac, `kern.darwinator.entitlements=1`).  Database `~/Library/Keychains/<host uuid>/keychain-2.db`,
 key store `src/secd/aks.c`.  Evidence, the one known difference (copy by an unentitled program) and what is open: `docs/development/SECURITYD.md` in the docs repository.
-`securityd` (`com.apple.SecurityServer`, the file keychains) is a separate piece.
+`securityd` (`com.apple.SecurityServer`, the file keychains) is a separate build (`securityd/build.sh`).
+
+## The three daemons in the image (2026-12-23, branch feat/keychain-jobs)
+`install.sh` puts trustd (`/usr/libexec/trustd`), secd (`/usr/libexec/secd`) and securityd (`/usr/sbin/securityd`, built in `SECURITYD_OUT`) with their job plists in `/usr/libexec/pearos/jobs` (iso's `wsbsd_macstack` loads them into the launchd of d; `@USER@` = the console user) and the folders: `/private/var/db/mds` (1777), `/Library/Keychains`.  `tests/install-check.sh` (`KEYCHAIN=1` requires all three) is run by iso and by CI.  `tests/keychain-jobs-e2e.sh` runs the jobs under a launchd of d and Apple's Security.framework against them (secd cycle cases, kclegacy, trustd); see `docs/development/SECURITYD.md` section "In the image".
 
 Shims of the framework for programs built without the Mac's cache remain in `SDK/src` (`Security.c`, `Keychain.m`).
 
