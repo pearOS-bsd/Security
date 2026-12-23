@@ -111,6 +111,7 @@ bool SecCAIssuerCopyParents(SecCertificateRef certificate, void *context, void (
 			if (host[0] && pear_host_skipped(host)) { secnotice("http", "skipping host due to too many recent timeouts: %s", host); continue; }
 			uint8_t *body = NULL; size_t blen = 0; double maxage = -1;
 			int r = pear_http_fetch(url, NULL, 0, FETCH_TIMEOUT, &body, &blen, &maxage);
+			if (r == -6) { secnotice("http", "skipping SSRF-denied destination for CAIssuerDelegate: %s", url); continue; }
 			if (host[0]) pear_host_result(host, r == -2 || r == -4);
 			if (r != 0) { secnotice("caissuer", "Failed to download issuer %s (%d)", url, r); continue; }
 			CFDataRef d = CFDataCreate(NULL, body, (CFIndex)blen);

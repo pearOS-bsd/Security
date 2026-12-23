@@ -170,6 +170,8 @@ int pear_http_fetch(const char *url, const void *body, size_t bodylen, double ti
 	else snprintf(path, sizeof path, "%s", p);
 	char *hash = strchr(path, '#'); if (hash) *hash = 0;
 
+	unsigned buckets = pear_ssrf_buckets(host, port);
+	if (pear_ssrf_denied(buckets)) return -6;
 	double end = now() + timeout;
 	int fd = connect_to(host, port, end);
 	if (fd < 0) return -2;

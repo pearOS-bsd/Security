@@ -1,11 +1,11 @@
 #!/bin/sh
 # The test PKI of the end-to-end trust cases (host with openssl; the DER files are copied to the Mac and to the pearOS VM so both evaluate the same bytes):
-#   root.der  int.der  good.der  expired.der  revoked.der  (all under root -> int; leaves for good.pearos.example; AIA: caIssuers http://127.0.0.1:8889/int.cer, OCSP http://127.0.0.1:8888)
+#   root.der  int.der  good.der  expired.der  revoked.der  (all under root -> int; leaves for good.pearos.example; AIA and OCSP URLs: see below)
 #   other-root.der other-leaf.der   (a second root that no one trusts)
-#   www/int.cer   (what the AIA server serves),  int/ = the CA database `openssl ocsp` serves from
-#   sh pki.sh DIR
+#   www/<aia-file>   (what the AIA server serves; the name is new on every run: macOS caches failed and good issuer fetches by URL),  int/ = the CA database `openssl ocsp` serves from
+#   [AIA_URL=... OCSP_URL=...] sh pki.sh DIR     the URLs go into the leaves; default: the name pki.pearos.example (/etc/hosts of the VM: 10.0.2.2 = the host that runs serve.sh), AIA on port 8080, OCSP on port 80 (the two ports Apple's trustd does not call a bad port)
 set -e
-D="${1:?directory}"; mkdir -p "$D" && cd "$D" && rm -rf index.txt* serial* *.pem *.der *.csr *.key *.srl newcerts www int *.cnf *.ext
+D="${1:?directory}"; AIA_URL="${AIA_URL:-http://pki.pearos.example:8080/int-$(date +%s)-$$.cer}"; INT="${AIA_URL##*/}"; OCSP_URL="${OCSP_URL:-http://pki.pearos.example}"; mkdir -p "$D" && cd "$D" && rm -rf index.txt* serial* *.pem *.der *.csr *.key *.srl newcerts www int *.cnf *.ext
 mkdir -p newcerts www int
 cat > ca.cnf <<C
 [req]
@@ -39,7 +39,7 @@ basicConstraints=critical,CA:FALSE
 keyUsage=critical,digitalSignature,keyEncipherment
 extendedKeyUsage=serverAuth
 subjectAltName=DNS:good.pearos.example
-authorityInfoAccess=OCSP;URI:http://127.0.0.1:8888,caIssuers;URI:http://127.0.0.1:8889/int.cer
+authorityInfoAccess=OCSP;URI:$OCSP_URL,caIssuers;URI:$AIA_URL
 C
 : > index.txt; echo 1001 > serial
 # root (self-signed), intermediate (signed by the root; the root's own database is index.txt)
@@ -64,5 +64,5 @@ openssl req -newkey rsa:2048 -nodes -keyout other-leaf.key -out other-leaf.csr -
 printf "basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:other.pearos.example\n" > other.ext
 openssl x509 -req -in other-leaf.csr -CA other-root.pem -CAkey other-root.key -CAcreateserial -days 90 -extfile other.ext -out other-leaf.pem 2>/dev/null
 for n in root int good expired revoked other-root other-leaf; do openssl x509 -in $n.pem -outform der -out $n.der; done
-cp int.der www/int.cer
+cp int.der "www/$INT"; echo "$INT" > aia-file
 openssl x509 -in good.pem -noout -serial -enddate | tr '\n' ' '; echo; cat int/index.txt

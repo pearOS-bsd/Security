@@ -8,6 +8,8 @@ mkdir -p "$R/usr/libexec/pearos/jobs" "$R/System/Library/Security"
 install -m 755 "$O/trustd" "$R/usr/libexec/trustd"
 rm -rf "$R/System/Library/Security/Certificates.bundle"; cp -R "$O/Certificates.bundle" "$R/System/Library/Security/"
 install -m 644 "$H"/launchd/*.plist "$R/usr/libexec/pearos/jobs/"
+# the agent is a LaunchAgent on the Mac (launchd runs it in the user's session); pearOS' launchd runs a job as the UserName, and the image fills @USER@ with the console user
+sed 's#<key>Umask</key>#<key>UserName</key><string>@USER@</string><key>Umask</key>#' "$H/launchd/com.apple.trustd.agent.plist" > "$R/usr/libexec/pearos/jobs/com.apple.trustd.agent.plist"
 PW="pw"; [ -z "$R" ] || PW="pw -R $R"
 if command -v pw >/dev/null 2>&1; then
 	$PW groupshow _trustd >/dev/null 2>&1 || $PW groupadd _trustd -g 282

@@ -130,6 +130,7 @@ bool SecORVCBeginFetches(SecORVCRef orvc, SecCertificateRef cert) {
 				r = pear_http_fetch(url, CFDataGetBytePtr(der), (size_t)CFDataGetLength(der), FETCH_TIMEOUT, &resp, &rlen, &maxage);
 			}
 			free(reqpath);
+			if (r == -6) { secnotice("http", "skipping SSRF-denied destination for OCSPFetchDelegate: %s", url); continue; }
 			if (host[0]) pear_host_result(host, r == -2 || r == -4);
 			if (r != 0) { secnotice("rvc", "Failed to download ocsp response %s (%d)", url, r); continue; }
 			CFDataRef rd = CFDataCreate(NULL, resp, (CFIndex)rlen);
