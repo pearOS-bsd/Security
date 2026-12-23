@@ -44,6 +44,8 @@ PL
 # another agent's launchd may start while ours runs and take the bootstrap port: when trustd cannot be reached at all (-26276 everywhere) the whole run is repeated
 for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
 	rm -f "$W/client.done" "$W/cases.txt"
+	# a launchd that is already running keeps the bootstrap port (observed: a client of ours then asks that one and gets -26276): wait for a quiet moment, never kill one
+	i=0; while pgrep -x launchd >/dev/null 2>&1 && [ $i -lt "${QUIET:-900}" ]; do sleep 1; i=$((i+1)); done
 	( cd /tmp; exec "$L" "$W/jobs/com.apple.trustd.plist" "$W/jobs/com.apple.trustd.agent.plist" "$W/jobs/com.apple.trustdFileHelper.plist" $( [ -f "$W/jobs/com.apple.mDNSResponder.plist" ] && echo "$W/jobs/com.apple.mDNSResponder.plist" ) "$W/jobs/test.client.plist" ) > "$W/launchd.log" 2>&1 &
 	LP=$!
 	i=0; while [ ! -f "$W/client.done" ] && [ $i -lt "${WAIT:-600}" ]; do sleep 1; i=$((i+1)); done

@@ -12,7 +12,10 @@
  *   SupplementalsAssets/OTAPKIContext.plist    version, last check-in, kill switches of the supplementals asset; its plists win when the asset is newer
  * Absent (no Apple data in the image): the lists are NULL, there are no EV roots (no EV treatment), no CT logs (SecPolicyCheckCT finds nothing to count).
  * Apple stops creating the OTAPKI reference when EVRoots.plist is missing (a broken install); a pearOS image without the Mac's files goes on without EV.
- * SPDX-License-Identifier: BSD-2-Clause
+ * Derived from Apple's OTATrustUtilities.m (upstream/apple-Security/trust/trustd, APSL 2.0, Copyright (c) 2016-2019 Apple Inc.): behaviour, names and structure follow it.
+ * Modified for pearOS (C or the system's NSURLSession instead of closed frameworks, no MobileAsset daemon): the changes are ours, BSD-2-Clause; the derived parts stay under the
+ * Apple Public Source License 2.0 (http://www.opensource.apple.com/apsl/).
+ * SPDX-License-Identifier: APSL-2.0 AND BSD-2-Clause
  */
 #include <CoreFoundation/CoreFoundation.h>
 #include <CommonCrypto/CommonDigest.h>

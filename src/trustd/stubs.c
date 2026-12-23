@@ -1,7 +1,8 @@
 /*
- * What Apple writes in Objective-C (or in frameworks that are not open) and trustd's C code calls: here plain C, mostly "not available".
- * What this leaves out: revocation (OCSP / CRL fetch, Valid database), fetching intermediates (AIA), certificate transparency, pinning,
- * user and admin trust settings migration, telemetry.
+ * What Apple writes in closed frameworks (TrustAnalytics, SwiftCRLite, Seatbelt) or in files we port elsewhere, and trustd's C code calls.  What is left here: the
+ * variant switches (the Mac's values), the feature flags (the Mac's FeatureFlags/Domain/Security.plist), the Valid snapshot of the bundle, local no-ops for the analytics
+ * reports (nothing is sent), the anchor-source questions of TrustAnalytics (early anchor expiration, off), CRLite (off), the sandbox call.  The rest is in otapki.c,
+ * pinning.m, validupdate.m, asset.m, anchors.c, ocspfetch.c, caissuer.c, and in Apple's own .m files compiled as they are (build.sh).
  * SPDX-License-Identifier: BSD-2-Clause
  */
 #include <CoreFoundation/CoreFoundation.h>

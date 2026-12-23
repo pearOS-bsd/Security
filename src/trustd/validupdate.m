@@ -8,7 +8,10 @@
  * an ephemeral session when the ValidUpdateBackground preference (com.apple.security) is false (its own code path, createSessions:).  pearOS has no
  * nsurlsessiond, so the ephemeral session is used for both.  Everything else is the same: the 180 s minimum uptime, the generation fallback after a 403,
  * the file "update-current" in the revocation info directory, the ingest on the update queue, the next update time.
- * SPDX-License-Identifier: BSD-2-Clause
+ * Derived from Apple's SecRevocationNetworking.m (Valid Update Networking half) (upstream/apple-Security/trust/trustd, APSL 2.0, Copyright (c) 2017-2019 Apple Inc.): behaviour, names and structure follow it.
+ * Modified for pearOS (C or the system's NSURLSession instead of closed frameworks, no MobileAsset daemon): the changes are ours, BSD-2-Clause; the derived parts stay under the
+ * Apple Public Source License 2.0 (http://www.opensource.apple.com/apsl/).
+ * SPDX-License-Identifier: APSL-2.0 AND BSD-2-Clause
  */
 #include "nsurlsession_decl.h"
 #include <CoreFoundation/CoreFoundation.h>

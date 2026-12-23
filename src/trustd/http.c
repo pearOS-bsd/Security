@@ -1,6 +1,7 @@
 /*
- * A small HTTP/1.1 client for trustd's fetches (OCSP responses, CA issuers, Valid database updates).  Apple's trustd uses NSURLSession here; this one is
- * plain C on BSD sockets: http only (OCSP and AIA are http by design, RFC 6960 / 5280), no redirects (trustd refuses them too), no proxy.
+ * A small HTTP/1.1 client for trustd's OCSP and CA-issuer fetches.  Apple's trustd uses NSURLSession here; this one is plain C on BSD sockets: http only
+ * (OCSP and AIA are http by design, RFC 6960 / 5280), no redirects (trustd refuses them too), no proxy.  The https downloads (Valid database, supplementals asset) are
+ * not here: validupdate.m and asset.m use the system's NSURLSession, as Apple's trustd does.
  * SPDX-License-Identifier: BSD-2-Clause
  */
 #include "http.h"

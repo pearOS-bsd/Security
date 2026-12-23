@@ -8,7 +8,10 @@
  * Not ported: the in-memory regex cache (speed only), the internal-release switch AppleServerAuthenticationNoPinning (never active on a release build),
  * the update from an over-the-air asset (SecPinningDbUpdateFromURL, asset.c would call it).
  * Absent (no Apple data in the image): no list, no database rows: no host is pinned.
- * SPDX-License-Identifier: BSD-2-Clause
+ * Derived from Apple's SecPinningDb.m (upstream/apple-Security/trust/trustd, APSL 2.0, Copyright (c) 2016-2019 Apple Inc.): behaviour, names and structure follow it.
+ * Modified for pearOS (C or the system's NSURLSession instead of closed frameworks, no MobileAsset daemon): the changes are ours, BSD-2-Clause; the derived parts stay under the
+ * Apple Public Source License 2.0 (http://www.opensource.apple.com/apsl/).
+ * SPDX-License-Identifier: APSL-2.0 AND BSD-2-Clause
  */
 #include <Foundation/Foundation.h>
 #include <sqlite3.h>

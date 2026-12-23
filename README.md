@@ -36,12 +36,20 @@ The "busy" sqlite files were a darwinator gap (`fcntl F_OFD_SETLKWTIMEOUT`), fix
 a kernel without it.  Details, numbers and open points: `docs/development/TRUSTD-SECD.md` in the docs repository.
 
 ### Not there
-* The Valid database as a data source (no update), CRLite, https OCSP, fetching missing intermediates (AIA), certificate transparency, pinning, EV,
-  over-the-air updates: stubbed.  Apple's trustd on a macOS 26 runner did not contact a loopback responder (so the revoked-certificate comparison with
-  Apple is still open).
-* User and admin trust settings are not tested.  The system trustd runs as root (no `_trustd` user), without a sandbox.
+* CRLite (the Mac's trustd 26.7.2 has it, newer than the open sources; flag off), the SecExperiment asset, early anchor expiration, the PKITrustStore (AutoAsset)
+  asset, the signature check of the asset catalog, user / admin trust settings can be read but not set (the set path needs an Authorization dialog: authd is not on pearOS).
+  Full list with evidence: `docs/development/TRUSTD-SECD.md` section 13.
 * The agent job answers when it runs as root; run as a user it receives no message (open, see the doc).
-* The open anchor set is Apple's `security_certificates` (158 roots) and is exactly the Mac's "system" set; macOS 26.7.2 has 290 anchors in all, the other 132 are `custom` (Apple policies only) or `test-*` (never used): they come from the owner's Mac with `Anchors.plist` (macdeps, see below).  Pinning rules and the current Valid database (updated from valid.apple.com on the Mac) are Apple data that are not open: without them trustd has the bundle's snapshot or none, as Apple's trustd would offline.  The Valid update itself (https) is not done.
+* The open anchor set is Apple's `security_certificates` (158 roots) and is exactly the Mac's "system" set; macOS 26.7.2 has 290 anchors in all, the other 132 are `custom` (Apple policies only) or `test-*` (never used): they come from the owner's Mac with `Anchors.plist` (macdeps, see below).  EV roots (`EVRoots.plist`) likewise.  What Apple distributes over the air (the Valid database, the CT lists, the pinning rules) trustd fetches itself (next section).
+
+## Complete trustd (round 2026-12-23, `feat/trustd-full`)
+Apple's own Objective-C files of `trust/trustd` are compiled as they are where the open Foundation headers plus `compat/foundation_additions.h` / `compat/nsurlsession_decl.h` / `compat/Foundation/NSXPCConnection*.h`
+are enough: `CertificateTransparency.m`, `SecTrustStoreServer.m`, `SecTrustExceptionResetCount.m`, `trustdFileLocations.m`, `trustdFileHelper/{main,trustdFileHelper}.m` (the helper is a second program, `out/trustdFileHelper`).
+Ports in `src/trustd/`: `otapki.c` (OTATrustUtilities.m: EV roots, CT logs, lists, versions, kill switches, check-in; re-reads `OTAPKIContext.plist` when it changes), `pinning.m` (SecPinningDb.m), `validupdate.m`
+(the Valid database over https from valid.apple.com through the system's `NSURLSession`), `asset.m` (the PKITrustSupplementals asset: catalog, zip, install, periodic check), `anchors.c` (+ the hard-coded Apple roots).
+Test: `tests/e2e/vm-job.sh` (cases as jobs of our own launchd, mDNSResponder job for names), `tests/objc-survey.sh` (which Apple `.m` file still stops at what), `tests/httpsfetch.m`, `tests/tsettings.c`.
+Result: 103 case lines identical on macOS 26.7.2 and pearOS (`tests/e2e/evidence/mac-full-26.7.2.txt` = `pearos-full.txt`): valid / expired / hostname / untrusted / AIA / OCSP / pinning (-67612, -67835, -67635) /
+EV + CT + revocation-checked + organization of real chains.  Without the Mac's Resources the image has no EV roots; the Valid database, CT lists and pinning rules arrive over the air on the first start.
 
 ## In the image (2026-12-23)
 `iso/build.sh` runs `build.sh` and `install.sh`: `/usr/libexec/trustd`, `/System/Library/Security/Certificates.bundle`, Apple's two job plists in `/usr/libexec/pearos/jobs` (the agent gets `UserName @USER@`, the console user), the account `_trustd` (282, as the Mac) and the vault with the Mac's owners and modes: `/private/var/protected/trustd` (_trustd 755; `valid.sqlite3`), `.../private` (777), `.../private/<UUID>` (0700, per user: `ocspcache.sqlite3`, `caissuercache.sqlite3`).  `tests/install-check.sh ROOT` checks it.  The system job runs as `_trustd` and is started when the Mac's `Security.framework` asks for `com.apple.trustd`.

@@ -10,7 +10,10 @@
  * MobileAsset verifies it was not decompiled; https (system trust) and the measurement protect the download.
  * The same files and the same keys of OTAPKIContext.plist as on the Mac VM (observed: MobileAssetContentVersion 1014, MobileAssetLastCheckIn,
  * MobileAssetLastRequest-com.apple.MobileAsset.PKITrustSupplementals, CTKillSwitch 0, MobileAssetCompatibilityVersion 2).
- * SPDX-License-Identifier: BSD-2-Clause
+ * Derived from Apple's OTATrustUtilities.m (the MobileAsset half) (upstream/apple-Security/trust/trustd, APSL 2.0, Copyright (c) 2016-2019 Apple Inc.): behaviour, names and structure follow it.
+ * Modified for pearOS (C or the system's NSURLSession instead of closed frameworks, no MobileAsset daemon): the changes are ours, BSD-2-Clause; the derived parts stay under the
+ * Apple Public Source License 2.0 (http://www.opensource.apple.com/apsl/).
+ * SPDX-License-Identifier: APSL-2.0 AND BSD-2-Clause
  */
 #include "nsurlsession_decl.h"
 #include <CoreFoundation/CoreFoundation.h>

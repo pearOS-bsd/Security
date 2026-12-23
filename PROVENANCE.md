@@ -20,3 +20,10 @@ The Mac's 290 anchors were compared by SHA-256 with public lists (`tests/e2e/evi
 is only ours).  Of the 132 anchors that are only on the Mac, 51 can be had publicly (22 from the CCADB intermediate report, 34 from crt.sh, 5 in both), 28 are listed in the CCADB without a
 certificate we fetched, 53 are not public (Apple's own: the 11 `Test Apple Platform ...` and 2 test roots, Apple RCS / Sensor Provenance / Bootstrap roots, others).  They are NOT imported: their role (type
 `custom`, limited to Apple policy OIDs, or `test-*`) comes only from Apple's `Anchors.plist`; a plain copy would be trusted for TLS, which is wider than Apple.  They come from the owner's Mac (macdeps).
+
+## Files of ours that follow Apple's open Objective-C (2026-12-23)
+`src/trustd/{otapki.c,pinning.m,validupdate.m,asset.m}` (this round) and `src/trustd/{anchors.c,ocspfetch.c,caissuer.c}` (earlier rounds) re-implement the behaviour of Apple's `trust/trustd` files named in their headers
+(`OTATrustUtilities.m`, `SecPinningDb.m`, `SecRevocationNetworking.m`, `SecAnchorCache.m`, `SecCAIssuerRequest.m`, `TrustURLSessionDelegate.m`) in C or against the system's `NSURLSession`; they follow the originals closely, so the
+derived parts are under the APSL 2.0 (marked `APSL-2.0 AND BSD-2-Clause` in the four new files; the three older ones still say BSD-2-Clause: the owner decides whether to mark them the same or to rewrite them; `iso/licenses/audit.sh`).
+Files compiled as they are from `upstream/apple-Security/trust/trustd` (CertificateTransparency.m, SecTrustStoreServer.m, SecTrustExceptionResetCount.m, trustdFileLocations.m, trustdFileHelper/*.m) stay in `upstream/` unmodified;
+`compat/foundation_additions.h`, `compat/nsurlsession_decl.h`, `compat/Foundation/NSXPCConnection*.h`, `compat/tls_types.h` are our own declarations of public Foundation / CoreTLS API (BSD-2-Clause).
