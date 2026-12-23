@@ -1,0 +1,51 @@
+#!/bin/sh
+# Apple's legacy securityd (com.apple.SecurityServer, file keychains) from upstream/apple-Security (Security-61901.120.67) as a Mach-O daemon, built on
+# FreeBSD without a Mac: clang++ for x86_64-apple-macosx + libc++ headers + ld64.lld, like build.sh does for trustd.
+#   sh securityd/build.sh [OUTDIR]     SDK_WORK (default /root/oss) = where dyld/tools/sdk was run
+#   SURVEY=1 sh securityd/build.sh     only compile every file on its own and list what stops
+set -e
+H="$(cd "$(dirname "$0")/.." && pwd)"; O="${1:-$H/out-securityd}"; W="${SDK_WORK:-/root/oss}"; I="$W/sdk/usr/include"
+S="$H/upstream/apple-Security"; X="$S/OSX"
+LLVM=$(ls -d /usr/local/llvm2* 2>/dev/null | tail -1); RES=$(ls -d $LLVM/lib/clang/*/include | tail -1); LD=$LLVM/bin/ld64.lld; CC="${CC:-$LLVM/bin/clang}"; CXX="${CXX:-$LLVM/bin/clang++}"
+mkdir -p "$O/o" "$O/hdr" "$O/mig" "$O/fw"; rm -f "$O"/o/*.o
+# the include folders of the framework (Apple makes them with header copies; here: links)
+HD="$O/hdr"; rm -rf "$HD"; mkdir -p "$HD/Security" "$HD/bsm" "$HD/kern"
+for l in cdsa_utilities cdsa_client cdsa_plugin cdsa_utils filedb codesigning keychain cryptkit comcryption asn1 pkcs12 smime; do ln -sfn "$X/libsecurity_$l/lib" "$HD/security_$l"; done
+ln -sfn "$X/libsecurityd/lib" "$HD/securityd_client"
+mkdir -p "$HD/security_utilities"; for f in "$X"/libsecurity_utilities/lib/*.h "$X"/utilities/debugging.h "$X"/utilities/simulatecrash_assert.h "$S"/header_symlinks/macOS/security_utilities/*.h; do ln -sf "$f" "$HD/security_utilities/$(basename $f)"; done
+for f in "$S"/header_symlinks/macOS/Security/*.h "$S"/header_symlinks/Security/*.h "$S"/base/*.h "$S"/cssm/*.h "$X"/libsecurity_*/lib/*.h "$X"/sec/Security/*.h; do [ -e "$HD/Security/$(basename $f)" ] || ln -s "$f" "$HD/Security/$(basename $f)"; done
+# IOKit power headers: IOKitUser (open source, in the IOKit repository), copied to IOKITUSER; the message codes from xnu
+IU="${IOKITUSER:-/root/securityd/iokituser}"; mkdir -p "$HD/IOKit/pwr_mgt"; for f in "$IU"/pwr_mgt.subproj/*.h; do ln -sf "$f" "$HD/IOKit/pwr_mgt/$(basename $f)"; done
+ln -sf "$IU/IOKitLib.h" "$HD/IOKit/IOKitLib.h"; for f in pwr_mgt/IOPMLibDefs.h pwr_mgt/IOPM.h IOMessage.h IOReturn.h; do [ -f "$W/xnu/iokit/IOKit/$f" ] && ln -sf "$W/xnu/iokit/IOKit/$f" "$HD/IOKit/$f"; done
+cp "$W"/xnu/bsd/bsm/*.h "$I"/bsm/*.h "$H"/upstream/openbsm/bsm/*.h "$H"/securityd/compat/bsm/*.h "$HD/bsm/" 2>/dev/null || true
+ln -sfn "$W/xnu/osfmk/device" "$HD/device"
+mkdir -p "$HD/servers" "$HD/System/sys" "$HD/libDER" "$HD/IOKit/ps"; ln -sf "$W/launchd/liblaunch/bootstrap.h" "$HD/servers/bootstrap.h"; ln -sf "$H/securityd/compat/servers/bootstrap_defs.h" "$HD/servers/"
+ln -sfn "$I/corecrypto" "$HD/corecrypto"; ln -sfn "$W/Libinfo/rpc.subproj" "$HD/rpc"; ln -sf "$X/utilities/SecCoreAnalytics.h" "$HD/Security/"
+ln -sf "$W/xnu/bsd/sys/fileport.h" "$HD/System/sys/fileport.h"; cp /usr/local/include/sqlite3.h /usr/local/include/sqlite3ext.h "$HD/"
+cp "$H"/upstream/apple-libDER/libDER/*.h "$HD/libDER/"; [ -f "$HD/libDER/DERItem.h" ] || printf "#pragma once\n#include <libDER/libDER.h>\n" > "$HD/libDER/DERItem.h"; cp "$W"/Libinfo/membership.subproj/*.h "$S/trust/headers/SecAppleCorporateAnchors.h" "$S/keychain/headers/SecItemFetchOutOfBandPriv.h" "$HD/"; cp "$S/trust/headers/SecAppleCorporateAnchors.h" "$HD/Security/"; for f in "$IU"/ps.subproj/*.h; do ln -sf "$f" "$HD/IOKit/ps/$(basename $f)"; done
+for f in "$W"/xnu/iokit/IOKit/*.h; do [ -e "$HD/IOKit/$(basename $f)" ] || ln -s "$f" "$HD/IOKit/$(basename $f)"; done
+# the dtrace probes of securityd.d as empty macros (no dtrace here): SECURITYD_<PROBE>(...) and SECURITYD_<PROBE>_ENABLED()
+sed -n "s/^[[:space:]]*probe[[:space:]]*\([A-Za-z0-9_]*\)(.*/\1/p" "$S/securityd/src/securityd.d" | while read n; do u=$(echo "$n" | tr a-z A-Z); echo "#define SECURITYD_$u(...)"; echo "#define SECURITYD_${u}_ENABLED() 0"; done > "$HD/securityd_dtrace.h"
+cp "$W"/xnu/osfmk/kern/cs_blobs.h "$HD/kern/" 2>/dev/null || true
+# the public Mach headers: the SDK tree holds the _kernelrpc_ flavour of mach_port, mach_vm, task, thread_act, vm_map (libsyscall's); user code needs the public names
+MP="$O/mach_pub/mach"; mkdir -p "$MP"
+for n in mach_port mach_vm task thread_act vm_map; do
+	cc -E -x c -undef -D__MIGCOM__ -D__x86_64__ -D__LP64__ -DKERNEL_USER=1 -DLIBSYSCALL_INTERFACE=1 -DMACH_KERNEL_PRIVATE=0 -nostdinc -I"$I" -I"$W/xnu/osfmk" "$W/xnu/osfmk/mach/$n.defs" 2>/dev/null | (cd "$O/mig" && "$W/build/mig/migcom" -header "$MP/$n.h" -user /dev/null -server /dev/null -sheader /dev/null >/dev/null 2>&1) || echo "mig failed: $n"
+done
+T="--target=x86_64-apple-macosx14.0 -D__DARWIN_UNIX03=1 -D__DARWIN_64_BIT_INO_T=1 -D__DARWIN_VERS_1050=1 -D__DARWIN_ONLY_UNIX_CONFORMANCE=1 -D__DARWIN_ONLY_64_BIT_INO_T=1 -D__DARWIN_ONLY_VERS_1050=1 -DXNU_PLATFORM_MacOSX"
+XX="$T -std=gnu++17 -nostdinc -nostdinc++ -isystem $W/llvm-libcxx/libcxx/include -isystem $W/libcxx-cfg -isystem $W/llvm-libcxx/libcxxabi/include -isystem $RES -isystem $I"
+XX="$XX -include $H/securityd/compat/prelude++.h -include $W/xnu/osfmk/mach/notify.h"	# the SDK copy of notify.h is the MIG user header: the MACH_NOTIFY_* codes come from xnu
+INC="-I$O/mach_pub -I$H/securityd/compat -I$HD -I$H/compat -I$X/libsecurity_utilities/lib -I$X/libsecurity_cdsa_utilities/lib -I$X/libsecurity_cssm/lib -I$X/libsecurityd/lib -I$X/libsecurity_codesigning/lib -I$X/libsecurity_transform/lib -I$S/securityd/src -I$S -I$X -I$X/sec -I$X/utilities -I$S/base -I$S/header_symlinks/macOS -I$O/mig -I$W/launchd/liblaunch -isystem $W/sdk/stubs"
+DEFS="-DSECURITYD=1 -DNDEBUG=1 $EXTRA_DEFS"
+printf "CXX=%s\nXX=\"%s\"\nDEFS=\"%s\"\nINC=\"%s\"\n" "$CXX" "$XX" "$DEFS" "$INC" > "${FLAGS_OUT:-/dev/null}"
+cxx_one() { o="$O/o/$(echo "${1#$S/}" | sed "s#^$H/##" | tr '/' '_').o"; $CXX $XX $DEFS -fblocks -O1 -g0 -Wno-everything $INC -c "$1" -o "$o" 2>"$o.log" || { echo "FAILED ${1#$S/}: $(grep -m2 error: "$o.log" | cut -c1-220)"; return 1; }; rm -f "$o.log"; }
+# (pcscmonitor.cpp is left out: it does not match its own header in this tree, and the real securityd of macOS 26 has no PCSCMonitor class)
+# MIG: the client interface (ucsp, ucsp_old, ucspNotify) and the server of securityd, as Xcode's build rules make them (C++ sources)
+gen_mig() {	# defs-file
+	n=$(basename "$1" .defs)
+	cc -E -x c -undef -D__MIGCOM__ -D__x86_64__ -D__LP64__ -DKERNEL_USER=0 --target=x86_64-apple-macosx14.0 -nostdinc -I"$X/libsecurityd/mig" -I"$I" -I"$W/xnu/osfmk" -I"$HD" -I"$O/mach_pub" "$1" 2>/dev/null | (cd "$O/mig" && "$W/build/mig/migcom" -novouchers -header $n.h -user ${n}User.cpp -server ${n}Server.cpp -sheader ${n}Server.h >/dev/null 2>"$O/mig/$n.err") || echo "mig failed: $n"
+}
+for d in "$X"/libsecurityd/mig/ucsp.defs "$X"/libsecurityd/mig/ucsp_old.defs "$S"/securityd/mig/self.defs; do gen_mig "$d"; done
+fail=0
+for f in ${SOURCES:-$(ls $S/securityd/src/*.cpp | grep -v pcscmonitor.cpp) $O/mig/*Server.cpp $H/src/securityd/*.cpp}; do cxx_one "$f" || fail=$((fail+1)); done
+echo "failed: $fail"
