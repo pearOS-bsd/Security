@@ -8,7 +8,8 @@
 @compatibility_alias SFKey _SFKey;
 @compatibility_alias SFSymmetricKey _SFSymmetricKey;
 @compatibility_alias SFAESKey _SFAESKey;
-typedef NS_ENUM(NSInteger, SFAESKeyBitSize) { SFAESKeyBitSize128 = 128, SFAESKeyBitSize192 = 192, SFAESKeyBitSize256 = 256 };
+/* values read from the real class on macOS 26.7.2 (tests: -[_SFAESKeySpecifier keyLengthInBytes] answers 16, 24, 32 for 0, 1, 2 and raises for anything else) */
+typedef NS_ENUM(NSInteger, SFAESKeyBitSize) { SFAESKeyBitSize128 = 0, SFAESKeyBitSize192 = 1, SFAESKeyBitSize256 = 2 };
 @interface _SFKeySpecifier : NSObject <NSSecureCoding, NSCopying>
 @end
 @interface _SFAESKeySpecifier : _SFKeySpecifier

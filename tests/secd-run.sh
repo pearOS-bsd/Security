@@ -15,7 +15,7 @@ cat > "$T/com.apple.secd.plist" <<P
 <key>com.apple.securityd.ckks</key><true/><key>com.apple.securityd.aps</key><true/><key>com.apple.security.octagon</key><true/>
 <key>com.apple.security.escrow-update</key><true/><key>com.apple.security.kcsharing</key><true/></dict>
 <key>ProgramArguments</key><array>$ARGS</array>
-<key>EnvironmentVariables</key><dict><key>HOME</key><string>$T/home</string><key>AKS_DIR</key><string>$T/aks</string><key>PEAROS_SECLOG</key><string>1</string><key>DEBUGSCOPE</key><string>${SECD_DEBUG:-serverxpc}</string></dict>
+<key>EnvironmentVariables</key><dict><key>HOME</key><string>$T/home</string><key>AKS_DIR</key><string>$T/aks</string><key>PEAROS_SECLOG</key><string>1</string><key>PEAROS_CRASHBT</key><string>1</string><key>DEBUGSCOPE</key><string>${SECD_DEBUG:-serverxpc}</string></dict>
 <key>StandardErrorPath</key><string>$T/secd.log</string><key>StandardOutPath</key><string>$T/secd.log</string>
 </dict></plist>
 P

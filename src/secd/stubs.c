@@ -30,3 +30,19 @@ int ACMContextDelete(void *ctx, bool keep) { (void)ctx; (void)keep; return -1; }
 /* the memory watchdog of secd (SecdWatchdog.m, kills it over a limit) and the keychain control XPC endpoint (SFKeychainControlManager.m, for the Passwords UI): not built */
 void SecdLoadWatchDog(void) {}
 void *SecServerCreateKeychainControlEndpoint(void) { return NULL; }
+/* PEAROS_CRASHBT=1: print a symbolised backtrace of the faulting thread on SIGSEGV/SIGBUS/SIGILL/SIGABRT (there are no core files under darwinator) */
+#include <signal.h>
+#include <execinfo.h>
+#include <stdlib.h>
+#include <unistd.h>
+static void crashbt(int sig) {
+	void *frames[64]; int n = backtrace(frames, 64);
+	char msg[64]; int l = snprintf(msg, sizeof msg, "secd: signal %d\n", sig); (void)!write(2, msg, (size_t)l);
+	backtrace_symbols_fd(frames, n, 2);
+	_exit(128 + sig);
+}
+__attribute__((constructor)) static void crashbt_install(void) {
+	if (!getenv("PEAROS_CRASHBT")) return;
+	struct sigaction sa; sa.sa_handler = crashbt; sigemptyset(&sa.sa_mask); sa.sa_flags = 0;
+	sigaction(SIGSEGV, &sa, NULL); sigaction(SIGBUS, &sa, NULL); sigaction(SIGILL, &sa, NULL); sigaction(SIGABRT, &sa, NULL);
+}
