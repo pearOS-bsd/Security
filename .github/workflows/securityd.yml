@@ -6,7 +6,7 @@ name: securityd
 # the job has not run on GitHub yet.
 on:
   push:
-    paths: ['securityd/**', 'src/securityd/**', 'tests/kclegacy.c', 'tests/securityd-run.sh', 'tests/build-kclegacy.sh', 'upstream/apple-Security/**', 'upstream/openbsm/**', 'install.sh', 'build.sh', 'build-secd.sh', 'src/secd/**', 'launchd/**', 'tests/install-check.sh', '.github/workflows/securityd.yml']
+    paths: ['securityd/**', 'src/securityd/**', 'tests/kclegacy.c', 'tests/securityd-run.sh', 'tests/build-kclegacy.sh', 'upstream/apple-Security/**', 'upstream/openbsm/**', 'install.sh', 'build.sh', 'build-secd.sh', 'src/secd/**', 'launchd/**', 'tests/install-check.sh', 'tests/jobs-run.sh', 'tests/keychain-jobs-e2e.sh', 'tests/kclegacy.expected', '.github/workflows/securityd.yml']
   pull_request:
   workflow_dispatch:
 jobs:
@@ -46,6 +46,8 @@ jobs:
             mkdir -p r/etc && cp /etc/master.passwd /etc/group /etc/passwd /etc/pwd.db /etc/spwd.db r/etc/
             sh Security/install.sh img "$PWD/r"
             KEYCHAIN=1 sh Security/tests/install-check.sh "$PWD/r"
+            # the end to end run (jobs started by a launchd of d, clients = Apple's Security.framework) needs darwinator and the Mac's cache: lab VM; here only that the scripts are valid
+            sh -n Security/tests/jobs-run.sh && sh -n Security/tests/keychain-jobs-e2e.sh
       - uses: actions/upload-artifact@v4
         with:
           name: securityd-x86_64

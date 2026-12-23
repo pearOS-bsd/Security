@@ -1,0 +1,41 @@
+#!/bin/sh
+# secd, securityd and trustd started by launchd (tests/jobs-run.sh: the installed job plists in a launchd of d), end to end on the pearOS VM, as root.  The clients are Apple's
+# Security.framework (from the Mac's cache) in plain Mac programs run as USER; their output is compared with what macOS 26.7.2 prints for the same program (the *.expected files).
+#   sh tests/keychain-jobs-e2e.sh LAUNCHD ROOT USER WORKDIR BINDIR     BINDIR (reachable by USER): kcycle-e (kcycle signed on a Mac with tests/kcycle.entitlements: the VM has no signing tool),
+#   kcycle (unsigned), kclegacy, trusteval; optional BINDIR/certs/<leaf.der int.der> of www.apple.com for the trust case.
+# kern.darwinator.entitlements is 1 during the secd cases (darwinator then answers csops entitlements from the signature) and set back to its old value at the end.
+H="$(cd "$(dirname "$0")" && pwd)"; L="$1"; R="$2"; U="$3"; T="$4"; B="$5"; fail=0
+old=$(sysctl -n kern.darwinator.entitlements); trap 'sysctl kern.darwinator.entitlements=$old >/dev/null' EXIT
+kldstat -q -m darwinator || { echo "darwinator not loaded"; exit 1; }
+[ -n "$(sysctl -n security.mac.sandbox.sentinel 2>/dev/null)" ] || echo "NOTE: no security.mac.sandbox.sentinel: securityd cannot name a temporary file (SecKeychainCreate fails -25294)"
+home=$(getent passwd "$U" 2>/dev/null | cut -d: -f6); [ -n "$home" ] || home=$(awk -F: -v u="$U" '$1==u{print $6}' /etc/passwd)
+rm -rf "$T" "$home/Library/Keychains" /private/var/db/mds/system/* /private/var/db/mds/messages 2>/dev/null; mkdir -p "$T"; chmod 777 "$T"
+run_() { sh "$H/jobs-run.sh" "$L" "$R" "$U" "$T" "$1" 2>&1; }
+case_() {	# name expected-file "client command"
+	run_ "$3" | sed -n '/^--- client/,/^--- launchd/p' | grep -E "$4" > "$T/$1.out" || true
+	if diff -u "$H/$2" "$T/$1.out" > "$T/$1.diff"; then echo "PASS $1"; else echo "FAIL $1"; cat "$T/$1.diff"; fail=1; fi
+}
+sysctl kern.darwinator.entitlements=1 >/dev/null
+# secd: the first start makes the key bag and the database (slow): one warm-up run, not compared
+export JOBS="com.apple.secd"
+run_ "$B/kcycle-e -d" >/dev/null 2>&1 || true
+case_ secd-entitled   kcycle-entitled.expected   "$B/kcycle-e"                      '^(add|copy|update|delete)'
+case_ secd-unsigned   kcycle-unsigned.expected   "$B/kcycle"                        '^(add|copy|update|delete)'
+case_ secd-other-group kcycle-othergroup.expected "$B/kcycle-e -g other.group"      '^(add|copy|update|delete)'
+case_ secd-own-group  kcycle-entitled.expected   "$B/kcycle-e -g pearos.kcycle"     '^(add|copy|update|delete)'
+: > "$T/persist.out"
+for a in -a -a -c; do run_ "$B/kcycle-e $a" | sed -n '/^--- client/,/^--- launchd/p' | grep -E '^(add|copy|delete)' >> "$T/persist.out" || true; done
+if grep -a -r -q "persistent-secret" "$home/Library/Keychains"; then echo "FAIL the secret is readable in the keychain database"; fail=1; else echo "PASS secret not readable in keychain-2.db(-wal)"; fi
+for a in -d -d -c; do run_ "$B/kcycle-e $a" | sed -n '/^--- client/,/^--- launchd/p' | grep -E '^(add|copy|delete)' >> "$T/persist.out" || true; done
+if diff -u "$H/kcycle-persist.expected" "$T/persist.out" > "$T/persist.diff"; then echo "PASS secd-persist"; else echo "FAIL secd-persist"; cat "$T/persist.diff"; fail=1; fi
+sysctl kern.darwinator.entitlements=$old >/dev/null
+# securityd (file keychains), started at load by its job
+export JOBS="com.apple.securityd"
+case_ securityd-kclegacy kclegacy.expected "$B/kclegacy $T/test.keychain" '^(Sec|status|value|file)'
+# trustd: system anchors, the chain of www.apple.com as the server sent it (the Mac says evaluate: TRUSTED, tests/e2e/evidence/mac-26.7.2.txt)
+if [ -f "$B/certs/leaf.der" ]; then
+	export JOBS="com.apple.trustd"
+	run_ "$B/trusteval -h www.apple.com $B/certs/leaf.der $B/certs/int.der" | sed -n '/^--- client/,/^--- launchd/p' | grep -E '^(evaluate|error)' > "$T/trustd.out" || true
+	cat "$T/trustd.out"; grep -q "^evaluate: TRUSTED" "$T/trustd.out" && echo "PASS trustd www.apple.com" || { echo "FAIL trustd www.apple.com"; fail=1; }
+fi
+exit $fail

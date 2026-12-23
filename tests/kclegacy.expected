@@ -1,0 +1,14 @@
+SecKeychainCreate: 0
+status bits: unlocked
+SecKeychainGetStatus: 0
+SecKeychainAddGenericPassword: 0
+SecKeychainFindGenericPassword: 0
+value: secret (6 bytes)
+SecKeychainLock: 0
+status bits: locked
+SecKeychainUnlock(wrong password): -25293
+SecKeychainUnlock: 0
+SecKeychainFindGenericPassword after unlock: 0
+value: secret
+SecKeychainDelete: 0
+file left: no

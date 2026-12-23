@@ -40,7 +40,7 @@ if [ -x "$R/usr/sbin/securityd" ] || [ -n "$KEYCHAIN" ]; then
 	grep -q "<key>UserName</key>" "$f" 2>/dev/null && bad "securityd job has a UserName (root on the Mac)" || ok "the securityd job runs as root"
 	grep -q "<key>RunAtLoad</key>" "$f" 2>/dev/null && ok "securityd job has RunAtLoad (as the Mac's)" || bad "securityd job: no RunAtLoad"
 	[ -d "$R/private/var/db" ] && ok "/private/var/db" || bad "/private/var/db missing"
-	[ "$(st $R/private/var/db/mds)" = "0:0 1777" ] && ok "/private/var/db/mds root 1777" || bad "/private/var/db/mds: $(st $R/private/var/db/mds)"
+	case "$(st $R/private/var/db/mds)" in "0:0 777"|"0:0 1777") [ -k "$R/private/var/db/mds" ] && ok "/private/var/db/mds root 1777 (sticky)" || bad "/private/var/db/mds: not sticky";; *) bad "/private/var/db/mds: $(st $R/private/var/db/mds)";; esac
 	[ "$(st $R/private/var/db/mds/system)" = "0:0 755" ] && ok "/private/var/db/mds/system root 755" || bad "/private/var/db/mds/system: $(st $R/private/var/db/mds/system)"
 	[ "$(st $R/Library/Keychains)" = "0:0 755" ] && ok "/Library/Keychains root 755" || bad "/Library/Keychains: $(st $R/Library/Keychains)"
 fi
