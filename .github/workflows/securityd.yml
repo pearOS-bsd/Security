@@ -41,7 +41,7 @@ jobs:
             /usr/local/llvm21/bin/llvm-objdump --macho --private-header out/securityd | grep -q EXECUTE
             sh Security/tests/build-kclegacy.sh "$PWD/out"
             # what the image gets (iso/build.sh): trustd, secd and securityd with their jobs, accounts and folders; install-check.sh must pass with all three required
-            sh Security/build.sh "$PWD/img" && sh Security/build-secd.sh "$PWD/img"
+            sh Security/build.sh "$PWD/img" && sh Security/build-secd.sh "$PWD/img" && SYSTEM=1 sh Security/build-secd.sh "$PWD/img"
             mkdir -p img/securityd-out && cp out/securityd img/securityd-out/
             mkdir -p r/etc && cp /etc/master.passwd /etc/group /etc/passwd /etc/pwd.db /etc/spwd.db r/etc/
             sh Security/install.sh img "$PWD/r"

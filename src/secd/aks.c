@@ -229,7 +229,11 @@ static int bag_parse(const uint8_t *d, int len, struct bag *b) {
 	if (!vers || !b->iter || b->iter > 10000000) goto bad;
 	for (i = 0; i < NCLASS; i++) if (b->cl[i].have) return 0;
 bad: bag_free(b); return -1; }
+#if defined(SECURITYD_SYSTEM) && SECURITYD_SYSTEM
+static const char *kbname(void) { return "system-keychain.kb"; }	/* securityd_system: the key bag of the system keychain, not the one of root's own keychain */
+#else
 static const char *kbname(void) { return getuid() == 0 && !getenv("AKS_DIR") ? "system.kb" : "user.kb"; }
+#endif
 static void persist_system(void) {	/* the system bag is the one that survives a restart */
 	uint8_t *d; int l; char p[1100], tmp[1200]; struct bag *b = &bags[0]; mkdir(kbdir(), 0700);
 	if (bag_serialize(b, &d, &l)) return; snprintf(p, sizeof p, "%s/%s", kbdir(), kbname()); snprintf(tmp, sizeof tmp, "%s.tmp", p);
