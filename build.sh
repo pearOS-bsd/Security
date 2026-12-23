@@ -29,6 +29,12 @@ grep -rl "typedef float CGFloat;" "$O/ravyn" | while read f; do sed -i.bak "s/ty
 sed -i.bak "s/typedef enum NSComparisonResult {/typedef enum NSComparisonResult : long {/" "$O/ravyn/Foundation/NSObject.h"; rm -f "$O/ravyn/Foundation/NSObject.h.bak"
 $CC $T $DEFS -x objective-c -fobjc-runtime=macosx-14.0 -fobjc-arc -fblocks -O1 -Wno-everything -Werror=implicit-function-declaration -include "$H/compat/prelude.h" -include "$H/compat/security_undeclared.h" \
 	-include "$H/compat/policygraph_compat.h" -isystem "$O/ravyn" $INC -c "$S/trust/trustd/policygraph.m" -o "$O/o/policygraph.o" || fail=1
+# our own Objective-C files (the system's NSURLSession for https: validupdate.m): the open Foundation headers + compat/nsurlsession_decl.h
+for m in "$H"/src/trustd/*.m; do
+	[ -f "$m" ] || continue
+	$CC $T $DEFS -x objective-c -fobjc-runtime=macosx-14.0 -fobjc-arc -fblocks -O1 -Wno-everything -Werror=implicit-function-declaration -include "$H/compat/prelude.h" -include "$H/compat/security_undeclared.h" \
+		-isystem "$O/ravyn" $INC -c "$m" -o "$O/o/$(basename "$m" .m).o" || fail=1
+done
 [ $fail = 0 ] || exit 1
 # link: one text stub (install name only) for each library; every symbol is looked up at run time (flat namespace).
 stub() {	# name install-name

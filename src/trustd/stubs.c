@@ -221,9 +221,6 @@ void TrustdHealthAnalyticsLogSuccess(int ev) { (void)ev; }
 /* certificate transparency is not checked (CertificateTransparency.m) */
 void SecPolicyCheckCT(SecPVCRef pvc) { (void)pvc; }
 bool SecPolicyCheckNonTlsCT(SecPVCRef pvc) { (void)pvc; return true; }
-bool SecValidShouldDowngrade(void) { return false; }
-bool SecValidUpdateRequest(dispatch_queue_t q, CFStringRef s, CFIndex v) { (void)q; (void)s; (void)v; return false; }
-bool SecValidUpdateUpdateNow(dispatch_queue_t q, CFStringRef s, CFIndex v, Boolean f) { (void)q; (void)s; (void)v; (void)f; return false; }
 /* telemetry about trust anchors (TrustAnalytics): none */
 TAAnchorSource TAGetAnchorSource(void *builder, void *certificate) { (void)builder; (void)certificate; return 0; }
 CFStringRef TACopySigningIdentifier(void *builder) { (void)builder; return CFSTR(""); }
