@@ -22,6 +22,7 @@
 @property (readonly) audit_token_t auditToken;
 @property (readonly) pid_t processIdentifier;
 - (id)valueForEntitlement:(NSString *)entitlement;
+- (void)_setTargetUserIdentifier:(uid_t)uid;	/* private: the connection goes to the user's instance of the service (securityd, root, to the agent of a user) */
 - (void)activate;
 @property (readonly) uid_t effectiveUserIdentifier;
 - (instancetype)initWithMachServiceName:(NSString *)name options:(NSUInteger)options;

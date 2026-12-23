@@ -28,16 +28,28 @@ if [ -x "$O/secd" ]; then
 	sed 's#<key>Umask</key>#<key>UserName</key><string>@USER@</string><key>Umask</key>#' "$H/launchd/com.apple.secd.plist" > "$R/usr/libexec/pearos/jobs/com.apple.secd.plist"
 else rm -f "$R/usr/libexec/pearos/jobs/com.apple.secd.plist"; fi
 
+# the keychain stasher agent (build-stasher.sh): a LaunchAgent on the Mac, here a job of the console user like secd; the key it holds is an item in that user's secd database
+if [ -x "$O/KeychainStasher" ]; then
+	install -m 755 "$O/KeychainStasher" "$R/usr/libexec/KeychainStasher"
+	sed 's#<key>Label</key>#<key>UserName</key><string>@USER@</string><key>Label</key>#' "$H/launchd/com.apple.security.KeychainStasher.plist" > "$R/usr/libexec/pearos/jobs/com.apple.security.KeychainStasher.plist"
+else rm -f "$R/usr/libexec/pearos/jobs/com.apple.security.KeychainStasher.plist"; fi
+
 # securityd (securityd/build.sh, built in SECURITYD_OUT, default OUTDIR/securityd-out), when it was built: the daemon of the file keychains (com.apple.SecurityServer) and its job,
 # as root like the Mac's /System/Library/LaunchDaemons/com.apple.securityd.plist.  The folders it uses, with the owners and modes of its source (libsecurity_mds/lib/MDSSession.cpp):
-# /private/var/db/mds 1777 root, mds/system 0755 root (the MDS databases are made in them from the framework's resources: mdsDirectory.db, mdsObject.db, *.mdsinfo);
+# /private/var/db/mds 1777 root (the Mac has only mds/messages in it, made at run time; there is no mds/system: libsecurity_mds/lib/MDSSession.cpp uses the prebuilt mdsDirectory.db and
+# mdsObject.db of Security.framework/Resources and skips the install, "MDS_SYSTEM_DB_DIR_RO"; macdeps/framework-resources.sh brings them from the Mac);
 # /Library/Keychains 0755 root (System.keychain, the system file keychains).  The code names /private/var/db/mds itself (the Mac has /var -> private/var; the image has both as real
 # folders, /private/var/db from iso's layout of the Mac).
 SD="${SECURITYD_OUT:-$O/securityd-out}"
 if [ -x "$SD/securityd" ]; then
 	mkdir -p "$R/usr/sbin" "$R/Library/Keychains"
 	install -m 755 "$SD/securityd" "$R/usr/sbin/securityd"
-	mkdir -p "$R/private/var/db/mds/system"
-	chown 0:0 "$R/private/var/db/mds" "$R/private/var/db/mds/system" "$R/Library/Keychains" 2>/dev/null || echo "NOTE: could not chown the securityd folders to root (not root?)"
-	chmod 1777 "$R/private/var/db/mds"; chmod 755 "$R/private/var/db/mds/system" "$R/Library/Keychains"
+	mkdir -p "$R/private/var/db/mds"
+	chown 0:0 "$R/private/var/db/mds" "$R/Library/Keychains" 2>/dev/null || echo "NOTE: could not chown the securityd folders to root (not root?)"
+	chmod 1777 "$R/private/var/db/mds"; chmod 755 "$R/Library/Keychains"
+	# the keybag of src/securityd/keybag.c (user-UID.kb, stash-UID.kb: root only, in the folder where the Mac keeps persona.kb) and the protected entropy of the login keychains
+	# (derivedentropy.cpp: /var/db/SystemKeys, mkdir 0700 by securityd itself, files 0666 made under umask 0 as on the Mac)
+	mkdir -p "$R/private/var/db/keybags" "$R/private/var/db/SystemKeys"
+	chown 0:0 "$R/private/var/db/keybags" "$R/private/var/db/SystemKeys" 2>/dev/null || true
+	chmod 755 "$R/private/var/db/keybags"; chmod 700 "$R/private/var/db/SystemKeys"
 else rm -f "$R/usr/libexec/pearos/jobs/com.apple.securityd.plist"; fi
