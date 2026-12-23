@@ -32,6 +32,8 @@ jobs:
             export PATH="/usr/local/llvm21/bin:$PATH"
             H=dyld/tools/sdk
             sh $H/fetch-sources.sh /root/oss && sh $H/build-migcom.sh /root/oss && sh $H/gen-headers.sh /root/oss/inc && sh $H/assemble-sdk.sh /root/oss
+            sh $H/extend-sdk.sh /root/oss /root/oss/sdk/usr/include
+            sh $H/try-appkit.sh /root/oss /nonexistent 0 || true
             sh Security/framework/fetch-sources.sh /root/oss
             IOKITUSER=$PWD/IOKit/upstream/IOKitUser SURVEY=1 sh Security/framework/build.sh "$PWD/out"
             sed 's/^FAILED [^:]*: //' out/failed.txt | grep -o 'error: .*' | cut -c1-120 | sort | uniq -c | sort -rn | head -30
