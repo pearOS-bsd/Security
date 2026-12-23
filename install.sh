@@ -27,6 +27,12 @@ if [ -x "$O/secd" ]; then
 	install -m 755 "$O/secd" "$R/usr/libexec/secd"
 	sed 's#<key>Umask</key>#<key>UserName</key><string>@USER@</string><key>Umask</key>#' "$H/launchd/com.apple.secd.plist" > "$R/usr/libexec/pearos/jobs/com.apple.secd.plist"
 else rm -f "$R/usr/libexec/pearos/jobs/com.apple.secd.plist"; fi
+# securityd_system (SYSTEM=1 sh build-secd.sh): the system keychain daemon (com.apple.securityd.systemkeychain, /Library/Keychains/system-keychain-2.db), root, Apple's job unchanged
+# (the Mac's /System/Library/LaunchDaemons/com.apple.securityd.system.plist: no RunAtLoad, started when a client asks)
+if [ -x "$O/securityd_system" ]; then
+	install -m 755 "$O/securityd_system" "$R/usr/libexec/securityd_system"
+	mkdir -p "$R/Library/Keychains"; chown 0:0 "$R/Library/Keychains" 2>/dev/null || true; chmod 755 "$R/Library/Keychains"
+else rm -f "$R/usr/libexec/pearos/jobs/com.apple.securityd.system.plist"; fi
 
 # securityd (securityd/build.sh, built in SECURITYD_OUT, default OUTDIR/securityd-out), when it was built: the daemon of the file keychains (com.apple.SecurityServer) and its job,
 # as root like the Mac's /System/Library/LaunchDaemons/com.apple.securityd.plist.  The folders it uses, with the owners and modes of its source (libsecurity_mds/lib/MDSSession.cpp):

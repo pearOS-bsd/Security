@@ -11,6 +11,7 @@ extern void objc_autoreleasePoolPop(void *pool);
 
 void SecAutoreleaseInvokeWithPool(void (^block)(void)) { void *p = objc_autoreleasePoolPush(); block(); objc_autoreleasePoolPop(p); }
 bool SecPLShouldLogRegisteredEvent(CFStringRef event) { (void)event; return false; }
+void SecPLDisable(void) {}	/* securityd_system: no PowerLog (nothing logs without it) */
 void SecPLLogRegisteredEvent(CFStringRef event, CFDictionaryRef dict) { (void)event; (void)dict; }
 void SecDbStorageStatsReportMetrics(void) {}
 bool _SecSystemKeychainAlwaysIsEnabled(void) { return false; }	/* feature flag SecSystemKeychainAlways: off (the default) */

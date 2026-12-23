@@ -31,6 +31,14 @@ if [ -x "$R/usr/libexec/secd" ] || [ -n "$KEYCHAIN" ]; then
 	grep -q "<string>@USER@</string>" "$f" 2>/dev/null && ok "the secd job runs as the console user (@USER@)" || bad "secd job has no @USER@"
 	grep -q "<key>RunAtLoad</key>" "$f" 2>/dev/null && bad "com.apple.secd.plist has RunAtLoad (the Mac starts secd on demand)" || ok "secd is started on demand (no RunAtLoad, as the Mac's)"
 fi
+# securityd_system: the system keychain daemon (com.apple.securityd.systemkeychain), root, started on demand
+if [ -x "$R/usr/libexec/securityd_system" ]; then
+	ok "/usr/libexec/securityd_system"
+	f="$J/com.apple.securityd.system.plist"
+	[ -f "$f" ] && grep -q "<key>com.apple.securityd.systemkeychain</key>" "$f" && ok "job com.apple.securityd.system (Mach service com.apple.securityd.systemkeychain)" || bad "job com.apple.securityd.system"
+	grep -q "<string>/usr/libexec/securityd_system</string>" "$f" 2>/dev/null && ok "securityd_system job: ProgramArguments" || bad "securityd_system job: ProgramArguments"
+	grep -q "<key>UserName</key>" "$f" 2>/dev/null && bad "securityd_system job has a UserName (root on the Mac)" || ok "the securityd_system job runs as root"
+fi
 # securityd: the file keychain daemon (com.apple.SecurityServer), root, started at load as the Mac's job is
 if [ -x "$R/usr/sbin/securityd" ] || [ -n "$KEYCHAIN" ]; then
 	[ -x "$R/usr/sbin/securityd" ] && ok "/usr/sbin/securityd" || bad "/usr/sbin/securityd missing"

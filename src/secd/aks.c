@@ -148,7 +148,8 @@ static const char *kbdir(void) {
 		uuid_unparse_upper(hu, us); snprintf(buf, sizeof buf, "%s/Library/Keychains/%s", pw->pw_dir, us); mkdir(buf, 0700); return buf; }
 #endif
 	return dir(); }
-static struct bag *get(keybag_handle_t h) { return h >= 0 && h <= MAXBAGS && bags[h].used ? &bags[h] : NULL; }
+/* system_keychain_handle (securityd_system's keybag, compat/libaks.h) is the system bag too: slot 1 is not used for created bags */
+static struct bag *get(keybag_handle_t h) { if (h == system_keychain_handle) h = 0; return h >= 0 && h <= MAXBAGS && bags[h].used ? &bags[h] : NULL; }
 static void bag_free(struct bag *b) { free(b->raw); memset(b, 0, sizeof *b); }
 
 /* the device key: 32 random bytes in uid.key (0600), made on first use; the "key 0x835" of the key bag is AES-256-ECB of 16 bytes 0x01 under it, twice */
@@ -241,7 +242,7 @@ static int system_bag(void) {
 		if (n > 0 && bag_parse(buf, (int)n, &bags[0]) == 0) { if (try_unlock(&bags[0], NULL, 0) == 0) return 0; bag_free(&bags[0]); } }
 	if (make_bag(&bags[0], NULL, 0, kAppleKeyStoreDeviceBag)) return -1;
 	persist_system(); return 0; }
-static struct bag *use(keybag_handle_t h) { if (h == 0 && system_bag()) return NULL; return get(h); }
+static struct bag *use(keybag_handle_t h) { if ((h == 0 || h == system_keychain_handle) && system_bag()) return NULL; return get(h); }
 
 #define LOCK pthread_mutex_lock(&mu)
 #define UNLOCK pthread_mutex_unlock(&mu)
@@ -252,12 +253,12 @@ aks_return aks_lock_bag(keybag_handle_t h) { LOCK; struct bag *b = use(h); aks_r
 		b->locked = 1; for (int c = 0; c < NCLASS; c++) memset(b->ck[c], 0, 32); memset(b->hk, 0, 32); b->hk_ok = 0; r = 0; } UNLOCK; return r; }
 aks_return aks_unlock_bag(keybag_handle_t h, const void *pw, int l) { LOCK; struct bag *b = use(h); aks_return r = b ? try_unlock(b, pw, l) : kAKSReturnBadArgument; UNLOCK; return r; }
 aks_return aks_create_bag(const void *pw, int l, keybag_type_t type, keybag_handle_t *h) { LOCK; aks_return r = kAKSReturnBadArgument;
-	if (h) for (int i = 1; i <= MAXBAGS; i++) if (!bags[i].used) { r = make_bag(&bags[i], pw, l, type) ? kAKSReturnError : 0; if (!r) *h = i; break; } UNLOCK; return r; }
+	if (h) for (int i = 2; i <= MAXBAGS; i++) if (!bags[i].used) { r = make_bag(&bags[i], pw, l, type) ? kAKSReturnError : 0; if (!r) *h = i; break; } UNLOCK; return r; }
 aks_return aks_save_bag(keybag_handle_t h, void **data, int *len) { LOCK; struct bag *b = use(h); aks_return r = kAKSReturnBadArgument;
 	if (b && data && len) r = bag_serialize(b, (uint8_t **)data, len) ? kAKSReturnError : 0; UNLOCK; return r; }
 aks_return aks_load_bag(const void *data, int len, keybag_handle_t *h) { LOCK; aks_return r = kAKSReturnDecodeError;
-	if (h) for (int i = 1; i <= MAXBAGS; i++) if (!bags[i].used) { if (bag_parse(data, len, &bags[i]) == 0) { *h = i; r = 0; } break; } UNLOCK; return r; }
-aks_return aks_unload_bag(keybag_handle_t h) { LOCK; aks_return r = kAKSReturnBadArgument; if (h > 0 && get(h)) { bag_free(&bags[h]); r = 0; } UNLOCK; return r; }
+	if (h) for (int i = 2; i <= MAXBAGS; i++) if (!bags[i].used) { if (bag_parse(data, len, &bags[i]) == 0) { *h = i; r = 0; } break; } UNLOCK; return r; }
+aks_return aks_unload_bag(keybag_handle_t h) { LOCK; aks_return r = kAKSReturnBadArgument; if (h > 1 && get(h)) { bag_free(&bags[h]); r = 0; } UNLOCK; return r; }
 aks_return aks_invalidate_bag(const void *data, int len) { (void)data; (void)len; return 0; }
 aks_return aks_change_secret(keybag_handle_t h, const void *op, int ol, const void *np, int nl, const void *a, int bb, const void *c) { (void)a; (void)bb; (void)c;
 	LOCK; struct bag *b = use(h); aks_return r = kAKSReturnBadArgument;

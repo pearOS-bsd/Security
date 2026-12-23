@@ -8,6 +8,8 @@
 
 static const char *group = NULL;
 static int legacy = 0;
+static int sysk = 0;	/* -S: kSecUseSystemKeychainAlways (the system keychain: securityd_system, /Library/Keychains/system-keychain-2.db) */
+extern const CFStringRef kSecUseSystemKeychainAlways;
 static char only = 0;	/* -a: add only, -c: copy only (attributes + data), -d: delete only: for runs that must survive a restart of secd */
 
 static CFMutableDictionaryRef query(void) {
@@ -16,6 +18,7 @@ static CFMutableDictionaryRef query(void) {
 	CFDictionarySetValue(q, kSecAttrService, CFSTR("pearos-kcycle"));
 	CFDictionarySetValue(q, kSecAttrAccount, CFSTR("tester"));
 	if (!legacy) CFDictionarySetValue(q, kSecUseDataProtectionKeychain, kCFBooleanTrue);
+	if (sysk) CFDictionarySetValue(q, kSecUseSystemKeychainAlways, kCFBooleanTrue);
 	if (group) { CFStringRef g = CFStringCreateWithCString(NULL, group, kCFStringEncodingUTF8); CFDictionarySetValue(q, kSecAttrAccessGroup, g); CFRelease(g); }
 	return q;
 }
@@ -40,7 +43,7 @@ static OSStatus copy(const char *step) {
 	OSStatus st = SecItemCopyMatching(q, &out); show(step, st, out); CFRelease(q); return st;
 }
 int main(int argc, char **argv) {
-	for (int i = 1; i < argc; i++) { if (!strcmp(argv[i], "-g") && i + 1 < argc) group = argv[++i]; else if (!strcmp(argv[i], "-l")) legacy = 1; else if (!strcmp(argv[i], "-a")) only = 'a'; else if (!strcmp(argv[i], "-c")) only = 'c'; else if (!strcmp(argv[i], "-d")) only = 'd'; }
+	for (int i = 1; i < argc; i++) { if (!strcmp(argv[i], "-g") && i + 1 < argc) group = argv[++i]; else if (!strcmp(argv[i], "-l")) legacy = 1; else if (!strcmp(argv[i], "-S")) sysk = 1; else if (!strcmp(argv[i], "-a")) only = 'a'; else if (!strcmp(argv[i], "-c")) only = 'c'; else if (!strcmp(argv[i], "-d")) only = 'd'; }
 	CFMutableDictionaryRef q; OSStatus st; CFTypeRef out;
 	if (only) {
 		q = query();

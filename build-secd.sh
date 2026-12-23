@@ -5,8 +5,10 @@ set -e
 H="$(cd "$(dirname "$0")" && pwd)"; O="${1:-$H/out}"; W="${SDK_WORK:-/root/oss}"; I="$W/sdk/usr/include"; S="$H/upstream/apple-Security"
 RES=$(ls -d /usr/local/llvm*/lib/clang/*/include 2>/dev/null | tail -1); LD=$(ls /usr/local/llvm*/bin/ld64.lld 2>/dev/null | tail -1); CC="${CC:-clang}"
 [ -d "$O/hdr" ] && [ -d "$O/fw" ] || { echo "run build.sh $O first"; exit 1; }
+# SYSTEM=1: securityd_system, the same sources with SECURITYD_SYSTEM=1 (Mach service com.apple.securityd.systemkeychain, /Library/Keychains/system-keychain-2.db)
+if [ -n "$SYSTEM" ]; then EXTRA_DEFS="$EXTRA_DEFS -DSECURITYD_SYSTEM=1"; NAME=securityd_system; SODIR=so-system; else NAME=secd; SODIR=so; fi
 LIBTRUSTD_DEF=""; . "$H/flags.sh"
-K="$S/keychain/securityd"; SO="$O/so"; rm -rf "$SO"; mkdir -p "$SO"
+K="$S/keychain/securityd"; SO="$O/$SODIR"; rm -rf "$SO"; mkdir -p "$SO"
 fail=0
 cc_c() { o="$SO/$(echo "${1#$H/}" | tr '/' '_').o"; $CC $CF -c "$1" -o "$o" 2>"$o.log" || { echo "FAILED ${1#$H/}: $(grep -m2 error: "$o.log")"; fail=1; return 0; }; rm -f "$o.log"; }
 # Objective-C: the open Foundation headers of dyld/tools/sdk (made by build.sh in $O/ravyn), our declarations of the classes Apple keeps private (compat/objc)
@@ -19,6 +21,6 @@ for f in $K/SecDbKeychainItem.m $K/SecDbKeychainItemV7.m $K/SecDbKeychainMetadat
 [ $fail = 0 ] || exit 1
 # the objects of the shared utilities (build.sh): everything but trustd's own files
 SHARED=$(ls "$O"/o/*.o | grep -v -e "trust_trustd_" -e "src_trustd_\(anchors\|caissuer\|http\|ocspfetch\|stubs\)" -e policygraph)
-"$LD" -arch x86_64 -platform_version macos 14.0 14.0 -undefined "${UNDEF:-dynamic_lookup}" -dead_strip -e _main -o "$O/secd" "$SO"/*.o $SHARED \
+"$LD" -arch x86_64 -platform_version macos 14.0 14.0 -undefined "${UNDEF:-dynamic_lookup}" -dead_strip -e _main -o "$O/$NAME" "$SO"/*.o $SHARED \
 	-L"$H/darwin-tbd" -lSystem "$O/fw/CoreFoundation.tbd" "$O/fw/Security.tbd" "$O/fw/libsqlite3.tbd" "$O/fw/libz.tbd" "$O/fw/libobjc.tbd" "$O/fw/Foundation.tbd"
-echo "built $O/secd"
+echo "built $O/$NAME"
