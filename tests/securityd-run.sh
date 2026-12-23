@@ -2,6 +2,10 @@
 # On the pearOS VM, as root (darwinator loaded, the Mac's dyld cache in place): a private launchd with the job of the legacy securityd
 # (com.apple.SecurityServer, as /System/Library/LaunchDaemons/com.apple.securityd.plist), then one test program in it.
 #   sh tests/securityd-run.sh LAUNCHD SECURITYD TESTPROG WORKDIR [args of securityd]       the output of the test is printed, then the log of securityd
+# SDARGS="-d -i" runs securityd in debug mode (a RootSession with graphic access and a terminal: the SecurityAgent is tried and the prompt path differs from the Mac's over ssh);
+# the default "-i" is the job of the image.  TESTARGS replaces the arguments of the test program.  DYLD_INSERT_LIBRARIES in the environment of this script reaches the jobs
+# (tests/sentinel-interpose.dylib when the darwinator of the lab VM has no security.mac.sandbox.sentinel).
+# NOTE: darwinator has ONE system bootstrap port: while another launchd of the lab VM is started by someone else, check-ins of this one fail (kr 22); run again.
 set -e
 L="$1"; SD="$2"; TP="$3"; T="$4"; shift 4
 mkdir -p "$T"; cd "$T"; rm -f securityd.log launchd.log

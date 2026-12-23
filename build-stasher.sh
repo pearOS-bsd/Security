@@ -8,7 +8,7 @@ RES=$(ls -d /usr/local/llvm*/lib/clang/*/include 2>/dev/null | tail -1); LD=$(ls
 RAVYN="${RAVYN:-$O/ravyn}"
 [ -d "$O/hdr" ] && [ -d "$O/fw" ] && [ -d "$RAVYN" ] || { echo "run build.sh $O first (RAVYN=$RAVYN)"; exit 1; }
 LIBTRUSTD_DEF=""; . "$H/flags.sh"
-OCF="$T $DEFS -x objective-c -fobjc-runtime=macosx-14.0 -fobjc-arc -fblocks -O1 -g0 -Wno-everything -Werror=implicit-function-declaration -include $H/compat/prelude.h -include $H/compat/security_undeclared.h -include $H/compat/objc/pear_foundation_compat.h -I$H/src/stasher -isystem $H/compat/objc -isystem $RAVYN $INC"
+OCF="$T $DEFS -x objective-c -fobjc-runtime=macosx-14.0 -fobjc-arc -fblocks -O1 -g0 -Wno-everything -Werror=implicit-function-declaration -include $H/compat/prelude.h -include $H/compat/security_undeclared.h -include $H/compat/objc/pear_foundation_compat.h -include Security/SecBase.h -I$H/src/stasher -isystem $H/compat/objc -isystem $RAVYN $INC"
 mkdir -p "$O/st"
 $CC $OCF -c "$H/src/stasher/KeychainStasher.m" -o "$O/st/KeychainStasher.o"
 $CC $OCF -c "$S/securityd/src/keychainstasherinterface.m" -o "$O/stasher-iface.o"
