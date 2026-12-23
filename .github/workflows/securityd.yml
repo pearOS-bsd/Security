@@ -6,7 +6,7 @@ name: securityd
 # the job has not run on GitHub yet.
 on:
   push:
-    paths: ['securityd/**', 'src/securityd/**', 'tests/kclegacy.c', 'tests/securityd-run.sh', 'tests/build-kclegacy.sh', 'upstream/apple-Security/**', 'upstream/openbsm/**', 'install.sh', 'build.sh', 'build-secd.sh', 'src/secd/**', 'launchd/**', 'tests/install-check.sh', 'build-stasher.sh', 'src/stasher/**', 'compat/objc/**', 'tests/keybag-test.*', 'tests/kcfull.c', 'tests/build-kcfull.sh', 'tests/jobs-run.sh', 'tests/keychain-jobs-e2e.sh', 'tests/kclegacy.expected', '.github/workflows/securityd.yml']
+    paths: ['securityd/**', 'src/securityd/**', 'tests/kclegacy.c', 'tests/securityd-run.sh', 'tests/build-kclegacy.sh', 'upstream/apple-Security/**', 'upstream/openbsm/**', 'install.sh', 'build.sh', 'build-secd.sh', 'src/secd/**', 'launchd/**', 'tests/install-check.sh', 'build-stasher.sh', 'src/stasher/**', 'compat/**', 'tests/keybag-test.*', 'tests/kcfull.c', 'tests/build-kcfull.sh', 'tests/jobs-run.sh', 'tests/keychain-jobs-e2e.sh', 'tests/kclegacy.expected', '.github/workflows/securityd.yml']
   pull_request:
   workflow_dispatch:
 jobs:
