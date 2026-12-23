@@ -22,6 +22,8 @@ static int call(uint32_t sel, uint32_t nsc) { nosc = 16; outlen = sizeof out; re
 static int calli(uint32_t sel, uint32_t nsc, const void *in, uint32_t il) { nosc = 16; outlen = sizeof out; return darwin_aks_call(&th, sel, sc, nsc, in, il, osc, &nosc, out, &outlen); }
 int main(void) {
 	system("rm -rf /tmp/aksh; mkdir -p /tmp/aksh");
+	{ const char *p0 = "first"; sc[0] = 0; sc[1] = (uint64_t)-1; sc[2] = (uint64_t)(uintptr_t)p0; sc[3] = 5; sc[4] = sc[5] = sc[6] = 0; CHECK(call(2, 7) == 0); uint64_t h0 = osc[0];	/* the first call of the module is a create: the device key must be there already */
+	  sc[0] = h0; CHECK(call(0xd, 1) == 0); sc[0] = h0; sc[1] = (uint64_t)(uintptr_t)p0; sc[2] = 5; CHECK(call(0xc, 3) == 0); sc[0] = h0; CHECK(call(4, 1) == 0); }
 	CHECK(call(0, 0) == 0);
 	sc[0] = 0; CHECK(call(7, 1) == 0 && nosc == 1 && osc[0] == (STATE_NOPIN | STATE_BEEN));	/* the system bag: unlocked, no passcode */
 	const char *pw = "hunter2"; sc[0] = 0; sc[1] = 0; sc[2] = (uint64_t)(uintptr_t)pw; sc[3] = 7; sc[4] = sc[5] = sc[6] = 0;
@@ -31,7 +33,7 @@ int main(void) {
 	sc[0] = h; sc[1] = 6; CHECK(calli(0xa, 2, key, 32) == 0 && outlen == 40 && nosc == 1 && osc[0] == 6); memcpy(w, out, 40);
 	sc[0] = h; sc[1] = 6; CHECK(calli(0xb, 2, w, 40) == 0 && outlen == 32 && !memcmp(out, key, 32));
 	sc[0] = h; sc[1] = 7; CHECK(calli(0xb, 2, w, 40) != 0);		/* the wrong class */
-	sc[0] = h; CHECK(call(0xd, 1) == 0); sc[0] = h; sc[1] = 6; CHECK(calli(0xa, 2, key, 32) == KIO_NOTREADY);
+	sc[0] = h; CHECK(call(0xd, 1) == 0); sc[0] = h; sc[1] = 6; CHECK(calli(0xa, 2, key, 32) == KIO_NOPERM);
 	sc[0] = h; CHECK(call(7, 1) == 0 && osc[0] == (STATE_LOCKED | STATE_BEEN));
 	const char *bad = "wrong"; sc[0] = h; sc[1] = (uint64_t)(uintptr_t)bad; sc[2] = 5; CHECK(call(0xc, 3) == KIO_BADPASS);
 	sc[0] = h; sc[1] = (uint64_t)(uintptr_t)pw; sc[2] = 7; CHECK(call(0xc, 3) == 0);
@@ -45,7 +47,11 @@ int main(void) {
 	CHECK(calli(6, 0, bag, bl) == 0 && nosc == 1); h = osc[0]; sc[0] = h; CHECK(call(7, 1) == 0 && osc[0] == (STATE_LOCKED | STATE_BEEN));
 	sc[0] = h; sc[1] = (uint64_t)(uintptr_t)pw; sc[2] = 7; CHECK(call(0xc, 3) == 0);
 	sc[0] = h; sc[1] = 6; CHECK(calli(0xb, 2, w, 40) == 0 && !memcmp(out, key, 32));
-	bag[8 + 20] ^= 1; CHECK(calli(6, 0, bag, bl) == 0); uint64_t h3 = osc[0]; sc[0] = h3; sc[1] = (uint64_t)(uintptr_t)pw; sc[2] = 7; CHECK(call(0xc, 3) != 0); bag[8 + 20] ^= 1;	/* SIGN */
+	sc[0] = h; CHECK(call(4, 1) == 0);
+	bag[8 + 20] ^= 1; CHECK(calli(6, 0, bag, bl) == 0); uint64_t h3 = osc[0]; sc[0] = h3; sc[1] = (uint64_t)(uintptr_t)pw; sc[2] = 7; CHECK(call(0xc, 3) != 0); sc[0] = h3; CHECK(call(4, 1) == 0); bag[8 + 20] ^= 1;	/* SIGN */
+	CHECK(calli(6, 0, bag, bl) == 0); h = osc[0]; sc[0] = h; sc[1] = (uint64_t)(uintptr_t)pw; sc[2] = 7; CHECK(call(0xc, 3) == 0);
+	/* the same bag loaded again is the bag that is there (its lock state is kept) */
+	CHECK(calli(6, 0, bag, bl) == 0 && osc[0] == h);
 	/* change secret */
 	const char *np = "new"; sc[0] = h; sc[3] = (uint64_t)(uintptr_t)pw; sc[4] = 7; sc[5] = (uint64_t)(uintptr_t)np; sc[6] = 3; CHECK(call(0xf, 7) == 0);
 	sc[0] = h; CHECK(call(0xd, 1) == 0); sc[0] = h; sc[1] = (uint64_t)(uintptr_t)pw; sc[2] = 7; CHECK(call(0xc, 3) == KIO_BADPASS); sc[1] = (uint64_t)(uintptr_t)np; sc[2] = 3; CHECK(call(0xc, 3) == 0);
