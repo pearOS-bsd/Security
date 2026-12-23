@@ -1,0 +1,6 @@
+add          0
+add          -25299
+copy         0  value=persistent-secret
+delete       0
+delete       -25300
+copy         -25300

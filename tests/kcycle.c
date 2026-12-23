@@ -8,6 +8,7 @@
 
 static const char *group = NULL;
 static int legacy = 0;
+static char only = 0;	/* -a: add only, -c: copy only (attributes + data), -d: delete only: for runs that must survive a restart of secd */
 
 static CFMutableDictionaryRef query(void) {
 	CFMutableDictionaryRef q = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
@@ -39,8 +40,16 @@ static OSStatus copy(const char *step) {
 	OSStatus st = SecItemCopyMatching(q, &out); show(step, st, out); CFRelease(q); return st;
 }
 int main(int argc, char **argv) {
-	for (int i = 1; i < argc; i++) { if (!strcmp(argv[i], "-g") && i + 1 < argc) group = argv[++i]; else if (!strcmp(argv[i], "-l")) legacy = 1; }
+	for (int i = 1; i < argc; i++) { if (!strcmp(argv[i], "-g") && i + 1 < argc) group = argv[++i]; else if (!strcmp(argv[i], "-l")) legacy = 1; else if (!strcmp(argv[i], "-a")) only = 'a'; else if (!strcmp(argv[i], "-c")) only = 'c'; else if (!strcmp(argv[i], "-d")) only = 'd'; }
 	CFMutableDictionaryRef q; OSStatus st; CFTypeRef out;
+	if (only) {
+		q = query();
+		if (only == 'a') { CFDictionarySetValue(q, kSecValueData, data("persistent-secret")); st = SecItemAdd(q, NULL); show("add", st, NULL); }
+		else if (only == 'd') { st = SecItemDelete(q); show("delete", st, NULL); }
+		CFRelease(q);
+		if (only == 'c') copy("copy");
+		return 0;
+	}
 	q = query(); SecItemDelete(q); CFRelease(q);		/* a clean start (status not shown) */
 	q = query(); CFDictionarySetValue(q, kSecValueData, data("secret-1")); st = SecItemAdd(q, NULL); show("add", st, NULL); CFRelease(q);
 	copy("copy");

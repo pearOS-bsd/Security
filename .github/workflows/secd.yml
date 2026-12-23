@@ -1,0 +1,47 @@
+name: secd
+# secd (the keychain daemon, Apple's keychain/securityd) built on FreeBSD from Apple's sources (build-secd.sh): it links as a Mach-O program.  Running it needs darwinator, the
+# shared cache and a client signed on a Mac (tests/secd-e2e.sh on a pearOS VM; docs/development/SECURITYD.md).  The host test of the key store runs here.
+on:
+  push:
+    paths: ['build.sh', 'build-secd.sh', 'flags.sh', 'src/secd/**', 'tests/**', 'compat/**', 'upstream/apple-*/**', 'launchd/com.apple.secd.plist', '.github/workflows/secd.yml']
+  pull_request:
+  workflow_dispatch:
+jobs:
+  aks-host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y libssl-dev && sh tests/aks-test.sh
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: Security }
+      - uses: actions/checkout@v4
+        with: { repository: pearOS-bsd/dyld, path: dyld }
+      - uses: actions/checkout@v4
+        with: { repository: pearOS-bsd/Foundation, path: Foundation }
+      - uses: actions/checkout@v4
+        with: { repository: pearOS-bsd/CoreGraphics, path: CoreGraphics }
+      - name: Build on FreeBSD
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.3"
+          usesh: true
+          run: |
+            pkg install -y git python3 perl5 llvm21 sqlite3
+            export PATH="/usr/local/llvm21/bin:$PATH"
+            H=dyld/tools/sdk
+            sh $H/fetch-sources.sh /root/oss && sh $H/build-migcom.sh /root/oss && sh $H/gen-headers.sh /root/oss/inc && sh $H/assemble-sdk.sh /root/oss
+            sh $H/try-appkit.sh /root/oss /nonexistent 0 || true
+            sh Security/build.sh "$PWD/out"
+            sh Security/build-secd.sh "$PWD/out"
+            sh Security/tests/build.sh "$PWD/out"
+            file out/secd
+            /usr/local/llvm21/bin/llvm-objdump --macho --private-header out/secd | grep -q EXECUTE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: secd-x86_64
+          path: |
+            out/secd

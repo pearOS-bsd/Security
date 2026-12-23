@@ -15,7 +15,9 @@ void SecPLLogRegisteredEvent(CFStringRef event, CFDictionaryRef dict) { (void)ev
 void SecDbStorageStatsReportMetrics(void) {}
 bool _SecSystemKeychainAlwaysIsEnabled(void) { return false; }	/* feature flag SecSystemKeychainAlways: off (the default) */
 bool _SecDebVerboseDatabaseLoggingIsEnabled(void) { return false; }	/* feature flag: off */
-bool hwaes_key_available(void) { return false; }			/* a hardware AES key exists on Apple silicon (the UID key); not here */
+/* secd only uses it to choose the database file name (use_hwaes: keychain-2.db, else keychain-2-debug.db).  macOS 26.7.2 on the x86_64 VM (no Secure Enclave) keeps the user
+ * keychain in ~/Library/Keychains/<host uuid>/keychain-2.db (observed), so the answer is yes; no hardware key is touched. */
+bool hwaes_key_available(void) { return true; }
 /* the length of an uncompressed public point, the only use in server.c is ccec_cp_256() */
 size_t ccec_export_pub_size_cp(const void *cp) { (void)cp; return 65; }
 /* the keychain analytics of Apple (SecItemAttrLogger.m, CoreAnalytics): not there */

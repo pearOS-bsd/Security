@@ -20,10 +20,12 @@ cat > "$T/com.apple.secd.plist" <<P
 </dict></plist>
 P
 rm -f "$T/secd.log"
-printf "#!/bin/sh\nsleep ${DELAY:-15}\nexec $CMD\n" > "$T/client.sh"; chmod 755 "$T/client.sh"
+# the client waits until secd says it listens (a busy VM starts it late), at most DELAY seconds, and leaves client.done when it ends
+rm -f "$T/client.done"
+printf "#!/bin/sh\ni=0; while ! grep -q 'start com.apple.securityd.xpc' $T/secd.log 2>/dev/null && [ \$i -lt ${DELAY:-120} ]; do sleep 1; i=\$((i+1)); done\n$CMD\ntouch $T/client.done\n" > "$T/client.sh"; chmod 755 "$T/client.sh"
 "$L" "$T/com.apple.secd.plist" "/bin/sh $T/client.sh" > "$T/launchd.log" 2>&1 &
 LP=$!
-sleep "${WAIT:-25}"
+i=0; while [ ! -f "$T/client.done" ] && [ $i -lt "${WAIT:-150}" ]; do sleep 1; i=$((i+1)); done
 kill -9 $LP 2>/dev/null || true
 pkill -9 -f "^$O/secd" 2>/dev/null || true
 grep -v "^launchd:  " "$T/launchd.log" | cut -c1-200 | tail -${LINES_OUT:-15}
