@@ -4,7 +4,8 @@
 f="$1"; n=$(echo "${f#$S/}" | sed "s#^$H/##; s#^$O/##" | tr / _); o="$O/o/$n.o"
 [ -f "$o" ] && [ "$o" -nt "$f" ] && exit 0
 per=""; F="$H/framework"
-case "$f" in "$S"/OSX/sec/*|"$S"/sectask/*) INC="-I$HDI $INC"; per="-DSEC_IOS_ON_OSX=1 -I$S/header_symlinks/iOS -include $F/compat/oids_pear.h";; esac
+case "$f" in "$S"/OSX/sec/*|"$S"/sectask/*) INC="-I$HDI $INC"; per="-DSEC_IOS_ON_OSX=1 -DSECITEM_SHIM_OSX=1 -Dpbkdf2=sec_pbkdf2 -I$S/header_symlinks/iOS -include $F/compat/oids_pear.h";; esac
+case "$f" in "$S"/OSX/utilities/fileIo.c) per="$per -DwriteFile=utilities_writeFile -DwriteFileSizet=utilities_writeFileSizet -DreadFile=utilities_readFile -DreadFileSizet=utilities_readFileSizet";; esac
 case "$f" in *.m|*.mm) case "$f" in "$S"/OSX/sec/*|"$S"/OSX/utilities/*) per="$per -include $H/compat/foundation_additions.h";; esac;; esac
 case "$f" in
 *.c)   set -- $CC $T $C_INC $DEFS $CPRE -std=gnu11 $INC $per ;;

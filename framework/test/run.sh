@@ -1,0 +1,16 @@
+#!/bin/sh
+# sh framework/test/run.sh OUTDIR CERT.der...   (after framework/build.sh; on a pearOS system with darwinator and the Mac's cache)
+# The test program linked twice: against the Mac's Security.framework, and against ours under another install name (not yet in place of the Mac's:
+# that needs every name the other libraries of the cache bind).  The two outputs are compared.
+set -e
+F="$(cd "$(dirname "$0")/.." && pwd)"; O="$1"; shift; . "$O/env.sh"; T="$O/test"; mkdir -p "$T"
+LD=$(ls /usr/local/llvm*/bin/ld64.lld | tail -1)
+SURVEY= NAME=@executable_path/PearSecurity sh "$F/link.sh" "$O" "$LD" >/dev/null
+mv "$O/Security" "$T/PearSecurity"
+$CC $T_FLAGS -w --target=x86_64-apple-macosx14.0 -D__DARWIN_ONLY_UNIX_CONFORMANCE=1 $C_INC $CPRE $INC -c "$F/test/sfcert.c" -o "$T/sfcert.o"
+L="-arch x86_64 -platform_version macos 14.0 14.0 -undefined dynamic_lookup -L$H/darwin-tbd"
+"$LD" $L -o "$T/sfcert-mac" "$T/sfcert.o" -lSystem "$O/fw/CoreFoundation.tbd" "$O/fw/Security-mac.tbd"
+"$LD" $L -o "$T/sfcert-ours" "$T/sfcert.o" -lSystem "$T/PearSecurity" "$O/fw/CoreFoundation.tbd"
+"$T/sfcert-mac" "$@" > "$T/mac.txt" || echo "mac: exit $?"
+"$T/sfcert-ours" "$@" > "$T/ours.txt" || echo "ours: exit $?"
+diff "$T/mac.txt" "$T/ours.txt" && echo "identical: $(wc -l < "$T/mac.txt" | tr -d ' ') lines"
