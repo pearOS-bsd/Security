@@ -32,7 +32,7 @@
 bool TrustdVariantAllowsAnalytics(void) { return false; }
 bool TrustdVariantAllowsFileWrite(void) { return true; }
 bool TrustdVariantAllowsKeychain(void) { return false; }
-bool TrustdVariantAllowsMobileAsset(void) { return false; }
+bool TrustdVariantAllowsMobileAsset(void) { return true; }	/* the supplementals asset is read (otapki.c) and fetched (asset.c) as Apple's MobileAsset client does */
 bool TrustdVariantAllowsNetwork(void) { return true; }
 bool TrustdVariantHasCertificatesBundle(void) { return true; }
 bool TrustdVariantLowMemoryDevice(void) { return false; }
@@ -124,16 +124,10 @@ void WithPathInProtectedTrustdDirectory(CFStringRef n, void (^op)(const char *))
 void FixTrustdFilePermissions(void) {}	/* trustdFileHelper only repairs the owner of files for _trustd: the image makes them right and trustd runs as _trustd */
 bool TrustdChangeFileProtectionToClassD(const char *filename, CFErrorRef *error) { (void)filename; (void)error; return true; }
 
-/* -- the over-the-air trust store (OTATrustUtilities.m): none -- */
+/* -- the over-the-air trust store: otapki.c (the lists, versions, kill switches); here the Valid snapshot and what the asset download (asset.c) owns -- */
 /* The bundle's Valid snapshot, as Apple's OTAPKI reads it: Resources/ValidUpdate.plist (Version, Format, Generation) and Resources/valid.sqlite3 (the
- * snapshot SecRevocationDb copies into the vault when it is newer than the database).  The reference is a CF object only so that CFRelease works. */
+ * snapshot SecRevocationDb copies into the vault when it is newer than the database). */
 extern const char *pearos_trust_resources(void);
-static CFTypeRef otapki;
-SecOTAPKIRef SecOTAPKICopyCurrentOTAPKIRef(void) {
-	static dispatch_once_t once;
-	dispatch_once(&once, ^{ otapki = CFSTR("pearos-otapki"); });
-	return (SecOTAPKIRef)CFRetain(otapki);
-}
 static CFIndex validUpdateField(CFStringRef key) {
 	char path[1100];
 	snprintf(path, sizeof path, "%s/ValidUpdate.plist", pearos_trust_resources());
@@ -162,13 +156,7 @@ const char *SecOTAPKIGetValidDatabaseSnapshot(SecOTAPKIRef r) {
 CFIndex SecOTAPKIGetValidSnapshotVersion(SecOTAPKIRef r) { (void)r; return validUpdateField(CFSTR("Version")); }
 CFIndex SecOTAPKIGetValidSnapshotFormat(SecOTAPKIRef r) { (void)r; return validUpdateField(CFSTR("Format")); }
 CFIndex SecOTAPKIGetValidSnapshotGeneration(SecOTAPKIRef r) { (void)r; return validUpdateField(CFSTR("Generation")); }
-/* not here: the lists of the asset (revoked, distrusted, allow lists, EV mapping, CT logs): empty */
-CFSetRef SecOTAPKICopyRevokedListSet(SecOTAPKIRef r) { (void)r; return NULL; }
-CFSetRef SecOTAPKICopyDistrustedList(SecOTAPKIRef r) { (void)r; return NULL; }
-CFDictionaryRef SecOTAPKICopyAllowList(SecOTAPKIRef r) { (void)r; return NULL; }
-CFArrayRef SecOTAPKICopyAllowListForAuthKeyID(SecOTAPKIRef r, CFStringRef k) { (void)r; (void)k; return NULL; }
-CFDictionaryRef SecOTAPKICopyEVPolicyToAnchorMapping(SecOTAPKIRef r) { (void)r; return NULL; }
-CFDictionaryRef SecOTAPKICopyAnchorLookupTable(SecOTAPKIRef r) { (void)r; return NULL; }
+CFDictionaryRef SecOTAPKICopyAnchorLookupTable(SecOTAPKIRef r) { (void)r; return NULL; }	/* anchors.c keeps the table */
 const char *SecOTAPKIGetAnchorTable(SecOTAPKIRef r) { (void)r; return NULL; }
 dispatch_queue_t SecTrustServerGetWorkloop(void) {
 	static dispatch_queue_t q;
@@ -176,22 +164,9 @@ dispatch_queue_t SecTrustServerGetWorkloop(void) {
 	dispatch_once(&once, ^{ q = dispatch_queue_create("trust server", DISPATCH_QUEUE_SERIAL); });
 	return q;
 }
-CFDictionaryRef SecOTAPKICreateTrustedCTLogsDictionaryFromArray(CFArrayRef a) { (void)a; return NULL; }
-CFDictionaryRef SecOTAPKICopyCurrentTrustedCTLogs(CFErrorRef *e) { (void)e; return CFDictionaryCreate(NULL, NULL, NULL, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks); }
-CFDictionaryRef SecOTAPKICopyTrustedCTLogs(void) { return SecOTAPKICopyCurrentTrustedCTLogs(NULL); }
-CFDictionaryRef SecOTAPKICopyNonTlsTrustedCTLogs(void) { return SecOTAPKICopyCurrentTrustedCTLogs(NULL); }
-CFDictionaryRef SecOTAPKICopyCTLogForKeyID(CFDataRef k, CFErrorRef *e) { (void)k; (void)e; return NULL; }
-CFStringRef SecOTAPKICopyCurrentTrustStoreAssetVersion(CFErrorRef *e) { (void)e; return NULL; }
-CFStringRef SecOTAPKICopyCurrentTrustStoreContentDigest(CFErrorRef *e) { (void)e; return NULL; }
-uint64_t SecOTAPKIGetCurrentTrustStoreVersion(CFErrorRef *e) { (void)e; return 0; }
-uint64_t SecOTATrustSupplementalsGetCurrentAssetVersion(CFErrorRef *e) { (void)e; return 0; }
 uint64_t SecOTAPKISignalNewSupplementalsAsset(CFErrorRef *e) { (void)e; return 0; }
 uint64_t SecOTASecExperimentGetNewAsset(CFErrorRef *e) { (void)e; return 0; }
 CFDictionaryRef SecOTASecExperimentCopyAsset(CFErrorRef *e) { (void)e; return NULL; }
-bool SecOTAPKIAssetStalenessLessThanSeconds(CFTimeInterval s) { (void)s; return true; }
-const CFStringRef kOTAPKIKillSwitchCT = CFSTR("CTKillSwitch");
-const CFStringRef kOTAPKIKillSwitchNonTLSCT = CFSTR("NonTLSCTKillSwitch");
-bool SecOTAPKIKillSwitchEnabled(CFStringRef k) { (void)k; return true; }
 
 /* -- pinning (SecPinningDb.m): no rules -- */
 const CFStringRef kSecPinningDbKeyHostname = CFSTR("PinningHostname");
