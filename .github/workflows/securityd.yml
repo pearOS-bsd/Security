@@ -6,7 +6,7 @@ name: securityd
 # the job has not run on GitHub yet.
 on:
   push:
-    paths: ['securityd/**', 'src/securityd/**', 'tests/kclegacy.c', 'tests/securityd-run.sh', 'tests/build-kclegacy.sh', 'upstream/apple-Security/**', 'upstream/openbsm/**', 'install.sh', 'build.sh', 'build-secd.sh', 'src/secd/**', 'launchd/**', 'tests/install-check.sh', 'tests/jobs-run.sh', 'tests/keychain-jobs-e2e.sh', 'tests/kclegacy.expected', '.github/workflows/securityd.yml']
+    paths: ['securityd/**', 'src/securityd/**', 'tests/kclegacy.c', 'tests/securityd-run.sh', 'tests/build-kclegacy.sh', 'upstream/apple-Security/**', 'upstream/openbsm/**', 'install.sh', 'build.sh', 'build-secd.sh', 'src/secd/**', 'launchd/**', 'tests/install-check.sh', 'build-stasher.sh', 'src/stasher/**', 'compat/objc/**', 'tests/keybag-test.*', 'tests/kcfull.c', 'tests/build-kcfull.sh', 'tests/jobs-run.sh', 'tests/keychain-jobs-e2e.sh', 'tests/kclegacy.expected', '.github/workflows/securityd.yml']
   pull_request:
   workflow_dispatch:
 jobs:
@@ -39,18 +39,26 @@ jobs:
             IOKITUSER=$PWD/IOKit/upstream/IOKitUser sh Security/securityd/build.sh "$PWD/out"
             file out/securityd
             /usr/local/llvm21/bin/llvm-objdump --macho --private-header out/securityd | grep -q EXECUTE
-            sh Security/tests/build-kclegacy.sh "$PWD/out"
+            sh Security/tests/build-kclegacy.sh "$PWD/out" && sh Security/tests/build-kcfull.sh "$PWD/out"
             # what the image gets (iso/build.sh): trustd, secd and securityd with their jobs, accounts and folders; install-check.sh must pass with all three required
             sh Security/build.sh "$PWD/img" && sh Security/build-secd.sh "$PWD/img"
+            sh Security/build-stasher.sh "$PWD/img"          # the keychain stasher agent and Apple's client side (stasher-iface.o)
+            IOKITUSER=$PWD/IOKit/upstream/IOKitUser STASHER_OBJ="$PWD/img/stasher-iface.o" sh Security/securityd/build.sh "$PWD/out"   # relinked with the stasher client
+            file img/KeychainStasher
             mkdir -p img/securityd-out && cp out/securityd img/securityd-out/
             mkdir -p r/etc && cp /etc/master.passwd /etc/group /etc/passwd /etc/pwd.db /etc/spwd.db r/etc/
             sh Security/install.sh img "$PWD/r"
             KEYCHAIN=1 sh Security/tests/install-check.sh "$PWD/r"
             # the end to end run (jobs started by a launchd of d, clients = Apple's Security.framework) needs darwinator and the Mac's cache: lab VM; here only that the scripts are valid
             sh -n Security/tests/jobs-run.sh && sh -n Security/tests/keychain-jobs-e2e.sh
+      - name: Unit test of the keybag (host)
+        run: sudo apt-get install -y libssl-dev >/dev/null && sh Security/tests/keybag-test.sh
       - uses: actions/upload-artifact@v4
         with:
           name: securityd-x86_64
           path: |
             out/securityd
             out/tests/kclegacy
+            out/tests/kcfull
+            out/tests/kcfull-b
+            img/KeychainStasher
