@@ -30,8 +30,7 @@ void reportQueryAccessStructure(CFDictionaryRef query, CFDictionaryRef attrs, co
 void *ACMContextCreateWithExternalForm(const void *bytes, size_t length) { (void)bytes; (void)length; return NULL; }
 int ACMContextRemovePassphraseCredentialsByPurposeAndScope(void *ctx, int purpose, int scope) { (void)ctx; (void)purpose; (void)scope; return -1; }
 int ACMContextDelete(void *ctx, bool keep) { (void)ctx; (void)keep; return -1; }
-/* the memory watchdog of secd (SecdWatchdog.m, kills it over a limit) and the keychain control XPC endpoint (SFKeychainControlManager.m, for the Passwords UI): not built */
-void SecdLoadWatchDog(void) {}
+/* the keychain control XPC endpoint (SFKeychainControlManager.m, for the Passwords UI): not built.  The watchdog of secd (SecdWatchdog.m) is Apple's file, built unchanged. */
 void *SecServerCreateKeychainControlEndpoint(void) { return NULL; }
 /* PEAROS_CRASHBT=1: print a symbolised backtrace of the faulting thread on SIGSEGV/SIGBUS/SIGILL/SIGABRT (there are no core files under darwinator) */
 #include <signal.h>

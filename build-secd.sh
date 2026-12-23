@@ -17,7 +17,7 @@ cc_m() { o="$SO/$(echo "${1#$H/}" | tr '/' '_').o"; $CC $OCF -c "$1" -o "$o" 2>"
 for f in $S/OSX/sec/ipc/server.c $K/SecDbItem.c $K/SecDbQuery.c $K/SecItemBackupServer.c $K/SecItemDataSource.c $K/SecItemDb.c $K/SecItemSchema.c $K/SecItemServer.c $K/SecKeybagSupport.c $K/spi.c \
 	$S/OSX/utilities/SecAKSWrappers.c $H/src/secd/*.c; do [ -f "$f" ] && cc_c "$f"; done
 for f in $K/SecDbKeychainItem.m $K/SecDbKeychainItemV7.m $K/SecDbKeychainMetadataKeyStore.m $K/SecAKSObjCWrappers.m $K/KCSharingStubXPCListenerDelegate.m $S/OSX/sec/ipc/server_endpoint.m $K/SecDbKeychainV7-protobufs/generated_source/*.m \
-	$H/src/secd/server_security_helpers.m $S/OSX/sec/ipc/util.m; do [ -f "$f" ] && cc_m "$f"; done
+	$H/src/secd/server_security_helpers.m $S/OSX/sec/ipc/util.m $S/OSX/sec/ipc/SecdWatchdog.m; do [ -f "$f" ] && cc_m "$f"; done
 [ $fail = 0 ] || exit 1
 # the objects of the shared utilities (build.sh): everything but trustd's own files
 SHARED=$(ls "$O"/o/*.o | grep -v -e "trust_trustd_" -e "src_trustd_\(anchors\|caissuer\|http\|ocspfetch\|stubs\)" -e policygraph)

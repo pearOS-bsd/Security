@@ -1,15 +1,6 @@
-/* libproc of Darwin: process names and paths by pid, from FreeBSD's sysctl */
-#ifndef WSBSD_LIBPROC_H
-#define WSBSD_LIBPROC_H
+/* SPDX-License-Identifier: BSD-2-Clause
+ * libproc.h of the Mac, the one call that secd's watchdog (OSX/sec/ipc/SecdWatchdog.m) uses; libproc is in the shared cache (libsystem_kernel). */
+#pragma once
+#include <sys/resource.h>
 #include <sys/types.h>
-#ifdef __cplusplus
-extern "C" {
-#endif
-#define PROC_PIDPATHINFO_MAXSIZE 4096
-int proc_name(int pid, void *buffer, uint32_t buffersize);
-int proc_pidpath(int pid, void *buffer, uint32_t buffersize);
-int proc_listallpids(void *buffer, int buffersize);
-#ifdef __cplusplus
-}
-#endif
-#endif
+int proc_pid_rusage(int pid, int flavor, rusage_info_t *buffer);
