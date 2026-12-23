@@ -11,8 +11,8 @@
  *
  * Here: the same table.  With Anchors.plist (taken from the owner's Mac by macdeps onto the cache disk) the records are Apple's and are used as
  * Apple's SecAnchorCache.m uses them (type and policy filter of anchorRecordsPermitttedForPolicy, test types refused).  Without it (the open
- * 158 roots only) each certificate gets one record {type: system, oids: []}, as before.  Not done: the PKITrustStore over-the-air asset (newer
- * than the bundle), the built-in Apple anchors of SecGetAppleTrustAnchors (platform records are used, the hard-coded list is not).
+ * 158 roots only) each certificate gets one record {type: system, oids: []}, as before.  The hard-coded Apple roots (SecCopyBuiltInAppleTrustAnchors) are added as
+ * Apple does (platform + system record, overriding the table).  Not done: the PKITrustStore over-the-air asset (AutoAsset; older than the bundle on the Mac).
  * SPDX-License-Identifier: BSD-2-Clause
  */
 #include <CoreFoundation/CoreFoundation.h>
@@ -20,6 +20,7 @@
 #include <Security/SecCertificateInternal.h>
 #include <Security/SecPolicyPriv.h>
 #include <CommonCrypto/CommonDigest.h>
+#include <utilities/SecAppleAnchorPriv.h>
 #include "trust/trustd/SecAnchorCache.h"
 #include <dirent.h>
 #include <fcntl.h>
@@ -174,6 +175,46 @@ static void load(void) {
 		table = t;
 	}
 
+	/* Apple: -loadAppleAnchors adds the hard-coded Apple roots (-loadBuiltInAppleAnchors: SecCopyBuiltInAppleTrustAnchors, compiled in from OSX/utilities/SecAppleAnchor.c) and they
+	 * override the table's entries for their keys: one platform and one system record each (test types for a non-production root) */
+	{
+		CFMutableDictionaryRef merged = CFDictionaryCreateMutableCopy(NULL, 0, table);
+		CFDictionaryRef builtin = SecCopyBuiltInAppleTrustAnchors(allowTestAnchors());
+		CFIndex nb = builtin ? CFDictionaryGetCount(builtin) : 0;
+		const void **bk = malloc((nb + 1) * sizeof *bk), **bv = malloc((nb + 1) * sizeof *bv);
+		if (builtin) CFDictionaryGetKeysAndValues(builtin, bk, bv);
+		CFMutableDictionaryRef fresh = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+		for (CFIndex i = 0; i < nb; i++) {
+			SecCertificateRef c = (SecCertificateRef)bk[i];
+			bool prod = CFBooleanGetValue((CFBooleanRef)bv[i]);
+			if (!prod && !allowTestAnchors()) continue;
+			CFStringRef key = subjectKey(c), sha2 = certHash(c), spki = spkiHash(c);
+			if (!key || !sha2 || !spki) { if (key) CFRelease(key); if (sha2) CFRelease(sha2); if (spki) CFRelease(spki); continue; }
+			CFDictionarySetValue(certs, sha2, c);
+			CFMutableArrayRef list = (CFMutableArrayRef)CFDictionaryGetValue(fresh, key);
+			if (!list) { list = CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks); CFDictionarySetValue(fresh, key, list); CFRelease(list); }
+			CFArrayRef oids = CFArrayCreate(NULL, NULL, 0, &kCFTypeArrayCallBacks);
+			CFStringRef types[2] = { prod ? kSecAnchorTypePlatform : kSecAnchorTypePlatformTEST, prod ? kSecAnchorTypeSystem : kSecAnchorTypeSystemTEST };
+			for (int t = 0; t < 2; t++) {
+				const void *ks[4] = { CFSTR("type"), CFSTR("oids"), CFSTR("sha2"), CFSTR("spki-sha2") };
+				const void *vs[4] = { types[t], oids, sha2, spki };
+				CFDictionaryRef rec = CFDictionaryCreate(NULL, ks, vs, 4, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+				CFArrayAppendValue(list, rec);
+				CFRelease(rec);
+			}
+			CFRelease(oids); CFRelease(key); CFRelease(sha2); CFRelease(spki);
+		}
+		CFIndex nf = CFDictionaryGetCount(fresh);
+		const void **fk = malloc((nf + 1) * sizeof *fk), **fv = malloc((nf + 1) * sizeof *fv);
+		CFDictionaryGetKeysAndValues(fresh, fk, fv);
+		for (CFIndex i = 0; i < nf; i++) CFDictionarySetValue(merged, fk[i], fv[i]);	/* built-in anchors override the table */
+		free(fk); free(fv); free(bk); free(bv);
+		CFRelease(fresh);
+		if (builtin) CFRelease(builtin);
+		CFRelease(table);
+		table = merged;
+	}
+
 	/* keys that have a platform record are the Apple anchors' keys (Apple: -loadAppleAnchors) */
 	CFIndex nk = CFDictionaryGetCount(table);
 	const void **keys = malloc((nk + 1) * sizeof *keys), **vals = malloc((nk + 1) * sizeof *vals);
@@ -308,8 +349,8 @@ CFArrayRef SecAnchorCacheCopyAnchors(CFStringRef policyId) {
 	return out;
 }
 
-/* Apple: -loadBuiltInAppleAnchors adds the hard-coded Apple roots (SecGetAppleTrustAnchors); not here */
-bool SecAnchorCacheIsBuiltInAppleAnchor(SecCertificateRef certificate) { (void)certificate; return false; }
+/* Apple: SecAnchorCacheIsBuiltInAppleAnchor: the hard-coded Apple roots (SecIsBuiltInAppleAnchor, OSX/utilities/SecAppleAnchor.c) */
+bool SecAnchorCacheIsBuiltInAppleAnchor(SecCertificateRef certificate) { return SecIsBuiltInAppleAnchor(certificate, 0); }
 
 bool SecAnchorCacheIsAppleAnchor(SecCertificateRef certificate) {
 	SecAnchorCacheInitialize();

@@ -29,9 +29,9 @@
 #include "OSX/sec/ipc/securityd_client.h"
 
 /* -- what this trustd may do (trustdVariants.m) -- */
-bool TrustdVariantAllowsAnalytics(void) { return false; }
+bool TrustdVariantAllowsAnalytics(void) { return TrustdVariantAllowsFileWrite(); }	/* Apple: macOS has it (trustdVariants.m); the reports themselves go nowhere here (TrustdHealthAnalytics* below) */
 bool TrustdVariantAllowsFileWrite(void) { return true; }
-bool TrustdVariantAllowsKeychain(void) { return false; }
+bool TrustdVariantAllowsKeychain(void) { return TrustdVariantAllowsFileWrite(); }	/* Apple: user and admin trust settings, keychain certificate sources */
 bool TrustdVariantAllowsMobileAsset(void) { return true; }	/* the supplementals asset is read (otapki.c) and fetched (asset.c) as Apple's MobileAsset client does */
 bool TrustdVariantAllowsNetwork(void) { return true; }
 bool TrustdVariantHasCertificatesBundle(void) { return true; }

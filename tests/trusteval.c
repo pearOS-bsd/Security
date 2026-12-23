@@ -94,15 +94,17 @@ int main(int argc, char **argv) {
 	}
 	if (verbose) {
 		CFDictionaryRef r = SecTrustCopyResult(trust);
-		const char *keys[] = { "ExtendedValidation", "CertificateTransparency", "CertificateTransparencyWhiteList", "RevocationChecked", "OrganizationName" };
+		const struct { const char *name; CFStringRef key; } keys[] = {
+			{ "ExtendedValidation", kSecTrustExtendedValidation }, { "CertificateTransparency", kSecTrustCertificateTransparency },
+			{ "CertificateTransparencyWhiteList", kSecTrustCertificateTransparencyWhiteList }, { "RevocationChecked", kSecTrustRevocationChecked },
+			{ "OrganizationName", kSecTrustOrganizationName } };
 		for (unsigned k = 0; r && k < sizeof keys / sizeof *keys; k++) {
-			CFStringRef key = CFStringCreateWithCString(NULL, keys[k], kCFStringEncodingUTF8);
-			CFTypeRef v = CFDictionaryGetValue(r, key);
+			CFTypeRef v = CFDictionaryGetValue(r, keys[k].key);
 			char b[256] = "(none)";
 			if (v && CFGetTypeID(v) == CFBooleanGetTypeID()) snprintf(b, sizeof b, "%s", CFBooleanGetValue(v) ? "true" : "false");
 			else if (v && CFGetTypeID(v) == CFStringGetTypeID()) CFStringGetCString(v, b, sizeof b, kCFStringEncodingUTF8);
-			printf("result %s: %s\n", keys[k], b);
-			CFRelease(key);
+			else if (v && CFGetTypeID(v) == CFDateGetTypeID()) snprintf(b, sizeof b, "(date)");
+			printf("result %s: %s\n", keys[k].name, b);
 		}
 	}
 	return ok ? 0 : 1;

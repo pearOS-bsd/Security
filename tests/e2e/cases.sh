@@ -30,6 +30,6 @@ fi
 	run "real-$n-ssl"  -h "$h" "$d/leaf.der" $i
 	run "real-$n-aia"  -h "$h" -f "$d/leaf.der"
 	run "real-$n-ocsp" -R "$d/leaf.der" $i
-	run "real-$n-ev"   -h "$h" -v "$d/leaf.der" $i
+	run "real-$n-ev"   -h "$h" -R -v "$d/leaf.der" $i
 done
 true
