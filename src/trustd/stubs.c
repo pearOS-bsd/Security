@@ -125,7 +125,44 @@ void FixTrustdFilePermissions(void) {}	/* trustdFileHelper only repairs the owne
 bool TrustdChangeFileProtectionToClassD(const char *filename, CFErrorRef *error) { (void)filename; (void)error; return true; }
 
 /* -- the over-the-air trust store (OTATrustUtilities.m): none -- */
-SecOTAPKIRef SecOTAPKICopyCurrentOTAPKIRef(void) { return NULL; }
+/* The bundle's Valid snapshot, as Apple's OTAPKI reads it: Resources/ValidUpdate.plist (Version, Format, Generation) and Resources/valid.sqlite3 (the
+ * snapshot SecRevocationDb copies into the vault when it is newer than the database).  The reference is a CF object only so that CFRelease works. */
+extern const char *pearos_trust_resources(void);
+static CFTypeRef otapki;
+SecOTAPKIRef SecOTAPKICopyCurrentOTAPKIRef(void) {
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{ otapki = CFSTR("pearos-otapki"); });
+	return (SecOTAPKIRef)CFRetain(otapki);
+}
+static CFIndex validUpdateField(CFStringRef key) {
+	char path[1100];
+	snprintf(path, sizeof path, "%s/ValidUpdate.plist", pearos_trust_resources());
+	FILE *f = fopen(path, "r");
+	if (!f) return 0;
+	CFMutableDataRef d = CFDataCreateMutable(NULL, 0);
+	char buf[4096]; size_t n;
+	while ((n = fread(buf, 1, sizeof buf, f)) > 0) CFDataAppendBytes(d, (UInt8 *)buf, n);
+	fclose(f);
+	CFIndex v = 0;
+	CFPropertyListRef p = CFPropertyListCreateWithData(NULL, d, kCFPropertyListImmutable, NULL, NULL);
+	if (p && CFGetTypeID(p) == CFDictionaryGetTypeID()) {
+		CFNumberRef num = CFDictionaryGetValue(p, key);
+		if (num && CFGetTypeID(num) == CFNumberGetTypeID()) CFNumberGetValue(num, kCFNumberCFIndexType, &v);
+	}
+	if (p) CFRelease(p);
+	CFRelease(d);
+	return v;
+}
+const char *SecOTAPKIGetValidDatabaseSnapshot(SecOTAPKIRef r) {
+	(void)r;
+	static char path[1100];
+	snprintf(path, sizeof path, "%s/valid.sqlite3", pearos_trust_resources());
+	return access(path, R_OK) == 0 ? path : NULL;
+}
+CFIndex SecOTAPKIGetValidSnapshotVersion(SecOTAPKIRef r) { (void)r; return validUpdateField(CFSTR("Version")); }
+CFIndex SecOTAPKIGetValidSnapshotFormat(SecOTAPKIRef r) { (void)r; return validUpdateField(CFSTR("Format")); }
+CFIndex SecOTAPKIGetValidSnapshotGeneration(SecOTAPKIRef r) { (void)r; return validUpdateField(CFSTR("Generation")); }
+/* not here: the lists of the asset (revoked, distrusted, allow lists, EV mapping, CT logs): empty */
 CFSetRef SecOTAPKICopyRevokedListSet(SecOTAPKIRef r) { (void)r; return NULL; }
 CFSetRef SecOTAPKICopyDistrustedList(SecOTAPKIRef r) { (void)r; return NULL; }
 CFDictionaryRef SecOTAPKICopyAllowList(SecOTAPKIRef r) { (void)r; return NULL; }
@@ -133,10 +170,6 @@ CFArrayRef SecOTAPKICopyAllowListForAuthKeyID(SecOTAPKIRef r, CFStringRef k) { (
 CFDictionaryRef SecOTAPKICopyEVPolicyToAnchorMapping(SecOTAPKIRef r) { (void)r; return NULL; }
 CFDictionaryRef SecOTAPKICopyAnchorLookupTable(SecOTAPKIRef r) { (void)r; return NULL; }
 const char *SecOTAPKIGetAnchorTable(SecOTAPKIRef r) { (void)r; return NULL; }
-const char *SecOTAPKIGetValidDatabaseSnapshot(SecOTAPKIRef r) { (void)r; return NULL; }
-CFIndex SecOTAPKIGetValidSnapshotVersion(SecOTAPKIRef r) { (void)r; return 0; }
-CFIndex SecOTAPKIGetValidSnapshotFormat(SecOTAPKIRef r) { (void)r; return 0; }
-CFIndex SecOTAPKIGetValidSnapshotGeneration(SecOTAPKIRef r) { (void)r; return 0; }
 dispatch_queue_t SecTrustServerGetWorkloop(void) {
 	static dispatch_queue_t q;
 	static dispatch_once_t once;
