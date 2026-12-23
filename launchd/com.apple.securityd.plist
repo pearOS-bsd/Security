@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The legacy securityd (file keychains, the MIG protocol ucsp over com.apple.SecurityServer).  Keys of securityd/etc/com.apple.securityd.plist in
+     upstream/apple-Security (APSL), plus the environment of macOS 26.7.2's /System/Library/LaunchDaemons/com.apple.securityd.plist (SECURITY_CSP_PAGE_ISOLATE_ALLOCATIONS,
+     docs development/SECURITYD-LEGACY.md).  Like the Mac's, it is started at load (RunAtLoad), as root. -->
+<plist version="1.0">
+<dict>
+	<key>SoftResourceLimits</key>
+	<dict>
+		<key>NumberOfFiles</key>
+		<integer>2000</integer>
+	</dict>
+	<key>Label</key>
+	<string>com.apple.securityd</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/sbin/securityd</string>
+		<string>-i</string>
+	</array>
+	<key>MachServices</key>
+	<dict>
+		<key>com.apple.SecurityServer</key>
+		<dict>
+			<key>ResetAtClose</key>
+			<true/>
+		</dict>
+	</dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>__CFPREFERENCES_AVOID_DAEMON</key>
+		<string>1</string>
+		<key>__CF_USER_TEXT_ENCODING</key>
+		<string>0x0:0:0</string>
+		<key>SECURITY_CSP_PAGE_ISOLATE_ALLOCATIONS</key>
+		<string>1</string>
+	</dict>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>LaunchOnlyOnce</key>
+	<false/>
+	<key>EnableTransactions</key>
+	<true/>
+	<key>POSIXSpawnType</key>
+	<string>Interactive</string>
+	<key>MinimalBootProfile</key>
+	<true/>
+</dict>
+</plist>
