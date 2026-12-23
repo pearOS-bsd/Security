@@ -5,6 +5,7 @@ set -e
 H="$(cd "$(dirname "$0")" && pwd)"; O="${1:-$H/out}"; W="${SDK_WORK:-/root/oss}"; I="$W/sdk/usr/include"; S="$H/upstream/apple-Security"
 RES=$(ls -d /usr/local/llvm*/lib/clang/*/include 2>/dev/null | tail -1); LD=$(ls /usr/local/llvm*/bin/ld64.lld 2>/dev/null | tail -1); CC="${CC:-clang}"
 [ -d "$O/hdr" ] && [ -d "$O/fw" ] || { echo "run build.sh $O first"; exit 1; }
+# AKS_KERNEL=1: the key store is the AppleKeyStore service of the kernel (darwinator feat/applekeystore) reached through Apple's libaks of the shared cache: src/secd/aks.c is not linked
 # SYSTEM=1: securityd_system, the same sources with SECURITYD_SYSTEM=1 (Mach service com.apple.securityd.systemkeychain, /Library/Keychains/system-keychain-2.db)
 if [ -n "$SYSTEM" ]; then EXTRA_DEFS="$EXTRA_DEFS -DSECURITYD_SYSTEM=1"; NAME=securityd_system; SODIR=so-system; else NAME=secd; SODIR=so; fi
 LIBTRUSTD_DEF=""; . "$H/flags.sh"
@@ -18,7 +19,7 @@ cc_c() { o="$SO/$(echo "${1#$H/}" | tr '/' '_').o"; $CC $CF -c "$1" -o "$o" 2>"$
 OCF="$T $DEFS -x objective-c -fobjc-runtime=macosx-14.0 -fobjc-arc -fblocks -O1 -g0 -Wno-everything -Werror=implicit-function-declaration -include $H/compat/prelude.h -include $H/compat/security_undeclared.h -include $H/compat/objc/pear_foundation_compat.h -I$K/SecDbKeychainV7-protobufs/generated_source -isystem $H/compat/objc -isystem $O/ravyn $INC"
 cc_m() { o="$SO/$(echo "${1#$H/}" | tr '/' '_').o"; $CC $OCF -c "$1" -o "$o" 2>"$o.log" || { echo "FAILED ${1#$H/}: $(grep -m3 error: "$o.log")"; fail=1; return 0; }; rm -f "$o.log"; }
 for f in $S/OSX/sec/ipc/server.c $K/SecDbItem.c $K/SecDbQuery.c $K/SecItemBackupServer.c $K/SecItemDataSource.c $K/SecItemDb.c $O/SecItemSchema.c $K/SecItemServer.c $K/SecKeybagSupport.c $K/spi.c \
-	$S/OSX/utilities/SecAKSWrappers.c $H/src/secd/*.c; do [ -f "$f" ] && cc_c "$f"; done
+	$S/OSX/utilities/SecAKSWrappers.c $(ls $H/src/secd/*.c | { [ -n "$AKS_KERNEL" ] && grep -v "/aks\.c$" || cat; }); do [ -f "$f" ] && cc_c "$f"; done
 for f in $K/SecDbKeychainItem.m $K/SecDbKeychainItemV7.m $K/SecDbKeychainMetadataKeyStore.m $K/SecAKSObjCWrappers.m $K/KCSharingStubXPCListenerDelegate.m $S/OSX/sec/ipc/server_endpoint.m $K/SecDbKeychainV7-protobufs/generated_source/*.m \
 	$H/src/secd/server_security_helpers.m $S/OSX/sec/ipc/util.m $S/OSX/sec/ipc/SecdWatchdog.m; do [ -f "$f" ] && cc_m "$f"; done
 [ $fail = 0 ] || exit 1
