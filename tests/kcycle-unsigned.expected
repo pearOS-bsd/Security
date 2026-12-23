@@ -1,0 +1,9 @@
+add          -34018
+copy         -25300
+add-again    -34018
+copy-attrs   -25300
+update       -34018
+copy-2       -25300
+delete       -34018
+copy-gone    -25300
+delete-gone  -34018

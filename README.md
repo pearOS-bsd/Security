@@ -52,10 +52,11 @@ a kernel without it.  Details, numbers and open points: `docs/development/TRUSTD
 ## End-to-end cases, both ways
 `tests/e2e`: `pki.sh` (root, intermediate, good / expired / revoked leaves, untrusted root, AIA + OCSP URLs), `serve.sh` (OCSP + AIA on the Linux host), `cases.sh` (same script on macOS 26.7.2 and on pearOS), `real.sh` (public chains), `ssrf*.sh`.  `evidence/`: Mac output, pearOS output, diff.  Result: valid, expired, hostname mismatch, untrusted root, AIA fetch, OCSP good / revoked, real chains (apple.com, expired / self-signed / untrusted-root / wrong-host badssl) are identical; only revoked.badssl.com differs (anchor set).  Apple's trustd 26.7.2 refuses to fetch from loopback / link-local / RFC 1918 / reserved literals and from ports other than 80 and 8080 ("skipping SSRF-denied destination", found by decompiling trustd, bucket numbers in `src/trustd/ssrf.c`); ours does the same and the 6 ssrf cases agree.  A macOS client running as root gets no network fetches (observed): run clients as a user there.
 
-## secd / securityd (keychain): not started
-`SecItemAdd` still answers -25291 (no `com.apple.securityd.xpc`).  What it takes: `keychain/securityd/SecItemServer.c` and friends; the item encryption
-(`SecDbKeychainItemV7.m`) is Objective-C over AppleKeyStore and ProtocolBuffer, so a key store of our own has to replace AKS; and the sqlite question above.
-On macOS a program needs a keychain access group entitlement for this keychain (an unsigned one gets -34018).
-`securityd` (`com.apple.SecurityServer`, the file keychains) is a separate, later piece.
+## secd (keychain): runs
+Apple's `secd` (`keychain/securityd`, unmodified in `upstream/`) built by `sh build-secd.sh out` (after `build.sh`), job `launchd/com.apple.secd.plist`.
+Apple's `Security.framework` from the Mac's cache does SecItemAdd / CopyMatching / Update / Delete against it, with the same answers as macOS 26.7.2
+(`sh tests/secd-e2e.sh`, access groups, persistence; client signed on a Mac, `kern.darwinator.entitlements=1`).  Database `~/Library/Keychains/<host uuid>/keychain-2.db`,
+key store `src/secd/aks.c`.  Evidence, the one known difference (copy by an unentitled program) and what is open: `docs/development/SECURITYD.md` in the docs repository.
+`securityd` (`com.apple.SecurityServer`, the file keychains) is a separate piece.
 
 Shims of the framework for programs built without the Mac's cache remain in `SDK/src` (`Security.c`, `Keychain.m`).

@@ -20,3 +20,6 @@ mkdir -p "$V/trustd/private"
 chown 0:0 "$V"; chmod 755 "$V"
 chown 282:282 "$V/trustd" 2>/dev/null || echo "NOTE: could not chown $V/trustd to 282 (not root?)"; chmod 755 "$V/trustd"
 chown 0:0 "$V/trustd/private" 2>/dev/null || true; chmod 777 "$V/trustd/private"
+
+# secd (build-secd.sh), when it was built: the keychain daemon and its job
+if [ -x "$O/secd" ]; then install -m 755 "$O/secd" "$R/usr/libexec/secd"; else rm -f "$R/usr/libexec/pearos/jobs/com.apple.secd.plist"; fi

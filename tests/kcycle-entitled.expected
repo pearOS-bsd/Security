@@ -1,0 +1,9 @@
+add          0
+copy         0  value=secret-1
+add-again    -25299
+copy-attrs   0  service=pearos-kcycle group=pearos.kcycle value=secret-1 has-cdat=1 has-mdat=1
+update       0
+copy-2       0  value=secret-2
+delete       0
+copy-gone    -25300
+delete-gone  -25300

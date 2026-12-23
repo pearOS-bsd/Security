@@ -10,3 +10,4 @@ uint32_t notify_check(int token, int *check);
 uint32_t notify_cancel(int token);
 uint32_t notify_get_state(int token, uint64_t *state64);
 uint32_t notify_set_state(int token, uint64_t state64);
+#define NOTIFY_TOKEN_INVALID (-1)
