@@ -5,10 +5,12 @@
 #include <Security/SecCertificatePriv.h>
 #include <Security/SecPolicy.h>
 #include <Security/SecItem.h>
+#include <Security/SecTrust.h>
 #include <Security/SecAccessControl.h>
 #include <dlfcn.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static void str(const char *k, CFTypeRef v) {
 	char b[2048] = "(null)";
@@ -25,9 +27,39 @@ static void data(const char *k, CFDataRef d) {
 	else for (CFIndex i = 0; i < CFDataGetLength(d); i++) printf(" %02x", CFDataGetBytePtr(d)[i]);
 	printf("\n");
 }
+static SecCertificateRef load(const char *path) {
+	static unsigned char b[65536];
+	FILE *f = fopen(path, "rb");
+	if (!f) exit(2);
+	size_t n = fread(b, 1, sizeof(b), f);
+	fclose(f);
+	CFDataRef d = CFDataCreate(NULL, b, n);
+	SecCertificateRef c = SecCertificateCreateWithData(NULL, d);
+	CFRelease(d);
+	return c;
+}
+/* sfcert -t anchor.der hostname leaf.der [intermediate.der...]: the client side of trust evaluation (the work is trustd's) */
+static int trust(int argc, char **argv) {
+	CFMutableArrayRef chain = CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks);
+	for (int i = 4; i < argc; i++) CFArrayAppendValue(chain, load(argv[i]));
+	const void *anchor[] = { load(argv[2]) };
+	CFArrayRef anchors = CFArrayCreate(NULL, anchor, 1, &kCFTypeArrayCallBacks);
+	CFStringRef host = CFStringCreateWithCString(NULL, argv[3], kCFStringEncodingUTF8);
+	SecTrustRef t = NULL;
+	printf("create: %d\n", (int)SecTrustCreateWithCertificates(chain, SecPolicyCreateSSL(true, host), &t));
+	printf("anchors: %d\n", (int)SecTrustSetAnchorCertificates(t, anchors));
+	CFErrorRef e = NULL;
+	bool ok = SecTrustEvaluateWithError(t, &e);
+	printf("trusted: %d, error: %ld, chain: %ld\n", ok, e ? (long)CFErrorGetCode(e) : 0L, (long)SecTrustGetCertificateCount(t));
+	SecTrustResultType r = 0;
+	SecTrustGetTrustResult(t, &r);
+	printf("result: %d\n", (int)r);
+	return 0;
+}
 int main(int argc, char **argv) {
 	Dl_info di;
 	fprintf(stderr, "Security from %s\n", dladdr((void *)SecCertificateCreateWithData, &di) ? di.dli_fname : "?");
+	if (argc > 4 && !strcmp(argv[1], "-t")) return trust(argc, argv);
 	for (int i = 1; i < argc; i++) {
 		static unsigned char buf[65536];
 		FILE *f = fopen(argv[i], "rb");

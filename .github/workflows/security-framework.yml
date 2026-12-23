@@ -1,0 +1,49 @@
+name: security-framework
+# Apple's Security.framework (the client library) built on FreeBSD from Apple's sources (framework/build.sh).  Not complete yet: the job checks that
+# the number of the Mac's exported names that compile does not fall and that the dylib links.  The differential tests need darwinator and the shared
+# cache of an owner's Mac (framework/test/run.sh, docs development/SECURITY-FRAMEWORK.md): lab VM.
+on:
+  push:
+    paths: ['framework/**', 'upstream/apple-Security/**', 'upstream/apple-libDER/**', 'upstream/apple-CommonCrypto/**', 'upstream/apple-coreTLS/**', 'upstream/apple-xar/**', 'compat/**', 'securityd/compat/**', '.github/workflows/security-framework.yml']
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: Security }
+      - uses: actions/checkout@v4
+        with: { repository: pearOS-bsd/dyld, path: dyld }
+      - uses: actions/checkout@v4
+        with: { repository: pearOS-bsd/Foundation, path: Foundation }
+      - uses: actions/checkout@v4
+        with: { repository: pearOS-bsd/CoreGraphics, path: CoreGraphics }
+      - uses: actions/checkout@v4
+        with: { repository: pearOS-bsd/IOKit, path: IOKit }
+      - name: Build on FreeBSD
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.3"
+          usesh: true
+          run: |
+            pkg install -y git python3 perl5 llvm21 sqlite3
+            export PATH="/usr/local/llvm21/bin:$PATH"
+            H=dyld/tools/sdk
+            sh $H/fetch-sources.sh /root/oss && sh $H/build-migcom.sh /root/oss && sh $H/gen-headers.sh /root/oss/inc && sh $H/assemble-sdk.sh /root/oss
+            sh Security/securityd/fetch-sources.sh /root/oss
+            IOKITUSER=$PWD/IOKit/upstream/IOKitUser SURVEY=1 sh Security/framework/build.sh "$PWD/out"
+            COUNT=1 sh Security/framework/link.sh "$PWD/out" | tee count.txt
+            # the floor: raise it with every step towards 4594
+            test "$(sed -n 's/.*defined here: \([0-9]*\).*/\1/p' count.txt)" -ge 2700
+            sh Security/framework/link.sh "$PWD/out"
+            file out/Security
+      - uses: actions/upload-artifact@v4
+        with:
+          name: security-framework-x86_64
+          path: |
+            out/Security
+            out/missing.txt
+            out/missing-imported.txt
+            out/failed.txt
