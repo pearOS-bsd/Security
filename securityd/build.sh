@@ -4,7 +4,9 @@
 #   sh securityd/build.sh [OUTDIR]     SDK_WORK (default /root/oss) = where dyld/tools/sdk was run
 #   SURVEY=1 sh securityd/build.sh     only compile every file on its own and list what stops
 set -e
-H="$(cd "$(dirname "$0")/.." && pwd)"; O="${1:-$H/out-securityd}"; W="${SDK_WORK:-/root/oss}"; I="$W/sdk/usr/include"
+H="$(cd "$(dirname "$0")/.." && pwd)"; O="${1:-$H/out-securityd}"; W="${SDK_WORK:-/root/oss}"; I="$O/sdk/usr/include"
+# our copy of the header tree with the private and Mach headers that securityd's C++ needs on top (dyld checked out next to this repository; DYLD= another place)
+mkdir -p "$O"; rm -rf "$O/sdk"; cp -R "$W/sdk" "$O/sdk"; sh "${DYLD:-$H/../dyld}/tools/sdk/extend-sdk.sh" "$W" "$I"
 S="$H/upstream/apple-Security"; X="$S/OSX"
 LLVM=$(ls -d /usr/local/llvm2* 2>/dev/null | tail -1); RES=$(ls -d $LLVM/lib/clang/*/include | tail -1); LD=$LLVM/bin/ld64.lld; CC="${CC:-$LLVM/bin/clang}"; CXX="${CXX:-$LLVM/bin/clang++}"
 mkdir -p "$O/o" "$O/hdr" "$O/mig" "$O/fw"; [ -z "$FORCE" ] || rm -f "$O"/o/*.o
