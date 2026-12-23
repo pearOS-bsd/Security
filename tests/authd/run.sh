@@ -5,14 +5,14 @@
 # NOTE: darwinator has ONE system bootstrap port: never run this while another launchd of the lab VM is running.  Needs kern.darwinator.entitlements=1 (restore your value afterwards).
 set -e
 L="$1"; O="$2"; T="$3"; U="${4:-nobody}"; H="$(cd "$(dirname "$0")/../.." && pwd)"
-mkdir -p "$T"; cd "$T"; rm -f authd.log launchd.log root.out user.out
+mkdir -p "$T"; chmod 755 "$T"; cp "$O/tests/authtest" "$T/authtest"; chmod 755 "$T/authtest"; cd "$T"; rm -f authd.log launchd.log root.out user.out
 [ -f /System/Library/Security/authorization.plist ] || { mkdir -p /System/Library/Security; cp "$H/upstream/apple-Security/OSX/authd/authorization.plist" /System/Library/Security/authorization.plist; }
 sh "$H/tests/authd/job.sh" "$O/authd" "$T" > "$T/com.apple.authd.plist"
 cat > "$T/client.sh" <<C
 #!/bin/sh
 sleep ${DELAY:-3}
-$O/tests/authtest > $T/root.out 2>&1
-su -m $U -c "$O/tests/authtest" > $T/user.out 2>&1
+$T/authtest > $T/root.out 2>&1
+su -m $U -c "$T/authtest" > $T/user.out 2>&1
 touch $T/client.done
 C
 chmod 755 "$T/client.sh"; rm -f "$T/client.done"
