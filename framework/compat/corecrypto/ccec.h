@@ -35,7 +35,6 @@ typedef struct ccec_pub_ctx *ccec_pub_ctx_t;
 #define ccec_cp_prime_size(_cp_)	(((_cp_)->bitlen + 7) / 8)
 #define ccec_ctx_size(_key_)		((ccec_ctx_cp(_key_)->bitlen + 7) / 8)
 #define ccec_export_pub_size(_key_)	(2 * ccec_ctx_size(_key_) + 1)
-#define ccec_sign_max_size(_cp_)	ccec_sign_max_size_cp(_cp_)
 
 ccec_const_cp_t ccec_cp_192(void);
 ccec_const_cp_t ccec_cp_224(void);
@@ -47,7 +46,7 @@ ccec_const_cp_t ccec_curve_for_length_lookup(size_t keylen, ccec_const_cp_t (*cp
 bool ccec_keysize_is_supported(size_t keysize);
 size_t ccec_x963_import_pub_size(size_t in_len);
 size_t ccec_x963_import_priv_size(size_t in_len);
-size_t ccec_sign_max_size_cp(ccec_const_cp_t cp);
+size_t ccec_sign_max_size(ccec_const_cp_t cp);
 int ccec_generate_key_fips(ccec_const_cp_t cp, struct ccrng_state *rng, ccec_full_ctx_t key);
 int ccec_sign(ccec_full_ctx_t key, size_t digest_len, const uint8_t *digest, size_t *sig_len, uint8_t *sig, struct ccrng_state *rng);
 int ccec_verify(ccec_pub_ctx_t key, size_t digest_len, const uint8_t *digest, size_t sig_len, const uint8_t *sig, bool *valid);
