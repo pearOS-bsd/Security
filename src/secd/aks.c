@@ -11,6 +11,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <pthread.h>
+#include <pwd.h>
 #include <sys/stat.h>
 #include "libaks.h"
 
@@ -80,7 +81,17 @@ struct bag { int used, locked, has_pass; uuid_t uuid; uint8_t salt[16]; uint32_t
 	uint8_t wrapped[NCLASS][40]; int have[NCLASS]; uint8_t ck[NCLASS][32]; keybag_type_t type; };
 static struct bag bags[MAXBAGS + 1];	/* index 0 = the system bag (session_keybag_handle == device_keybag_handle == 0) */
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
-static const char *dir(void) { const char *d = getenv("AKS_DIR"); return d && *d ? d : "/var/db/pearos-aks"; }
+/* where the key store lives: AKS_DIR; else, for root (the system keychain), /var/db/pearos-aks; else, for the user the daemon runs as (the Mac's secd is a per-user agent, its
+ * key bag is ~/Library/Keychains/<host uuid>/user.kb), a folder next to the user's keychain database */
+static const char *dir(void) {
+	static char buf[1024]; const char *d = getenv("AKS_DIR"); struct passwd *pw;
+	if (d && *d) return d;
+	if (geteuid() != 0 && (pw = getpwuid(geteuid())) != NULL && pw->pw_dir && pw->pw_dir[0] == '/') {
+		snprintf(buf, sizeof buf, "%s/Library", pw->pw_dir); mkdir(buf, 0700); snprintf(buf, sizeof buf, "%s/Library/Keychains", pw->pw_dir); mkdir(buf, 0700);	/* the user's own folders, as the database code makes them */
+		snprintf(buf, sizeof buf, "%s/Library/Keychains/pearos-aks", pw->pw_dir); return buf;
+	}
+	return "/var/db/pearos-aks";
+}
 static struct bag *get(keybag_handle_t h) { return h >= 0 && h <= MAXBAGS && bags[h].used ? &bags[h] : NULL; }
 
 static int derive(struct bag *b, const void *pw, int pwl, uint8_t mk[32]) { return kdf(pw ? pw : "", pw ? (size_t)pwl : 0, b->salt, 16, ITER, mk); }
