@@ -264,9 +264,10 @@ aks_return aks_load_bag(const void *data, int len, keybag_handle_t *h) { LOCK; a
 	if (h) for (int i = 2; i <= MAXBAGS; i++) if (!bags[i].used) { if (bag_parse(data, len, &bags[i]) == 0) { *h = i; r = 0; } break; } UNLOCK; return r; }
 aks_return aks_unload_bag(keybag_handle_t h) { LOCK; aks_return r = kAKSReturnBadArgument; if (h > 1 && get(h)) { bag_free(&bags[h]); r = 0; } UNLOCK; return r; }
 aks_return aks_invalidate_bag(const void *data, int len) { (void)data; (void)len; return 0; }
+/* an unlocked bag may be reset without the old passcode, as the kernel service does (securityd: kb_reset) */
 aks_return aks_change_secret(keybag_handle_t h, const void *op, int ol, const void *np, int nl, const void *a, int bb, const void *c) { (void)a; (void)bb; (void)c;
 	LOCK; struct bag *b = use(h); aks_return r = kAKSReturnBadArgument;
-	if (b && (r = try_unlock(b, op, ol)) == 0) { r = kAKSReturnError; b->has_pass = np && nl > 0; if (!rnd(b->salt, 20) && !seal_all(b, np, nl)) { r = 0; b->gen++; if (h == 0) persist_system(); } } UNLOCK; return r; }
+	if (b && (r = (ol == 0 && !b->locked) ? 0 : try_unlock(b, op, ol)) == 0) { r = kAKSReturnError; b->has_pass = np && nl > 0; if (!rnd(b->salt, 20) && !seal_all(b, np, nl)) { r = 0; b->gen++; if (h == 0) persist_system(); } } UNLOCK; return r; }
 aks_return aks_get_bag_uuid(keybag_handle_t h, uuid_t u) { LOCK; struct bag *b = use(h); aks_return r = kAKSReturnBadArgument; if (b) { uuid_copy(u, b->uuid); r = 0; } UNLOCK; return r; }
 aks_return aks_generation(keybag_handle_t h, generation_option_t o, uint32_t *g) { LOCK; struct bag *b = use(h); aks_return r = kAKSReturnBadArgument;
 	if (b && g) { if (o == generation_current || o == generation_noop) { *g = b->gen; r = 0; } } UNLOCK; return r; }
