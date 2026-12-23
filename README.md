@@ -60,3 +60,14 @@ key store `src/secd/aks.c`.  Evidence, the one known difference (copy by an unen
 `securityd` (`com.apple.SecurityServer`, the file keychains) is a separate piece.
 
 Shims of the framework for programs built without the Mac's cache remain in `SDK/src` (`Security.c`, `Keychain.m`).
+
+## securityd, the legacy keychain daemon (works, branch feat/securityd-legacy)
+Apple's `securityd` (`com.apple.SecurityServer`, file keychains such as `login.keychain-db`) built from `upstream/apple-Security` on FreeBSD as a Mach-O program; Apple's `Security.framework` of the Mac's cache talks to it.
+
+    sh securityd/build.sh out                      # FreeBSD, llvm21, the header tree of dyld/tools/sdk in /root/oss (SDK_WORK), IOKitUser headers (IOKITUSER)
+    sh tests/build-kclegacy.sh out                 # the test program (SecKeychainCreate/Add/Find/Lock/Unlock/Delete)
+    sh tests/securityd-run.sh /path/to/launchd out/securityd out/tests/kclegacy WORKDIR
+
+On the pearOS VM the output of `kclegacy` is identical to the same program on macOS 26.7.2, and a keychain file made by one system opens and unlocks on the other.
+Needs darwinator with `security.mac.sandbox.sentinel` (darwinator `feat/sandbox-sentinel`), `/private/var/db`, and the resources of Security.framework (`*.mdsinfo`, `mdsDirectory.db`, `mdsObject.db`).
+Stand-ins (ours, `src/securityd/`): no tokend, no keybag, no stasher agent, inert power watcher, `_SecProtectLoginKeychainWithDP` false.  Evidence, blockers and what is not verified: `docs/development/SECURITYD-LEGACY.md` in the docs repository.

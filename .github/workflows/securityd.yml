@@ -1,0 +1,49 @@
+name: securityd
+# The legacy securityd (com.apple.SecurityServer, file keychains) built on FreeBSD from Apple's sources (securityd/build.sh) as an x86_64 Mach-O program.
+# Running it needs darwinator and the shared cache of an owner's Mac: that is done on a pearOS VM (tests/securityd-run.sh, output compared with the Mac:
+# docs/development/SECURITYD-LEGACY.md), not here.
+# continue-on-error: the extra source trees below (libc++ headers, cctools, Libinfo, Libnotify, launchd, IOStorageFamily) are fetched the way the VM has them;
+# the job has not run on GitHub yet.
+on:
+  push:
+    paths: ['securityd/**', 'src/securityd/**', 'tests/kclegacy.c', 'tests/securityd-run.sh', 'tests/build-kclegacy.sh', 'upstream/apple-Security/**', 'upstream/openbsm/**', '.github/workflows/securityd.yml']
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: Security }
+      - uses: actions/checkout@v4
+        with: { repository: pearOS-bsd/dyld, path: dyld }
+      - uses: actions/checkout@v4
+        with: { repository: pearOS-bsd/Foundation, path: Foundation }
+      - uses: actions/checkout@v4
+        with: { repository: pearOS-bsd/CoreGraphics, path: CoreGraphics }
+      - uses: actions/checkout@v4
+        with: { repository: pearOS-bsd/IOKit, path: IOKit }
+      - name: Build on FreeBSD
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.3"
+          usesh: true
+          run: |
+            pkg install -y git python3 perl5 llvm21 sqlite3
+            export PATH="/usr/local/llvm21/bin:$PATH"
+            H=dyld/tools/sdk
+            sh $H/fetch-sources.sh /root/oss && sh $H/build-migcom.sh /root/oss && sh $H/gen-headers.sh /root/oss/inc && sh $H/assemble-sdk.sh /root/oss
+            for n in Libinfo Libnotify IOStorageFamily cctools launchd; do git clone -q --depth 1 https://github.com/apple-oss-distributions/$n /root/oss/$n; done
+            [ -d /root/oss/llvm-libcxx ] || { git clone -q --depth 1 https://github.com/llvm/llvm-project /tmp/llvm; mkdir -p /root/oss/llvm-libcxx; cp -R /tmp/llvm/libcxx /tmp/llvm/libcxxabi /root/oss/llvm-libcxx/; }
+            IOKITUSER=$PWD/IOKit/upstream/IOKitUser sh Security/securityd/build.sh "$PWD/out"
+            file out/securityd
+            /usr/local/llvm21/bin/llvm-objdump --macho --private-header out/securityd | grep -q EXECUTE
+            sh Security/tests/build-kclegacy.sh "$PWD/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: securityd-x86_64
+          path: |
+            out/securityd
+            out/tests/kclegacy
