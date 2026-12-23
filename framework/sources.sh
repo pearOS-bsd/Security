@@ -1,0 +1,16 @@
+#!/bin/sh
+# the sources of Security.framework: Apple's open source has no Xcode project, so the list is by folder
+S="$1"; O="$2"; X="$S/OSX"; H="$(cd "$(dirname "$0")/.." && pwd)"
+{
+for d in apple_csp apple_cspdl apple_file_dl apple_x509_cl apple_x509_tp asn1 authorization cdsa_client cdsa_plugin cdsa_utilities cdsa_utils cms codesigning comcryption cryptkit cssm filedb keychain manifest mds pkcs12 sd_cspdl smime ssl transform translocate utilities; do
+	find "$X/libsecurity_$d" -name '*.c' -o -name '*.cpp' -o -name '*.m' -o -name '*.mm'
+done
+find "$X/libsecurity_ocspd/client" "$X/libsecurity_ocspd/common" "$X/libsecurityd/lib" "$X/utilities" "$X/sec/Security" "$S/sectask" -name '*.c' -o -name '*.cpp' -o -name '*.m' -o -name '*.mm'
+ls "$S"/base/*.c 2>/dev/null
+ls "$H"/upstream/apple-libDER/libDER/*.c
+ls "$O"/mig/*User.cpp
+ls "$H"/framework/src/*.c "$H"/framework/src/*.cpp "$H"/framework/src/*.m 2>/dev/null
+} | grep -v -i -E '[Tt]ests?/|_tests?\.|Tests?\.(c|cpp|m|mm)$|regressions|/open_ssl/.*(test|_app|speed)|SecAKSWrappers|/antlr2/(contrib|src/dll)|CurveParamDocs|/xpc(-tsa)?/|CodeSigningHelper|kc-46-' | while read -r f; do
+	# Apple keeps the same file under lib/, Security/, security_*/ of one library: build it once
+	echo "$(cksum < "$f" | tr ' ' -) $(basename "$f") $f"
+done | awk '!seen[$1 $2]++ { print $3 }'
