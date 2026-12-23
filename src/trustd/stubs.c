@@ -92,7 +92,6 @@ dispatch_queue_t SecTrustServerGetWorkloop(void) {
 	dispatch_once(&once, ^{ q = dispatch_queue_create("trust server", DISPATCH_QUEUE_SERIAL); });
 	return q;
 }
-uint64_t SecOTAPKISignalNewSupplementalsAsset(CFErrorRef *e) { (void)e; return 0; }
 uint64_t SecOTASecExperimentGetNewAsset(CFErrorRef *e) { (void)e; return 0; }
 CFDictionaryRef SecOTASecExperimentCopyAsset(CFErrorRef *e) { (void)e; return NULL; }
 

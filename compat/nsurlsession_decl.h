@@ -29,6 +29,7 @@ typedef NS_ENUM(NSInteger, NSURLSessionAuthChallengeDisposition) { NSURLSessionA
 @interface NSURLSession : NSObject
 + (NSURLSession *)sessionWithConfiguration:(NSURLSessionConfiguration *)configuration delegate:(id)delegate delegateQueue:(NSOperationQueue *)queue;
 - (NSURLSessionDataTask *)dataTaskWithURL:(NSURL *)url;
+- (NSURLSessionDataTask *)dataTaskWithURL:(NSURL *)url completionHandler:(void (^)(NSData *data, NSURLResponse *response, NSError *error))completionHandler;
 @property (readonly, retain) id delegate;
 - (void)finishTasksAndInvalidate;
 - (void)invalidateAndCancel;

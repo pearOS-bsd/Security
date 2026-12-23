@@ -235,6 +235,25 @@ CFDictionaryRef SecPinningDbCopyMatching(CFDictionaryRef query) {
 	}
 }
 
+/* Apple: SecPinningDbUpdateFromURL(url): the asset's CertificatePinning.plist replaces the rules when its version is newer than the database's */
+bool SecPinningDbUpdateFromPath(const char *dir, CFErrorRef *error) {
+	@autoreleasepool {
+		SecPinningDbInitialize();
+		if (!queue || !db || !dir) return false;
+		NSArray *list = [NSArray arrayWithContentsOfFile:[NSString stringWithFormat:@"%s/CertificatePinning.plist", dir]];
+		if (!list || ![list count] || ![list[0] isKindOfClass:[NSNumber class]]) { secerror("SecPinningDb: unable to create pinning list from asset file in %s", dir); return false; }
+		__block bool ok = true;
+		dispatch_sync(queue, ^{
+			int64_t cur = contentVersion(db);
+			if (cur >= 0 && [list[0] longLongValue] <= cur) { secinfo("pinningDb", "Pinning database should not update from version %lld to version %@", (long long)cur, list[0]); return; }
+			secnotice("pinningDb", "Pinning database should update from version %lld to version %@", (long long)cur, list[0]);
+			ok = updateDb(db, list, false, true);
+		});
+		(void)error;
+		return ok;
+	}
+}
+
 CFNumberRef SecPinningDbCopyContentVersion(void) {
 	SecPinningDbInitialize();
 	__block int64_t v = 0;

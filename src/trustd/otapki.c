@@ -30,6 +30,7 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 extern const char *pearos_trust_resources(void);
@@ -81,6 +82,32 @@ static CFPropertyListRef supplementalsPlist(const char *file) {
 	supplementalsPath(file, path, sizeof path);
 	return readPlistAt(path);
 }
+/* OTAPKIContext.plist, re-read when the file changes (the system trustd writes it; the others "re-read the asset from disk periodically", Apple: UpdateSupplementalsAsset) */
+static dispatch_queue_t ctxQueue;
+static CFDictionaryRef ctxDict;
+static struct timespec ctxMtime;
+static int ctxGeneration;	/* bumped when the context was re-read: the lists that depend on it are loaded again */
+static CFDictionaryRef copyContext(void) {
+	static dispatch_once_t o;
+	dispatch_once(&o, ^{ ctxQueue = dispatch_queue_create("com.apple.security.OTAPKIContextQueue", NULL); });
+	__block CFDictionaryRef r = NULL;
+	dispatch_sync(ctxQueue, ^{
+		char path[1300];
+		struct stat sb;
+		supplementalsPath("OTAPKIContext.plist", path, sizeof path);
+		bool have = stat(path, &sb) == 0;
+		if (have != (ctxDict != NULL) || (have && (sb.st_mtimespec.tv_sec != ctxMtime.tv_sec || sb.st_mtimespec.tv_nsec != ctxMtime.tv_nsec))) {
+			CFPropertyListRef p = have ? readPlistAt(path) : NULL;
+			if (ctxDict) CFRelease(ctxDict);
+			ctxDict = p && CFGetTypeID(p) == CFDictionaryGetTypeID() ? p : NULL;
+			if (p && !ctxDict) CFRelease(p);
+			ctxMtime = have ? sb.st_mtimespec : (struct timespec){ 0, 0 };
+			ctxGeneration++;
+		}
+		if (ctxDict) r = CFRetain(ctxDict);
+	});
+	return r;
+}
 
 static uint64_t versionFrom(CFPropertyListRef p, CFStringRef key) {
 	uint64_t v = 0;
@@ -101,14 +128,14 @@ static uint64_t systemVersion(CFStringRef key) {
 /* Apple: GetSupplementalsAssetVersion: the asset's version when newer than the system's, else the system's */
 static uint64_t supplementalsVersion(void) {
 	uint64_t sys = systemVersion(kSupplementalsVersionKey);
-	CFPropertyListRef c = supplementalsPlist("OTAPKIContext.plist");
+	CFPropertyListRef c = copyContext();
 	uint64_t a = versionFrom(c, kSupplementalsVersionKey);
 	if (c) CFRelease(c);
 	return a > sys ? a : sys;
 }
 /* Apple: ShouldInitializeWithSupplementalsAsset */
 static bool useSupplementals(void) {
-	CFPropertyListRef c = supplementalsPlist("OTAPKIContext.plist");
+	CFPropertyListRef c = copyContext();
 	bool r = versionFrom(c, kSupplementalsVersionKey) > systemVersion(kSupplementalsVersionKey);
 	if (c) CFRelease(c);
 	return r;
@@ -116,7 +143,7 @@ static bool useSupplementals(void) {
 /* Apple: InitializeKillSwitch: the on-disk context's value, false when absent */
 static bool killSwitch(CFStringRef key) {
 	bool r = false;
-	CFPropertyListRef c = supplementalsPlist("OTAPKIContext.plist");
+	CFPropertyListRef c = copyContext();
 	if (c && CFGetTypeID(c) == CFDictionaryGetTypeID()) {
 		CFBooleanRef b = CFDictionaryGetValue(c, key);
 		CFNumberRef n = (CFNumberRef)b;
@@ -176,6 +203,7 @@ static CFArrayRef appleCAs;
 static dispatch_queue_t otaQueue;
 static CFStringRef contentDigest;
 
+extern void SecOTAPKIStartAssetUpdates(void);
 static void make(void) {
 	otaQueue = dispatch_queue_create("com.apple.security.OTAPKIQueue", NULL);
 	CFMutableDictionaryRef d = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
@@ -194,9 +222,6 @@ static void make(void) {
 		CFDictionarySetValue(d, CFSTR("pinning"), u);
 		CFRelease(u);
 	}
-	tlsLogs = loadCTLogs("TrustedCTLogs.plist");
-	if ((p = useSupplementals() ? supplementalsPlist("AppleCertificateAuthorities.plist") : NULL) && CFGetTypeID(p) == CFArrayGetTypeID()) appleCAs = p;
-	else { if (p) CFRelease(p); p = systemPlistFile("AppleCertificateAuthorities.plist"); if (p && CFGetTypeID(p) == CFArrayGetTypeID()) appleCAs = p; else if (p) CFRelease(p); }
 	/* OTAPKICopyContentDigest: the SHA-256 of the anchor table (certsTable.data) */
 	snprintf(path, sizeof path, "%s/certsTable.data", pearos_trust_resources());
 	CFDataRef table = readFile(path);
@@ -209,6 +234,7 @@ static void make(void) {
 		CFRelease(h); CFRelease(table);
 	}
 	current = (SecOTAPKIRef)d;
+	SecOTAPKIStartAssetUpdates();	/* the system trustd looks for a newer supplementals asset (asset.m) */
 }
 static dispatch_once_t once;
 static SecOTAPKIRef ref(void) { dispatch_once(&once, ^{ make(); }); return current; }
@@ -252,14 +278,37 @@ CFArrayRef SecOTAPKICopyAllowListForAuthKeyID(SecOTAPKIRef r, CFStringRef authKe
 	CFRelease(al);
 	return a;
 }
-CFDictionaryRef SecOTAPKICopyTrustedCTLogs(void) { ref(); return tlsLogs ? CFRetain(tlsLogs) : NULL; }
-CFDictionaryRef SecOTAPKICopyNonTlsTrustedCTLogs(void) {
-	ref();
-	static dispatch_once_t o;
-	dispatch_once(&o, ^{ nonTlsLogs = loadCTLogs("TrustedCTLogs_nonTLS.plist"); });	/* JIT, as Apple */
-	return nonTlsLogs ? CFRetain(nonTlsLogs) : NULL;
+/* the lists that the supplementals asset can replace: loaded again when the context file changed (a new asset was installed) */
+static int listsGeneration = -1;
+static CFArrayRef loadAppleCAs(void) {
+	CFPropertyListRef p = useSupplementals() ? supplementalsPlist("AppleCertificateAuthorities.plist") : NULL;
+	if (!p || CFGetTypeID(p) != CFArrayGetTypeID()) { if (p) CFRelease(p); p = systemPlistFile("AppleCertificateAuthorities.plist"); }
+	if (p && CFGetTypeID(p) == CFArrayGetTypeID()) return p;
+	if (p) CFRelease(p);
+	return NULL;
 }
-CFArrayRef SecOTAPKICopyAppleCertificateAuthorities(void) { ref(); return appleCAs ? CFRetain(appleCAs) : NULL; }
+static void refreshLists(void) {
+	CFDictionaryRef c = copyContext();
+	if (c) CFRelease(c);
+	dispatch_sync(otaQueue, ^{
+		if (listsGeneration == ctxGeneration) return;
+		listsGeneration = ctxGeneration;
+		if (tlsLogs) CFRelease(tlsLogs);
+		if (nonTlsLogs) CFRelease(nonTlsLogs);
+		if (appleCAs) CFRelease(appleCAs);
+		tlsLogs = loadCTLogs("TrustedCTLogs.plist");
+		nonTlsLogs = NULL;	/* JIT, as Apple */
+		appleCAs = loadAppleCAs();
+	});
+}
+CFDictionaryRef SecOTAPKICopyTrustedCTLogs(void) { ref(); refreshLists(); __block CFDictionaryRef r = NULL; dispatch_sync(otaQueue, ^{ if (tlsLogs) r = CFRetain(tlsLogs); }); return r; }
+CFDictionaryRef SecOTAPKICopyNonTlsTrustedCTLogs(void) {
+	ref(); refreshLists();
+	__block CFDictionaryRef r = NULL;
+	dispatch_sync(otaQueue, ^{ if (!nonTlsLogs) nonTlsLogs = loadCTLogs("TrustedCTLogs_nonTLS.plist"); if (nonTlsLogs) r = CFRetain(nonTlsLogs); });
+	return r;
+}
+CFArrayRef SecOTAPKICopyAppleCertificateAuthorities(void) { ref(); refreshLists(); __block CFArrayRef r = NULL; dispatch_sync(otaQueue, ^{ if (appleCAs) r = CFRetain(appleCAs); }); return r; }
 
 /* Apple: base64 of the log IDs, the keys of SecOTAPKICopyCurrentTrustedCTLogs */
 static CFStringRef base64(CFDataRef d) {
@@ -328,7 +377,7 @@ CFStringRef SecOTAPKICopyCurrentTrustStoreAssetVersion(CFErrorRef *e) { (void)e;
 CFStringRef SecOTAPKICopyCurrentTrustStoreContentDigest(CFErrorRef *e) { (void)e; ref(); return contentDigest ? CFRetain(contentDigest) : NULL; }
 CFDateRef SecOTAPKICopyLastAssetCheckInDate(void) {
 	CFDateRef r = NULL;
-	CFPropertyListRef c = supplementalsPlist("OTAPKIContext.plist");
+	CFPropertyListRef c = copyContext();
 	if (c && CFGetTypeID(c) == CFDictionaryGetTypeID()) {
 		CFDateRef d = CFDictionaryGetValue(c, kLastCheckInKey);
 		if (d && CFGetTypeID(d) == CFDateGetTypeID()) r = CFRetain(d);
