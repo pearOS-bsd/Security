@@ -14,7 +14,8 @@
 #define MALLOC_DEFINE(a, b, c) static int a
 #define M_AKS_T int
 struct proc { char p_comm[32]; int p_pid; };
-struct thread { struct proc *td_proc; void *td_ucred; };
+struct ucred { int cr_uid; };
+struct thread { struct proc *td_proc; struct ucred *td_ucred; };
 extern struct thread *curthread;
 #define sx_xlock(x) ((void)0)
 #define sx_xunlock(x) ((void)0)
