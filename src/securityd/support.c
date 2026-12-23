@@ -18,3 +18,10 @@ void SecCoreAnalyticsSendLegacyKeychainUIEvent(const char *dialogType, const cha
 {
 	(void)dialogType; (void)clientPath;
 }
+
+// Apple's keychainstasherinterface.m talks to the keychain stasher agent (a per-user NSXPC service, com.apple.security.keychainstasherd).  That agent does not
+// exist on pearOS; Apple's code answers errSecIO (-36) when the agent cannot be reached (its XPC error handler), and so do these two.
+#include <stddef.h>
+#include <sys/types.h>
+int stashKeyWithStashAgent(uid_t client, const void *keybytes, size_t keylen) { (void)client; (void)keybytes; (void)keylen; return -36; }
+int loadKeyFromStashAgent(uid_t client, void **keybytes, size_t *keylen) { (void)client; (void)keybytes; (void)keylen; return -36; }

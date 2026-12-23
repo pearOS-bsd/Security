@@ -13,7 +13,7 @@ cat > "$T/com.apple.securityd.plist" <<P
 <key>RunAtLoad</key><true/>
 <key>MachServices</key><dict><key>com.apple.SecurityServer</key><dict><key>ResetAtClose</key><true/></dict></dict>
 <key>ProgramArguments</key><array><string>$SD</string>$ARGS</array>
-<key>EnvironmentVariables</key><dict><key>__CFPREFERENCES_AVOID_DAEMON</key><string>1</string><key>SECURITY_CSP_PAGE_ISOLATE_ALLOCATIONS</key><string>1</string><key>PEAROS_SECLOG</key><string>1</string></dict>
+<key>EnvironmentVariables</key><dict><key>__CFPREFERENCES_AVOID_DAEMON</key><string>1</string><key>SECURITY_CSP_PAGE_ISOLATE_ALLOCATIONS</key><string>1</string><key>PEAROS_SECLOG</key><string>1</string><key>PEAROS_SECDIAG</key><string>1</string></dict>
 <key>StandardErrorPath</key><string>$T/securityd.log</string>
 <key>StandardOutPath</key><string>$T/securityd.log</string>
 </dict></plist>

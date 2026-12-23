@@ -1,4 +1,5 @@
 /* kclegacy PATH: the legacy file keychain API (SecKeychain*, talks to com.apple.SecurityServer) end to end.
+
  * create a keychain file, add a generic password, find it, lock, unlock, wrong password, delete.  One line per step: "step: status".
  * The same program runs on macOS (securityd) and on pearOS (our securityd); the outputs are compared.  SPDX-License-Identifier: BSD-2-Clause */
 #include <CoreFoundation/CoreFoundation.h>
@@ -17,6 +18,15 @@ int main(int argc, char **argv) {
 	const char *pw = "kcpass";
 	SecKeychainRef kc = NULL;
 	OSStatus st;
+	if (argc > 2 && !strcmp(argv[2], "check")) {	/* open a keychain file that another securityd made, unlock it with the password, read the item */
+		st = SecKeychainOpen(path, &kc); step("SecKeychainOpen", st);
+		st = SecKeychainUnlock(kc, (UInt32)strlen(pw), pw, true); step("SecKeychainUnlock", st);
+		UInt32 l = 0; void *d = NULL;
+		st = SecKeychainFindGenericPassword(kc, 6, "pearos", 6, "tester", &l, &d, NULL); step("SecKeychainFindGenericPassword", st);
+		if (!st) printf("value: %.*s\n", (int)l, (char *)d);
+		return st != 0;
+	}
+	int keep = argc > 2 && !strcmp(argv[2], "keep");	/* leave the file for a check by the other system */
 	unlink(path);
 	st = SecKeychainCreate(path, (UInt32)strlen(pw), pw, false, NULL, &kc);
 	step("SecKeychainCreate", st);
@@ -35,7 +45,7 @@ int main(int argc, char **argv) {
 	data = NULL; len = 0;
 	st = SecKeychainFindGenericPassword(kc, 6, "pearos", 6, "tester", &len, &data, NULL); step("SecKeychainFindGenericPassword after unlock", st);
 	if (!st) printf("value: %.*s\n", (int)len, (char *)data);
-	st = SecKeychainDelete(kc); step("SecKeychainDelete", st);
+	if (!keep) { st = SecKeychainDelete(kc); step("SecKeychainDelete", st); }
 	printf("file left: %s\n", access(path, F_OK) == 0 ? "yes" : "no");
 	return 0;
 }

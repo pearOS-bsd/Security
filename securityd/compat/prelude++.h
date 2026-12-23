@@ -1,6 +1,13 @@
 /* C++ side of compat/prelude.h for the legacy securityd build (ours).  SPDX-License-Identifier: BSD-2-Clause
  * prelude.h writes enums the C way (a typedef plus "enum name : type"), which C++ refuses: use Apple's C++ form. */
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
+#include <sandbox.h>	/* prelude.h includes it, outside extern "C" */
+#ifdef __cplusplus
+}
+#endif
 #include "../../compat/prelude.h"
 #undef __CF_ENUM2
 #undef CF_ENUM
