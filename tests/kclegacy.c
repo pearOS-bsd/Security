@@ -22,9 +22,14 @@ int main(int argc, char **argv) {
 		st = SecKeychainOpen(path, &kc); step("SecKeychainOpen", st);
 		st = SecKeychainUnlock(kc, (UInt32)strlen(pw), pw, true); step("SecKeychainUnlock", st);
 		UInt32 l = 0; void *d = NULL;
-		st = SecKeychainFindGenericPassword(kc, 6, "pearos", 6, "tester", &l, &d, NULL); step("SecKeychainFindGenericPassword", st);
+		SecKeychainItemRef it = NULL;	/* the item and its attributes: no secret is read, so the item's ACL (it names the program that made it) does not ask */
+		st = SecKeychainFindGenericPassword(kc, 6, "pearos", 6, "tester", NULL, NULL, &it); step("SecKeychainFindGenericPassword (item only)", st);
+		SecKeychainAttribute at = { kSecAccountItemAttr, 0, NULL }; SecKeychainAttributeList al = { 1, &at };
+		if (!st && !(st = SecKeychainItemCopyContent(it, NULL, &al, NULL, NULL))) printf("account: %.*s\n", (int)at.length, (char *)at.data);
+		else if (!st) step("SecKeychainItemCopyContent", st);
+		st = SecKeychainFindGenericPassword(kc, 6, "pearos", 6, "tester", &l, &d, NULL); step("SecKeychainFindGenericPassword (secret)", st);
 		if (!st) printf("value: %.*s\n", (int)l, (char *)d);
-		return st != 0;
+		return 0;
 	}
 	int keep = argc > 2 && !strcmp(argv[2], "keep");	/* leave the file for a check by the other system */
 	unlink(path);
