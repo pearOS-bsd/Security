@@ -55,6 +55,8 @@ jobs:
             test -s Security/tests/e2e/evidence/anchors-mac-26.7.2.txt && test -s Security/tests/e2e/evidence/diff-valid.txt
             # the full case list (pinning, EV, CT, revocation, AIA, real chains): macOS 26.7.2 and pearOS give the same lines (recorded on the VMs: tests/e2e/vm-job.sh)
             cmp Security/tests/e2e/evidence/mac-full-26.7.2.txt Security/tests/e2e/evidence/pearos-full.txt
+            # the image without the Mac's files (open roots only, data fetched over the air) differs from the Mac only in the EV lines
+            test "$(grep '^[<>]' Security/tests/e2e/evidence/diff-open-image-vs-mac.txt | grep -v -c 'ExtendedValidation\|OrganizationName')" = 0
       - uses: actions/upload-artifact@v4
         with:
           name: trustd-x86_64

@@ -1,0 +1,24 @@
+74c74
+< real-www-apple-com-ev: result ExtendedValidation: true
+---
+> real-www-apple-com-ev: result ExtendedValidation: (none)
+78c78
+< real-www-apple-com-ev: result OrganizationName: Apple Inc.
+---
+> real-www-apple-com-ev: result OrganizationName: (none)
+83c83
+< real-www-digicert-com-ev: result ExtendedValidation: true
+---
+> real-www-digicert-com-ev: result ExtendedValidation: (none)
+87c87
+< real-www-digicert-com-ev: result OrganizationName: DigiCert, Inc.
+---
+> real-www-digicert-com-ev: result OrganizationName: (none)
+92c92
+< real-www-paypal-com-ev: result ExtendedValidation: true
+---
+> real-www-paypal-com-ev: result ExtendedValidation: (none)
+96c96
+< real-www-paypal-com-ev: result OrganizationName: PayPal, Inc.
+---
+> real-www-paypal-com-ev: result OrganizationName: (none)
