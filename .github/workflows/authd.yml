@@ -1,0 +1,51 @@
+name: authd
+# authd (Apple's authorization daemon, upstream/apple-Security/OSX/authd) built on FreeBSD as a Mach-O program (build-authd.sh), installed with its job (install.sh) and checked (tests/install-check.sh).
+# Running it needs darwinator, the shared cache and Apple's Security.framework as the client (tests/authd/run.sh and fileop-run.sh on a pearOS VM; the output of authtest is compared with the Mac's, docs development/AUTHD.md).
+on:
+  push:
+    paths: ['build.sh', 'build-authd.sh', 'flags.sh', 'src/authd/**', 'tests/authd/**', 'tests/install-check.sh', 'compat/**', 'upstream/apple-Security/OSX/authd/**', 'launchd/com.apple.authd.plist', 'install.sh', '.github/workflows/authd.yml']
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: Security }
+      - uses: actions/checkout@v4
+        with: { repository: pearOS-bsd/dyld, path: dyld }
+      - uses: actions/checkout@v4
+        with: { repository: pearOS-bsd/Foundation, path: Foundation }
+      - uses: actions/checkout@v4
+        with: { repository: pearOS-bsd/CoreGraphics, path: CoreGraphics }
+      - name: Build on FreeBSD
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.3"
+          usesh: true
+          run: |
+            pkg install -y git python3 perl5 llvm21 sqlite3
+            export PATH="/usr/local/llvm21/bin:$PATH"
+            H=dyld/tools/sdk
+            sh $H/fetch-sources.sh /root/oss && sh $H/build-migcom.sh /root/oss && sh $H/gen-headers.sh /root/oss/inc && sh $H/assemble-sdk.sh /root/oss
+            sh $H/try-appkit.sh /root/oss /nonexistent 0 || true
+            sh Security/build.sh "$PWD/out"
+            sh Security/build-authd.sh "$PWD/out"
+            sh Security/tests/authd/build.sh "$PWD/out"
+            file out/authd
+            /usr/local/llvm21/bin/llvm-objdump --macho --private-header out/authd | grep -q EXECUTE
+            # the image's set: install.sh puts authd, authorization.plist and the job, install-check.sh passes
+            mkdir -p r/etc && cp /etc/master.passwd /etc/group /etc/passwd /etc/pwd.db /etc/spwd.db r/etc/
+            sh Security/install.sh out "$PWD/r"
+            sh Security/tests/install-check.sh "$PWD/r" | grep -i "authd\|authorization" ; ! sh Security/tests/install-check.sh "$PWD/r" | grep -i "FAIL.*authd\|FAIL.*authorization"
+            # the end to end cases run on a pearOS VM
+            sh -n Security/tests/authd/run.sh; sh -n Security/tests/authd/fileop-run.sh; sh -n Security/tests/authd/job.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: authd-x86_64
+          path: |
+            out/authd
+            out/tests/authtest
+            out/tests/authcred
+            out/tests/fileop

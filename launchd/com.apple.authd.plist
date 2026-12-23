@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- authd: the XPC service of the Mac's Security.framework (Versions/A/XPCServices/authd.xpc, bundle id com.apple.authd, XPCService ServiceType System: one instance, root, started by launchd
+     when a client first asks for com.apple.authd).  The Mac has no job file for it (the XPC service bundle is the job); pearOS' launchd needs one.  Errors go to /var/log/authd.log
+     as Apple's asl configuration (OSX/authd/com.apple.authd) does.  Rights and rules: /var/db/auth.db, made at the first start from /System/Library/Security/authorization.plist. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.apple.authd</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/libexec/authd</string>
+	</array>
+	<key>MachServices</key>
+	<dict>
+		<key>com.apple.authd</key>
+		<true/>
+	</dict>
+	<key>XPCService</key>
+	<dict>
+		<key>ServiceType</key>
+		<string>System</string>
+	</dict>
+	<key>StandardErrorPath</key>
+	<string>/var/log/authd.log</string>
+	<key>StandardOutPath</key>
+	<string>/var/log/authd.log</string>
+</dict>
+</plist>

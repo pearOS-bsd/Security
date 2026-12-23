@@ -21,6 +21,16 @@ st() { stat -f "%u:%g %Lp" "$1" 2>/dev/null || stat -c "%u:%g %a" "$1" 2>/dev/nu
 [ "$(st $V)" = "0:0 755" ] && ok "$V root:wheel 755" || bad "$V: $(st $V)"
 [ "$(st $V/trustd)" = "282:282 755" ] && ok "$V/trustd _trustd:_trustd 755" || bad "$V/trustd: $(st $V/trustd)"
 [ "$(st $V/trustd/private)" = "0:0 777" ] && ok "$V/trustd/private root:wheel 777" || bad "$V/trustd/private: $(st $V/trustd/private)"
+# authd: Apple's authorization daemon (com.apple.authd), root, on demand; the rights come from authorization.plist
+if [ -x "$R/usr/libexec/authd" ] || [ -n "$KEYCHAIN" ]; then
+	[ -x "$R/usr/libexec/authd" ] && ok "/usr/libexec/authd" || bad "/usr/libexec/authd missing"
+	f="$J/com.apple.authd.plist"
+	[ -f "$f" ] && grep -q "<key>com.apple.authd</key>" "$f" && ok "job com.apple.authd (Mach service com.apple.authd)" || bad "job com.apple.authd"
+	grep -q "<string>/usr/libexec/authd</string>" "$f" 2>/dev/null && ok "authd job: ProgramArguments" || bad "authd job: ProgramArguments"
+	grep -q "<key>UserName</key>" "$f" 2>/dev/null && bad "authd job has a UserName (root on the Mac)" || ok "the authd job runs as root"
+	grep -q "<key>RunAtLoad</key>" "$f" 2>/dev/null && bad "com.apple.authd.plist has RunAtLoad (an XPC service starts on demand)" || ok "authd is started on demand"
+	[ -f "$R/System/Library/Security/authorization.plist" ] && ok "/System/Library/Security/authorization.plist" || bad "authorization.plist missing"
+fi
 # secd: the keychain daemon (data protection keychain, com.apple.securityd.xpc), a per-user job of the console user
 if [ -x "$R/usr/libexec/secd" ] || [ -n "$KEYCHAIN" ]; then
 	[ -x "$R/usr/libexec/secd" ] && ok "/usr/libexec/secd" || bad "/usr/libexec/secd missing"

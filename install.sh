@@ -22,6 +22,15 @@ chown 0:0 "$V"; chmod 755 "$V"
 chown 282:282 "$V/trustd" 2>/dev/null || echo "NOTE: could not chown $V/trustd to 282 (not root?)"; chmod 755 "$V/trustd"
 chown 0:0 "$V/trustd/private" 2>/dev/null || true; chmod 777 "$V/trustd/private"
 
+# authd (build-authd.sh), when it was built: Apple's authorization daemon (the XPC service com.apple.authd of Security.framework, root, on demand) and its rights database source.
+# The Mac has the program inside Security.framework (authd.xpc); pearOS' Security.framework is the Mac's, so the program is /usr/libexec/authd and launchd gets a job for the name.
+# authd makes /var/db/auth.db (the Mac's path and schema) from authorization.plist at its first start (Apple's file of the open source, the same rights and rules as the Mac's)
+if [ -x "$O/authd" ]; then
+	install -m 755 "$O/authd" "$R/usr/libexec/authd"
+	install -m 644 "$H/upstream/apple-Security/OSX/authd/authorization.plist" "$R/System/Library/Security/authorization.plist"
+	mkdir -p "$R/private/var/db" "$R/private/var/log"
+else rm -f "$R/usr/libexec/pearos/jobs/com.apple.authd.plist"; fi
+
 # secd (build-secd.sh), when it was built: the keychain daemon and its job.  On the Mac it is a LaunchAgent (launchd runs it in the user's session, as that user: its database and
 # key bag are in the user's ~/Library/Keychains); pearOS' launchd runs a job as the UserName, so the image fills @USER@ with the console user, as for the trustd agent
 if [ -x "$O/secd" ]; then
