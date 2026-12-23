@@ -1,21 +1,13 @@
 // SPDX-License-Identifier: BSD-2-Clause
-// The user keybag behind the keybag calls of securityd (securityd/src/keybag_helpers.h).
+// The user keybag behind the keybag calls of securityd (securityd/src/keybag_helpers.h), on the AppleKeyStore kernel service of darwinator.
 //
-// On macOS Apple's keybag_helpers.c forwards every kb_* call to applekeystored (os_feature_enabled(AppleKeyStore, applekeystored) is "FeatureComplete" on 26.7.2),
-// which keeps the user keybag in the AppleFDEKeyStore / AppleKeyStore kernel service, and the stash calls go to the AppleFDEKeyStore user client.  pearOS has neither
-// the kext nor Apple's daemon, so securityd keeps the keybag itself: same calls, same answers (the KB_* codes of keybag_helpers.h), real cryptography.
-//
-// Differences that cannot be avoided (see docs/development/SECURITYD-LEGACY.md, "Keybag"):
-//   * The file is ours, not Apple's keybag format: Apple's bag is wrapped by the UID key of the hardware.  File: /private/var/db/keybags/user-UID.kb (root 0600; the
-//     folder is where applekeystored keeps persona.kb on the Mac).
-//   * The unlocked state lives in this process, not in a kernel service: a program that is not securityd (secd) cannot see it.  That needs a key store service
-//     shared by the daemons (the secd key store, src/secd/aks.c, is the other half); until it exists the keybag here is unlocked by the login keychain password
-//     and answers is_locked / lock / change_secret like Apple's, and nothing else reads it.
+// On macOS Apple's keybag_helpers.c forwards every kb_* call to applekeystored, which keeps the user keybag in the AppleKeyStore kernel service.  Here the calls are made to that
+// service directly with libaks (AppleKeyStore.framework of the Mac, from the shared cache): aks_create_bag, aks_save_bag, aks_load_bag, aks_unlock_bag, aks_lock_bag,
+// aks_change_secret, aks_get_lock_state.  The bag is Apple's key bag format; the file is ~/Library/Keychains/<host uuid>/user.kb of the user, as on the Mac.  The kernel keeps the
+// unlocked state, so the user's secd sees a bag that securityd unlocked (handle 0 of a process of that user is its bag).  The kernel binds a bag to the effective user id of the
+// caller, so securityd (root) takes the user's id for the calls (seteuid under the lock of this file).
 //   * kb_wrap_key / kb_unwrap_key answer KB_Unsupported, exactly as Apple's keybag_helpers.c (applekeystored has no wrap/unwrap).
-//
-// Bag (file): "PKB1", u32 iterations, u32 flags (1 = no passcode), 16 byte salt, then the master key K (32 bytes) wrapped with AES-256-GCM under
-// KEK = PBKDF2-HMAC-SHA256(secret, salt, iterations): 12 byte iv, 32 byte ciphertext, 16 byte tag.  Four class keys (the data protection classes A to D)
-// follow, each wrapped with GCM under K.  A wrong secret fails the tag of K.
+//   * The stash of the keychain master key is a root-only file (the stash calls of the Mac go to the AppleFDEKeyStore, not given by darwinator yet).
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -26,102 +18,32 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <pthread.h>
+#include <pwd.h>
 #include <sys/types.h>
 #include <sys/stat.h>
-#include "keybag_helpers.h"
-
-#ifdef KB_OPENSSL		// host unit test (tests/keybag-test.sh), the target build uses the CommonCrypto of the system
-#include <openssl/evp.h>
-#include <openssl/rand.h>
-static int kb_rand(void *p, size_t n) { return RAND_bytes(p, (int)n) == 1 ? 0 : -1; }
-static int kb_kdf(const void *pw, size_t pl, const uint8_t *salt, size_t sl, uint32_t it, uint8_t out[32])
-{ return PKCS5_PBKDF2_HMAC(pw, (int)pl, salt, (int)sl, (int)it, EVP_sha256(), 32, out) == 1 ? 0 : -1; }
-static int kb_gcm(int enc, const uint8_t key[32], const uint8_t iv[12], const uint8_t *in, size_t n, uint8_t *out, uint8_t tag[16])
-{
-	EVP_CIPHER_CTX *c = EVP_CIPHER_CTX_new(); int l = 0, ok; if (!c) return -1;
-	ok = EVP_CipherInit_ex(c, EVP_aes_256_gcm(), NULL, key, iv, enc) == 1;
-	if (ok && !enc) ok = EVP_CIPHER_CTX_ctrl(c, EVP_CTRL_GCM_SET_TAG, 16, tag) == 1;
-	if (ok && n) ok = EVP_CipherUpdate(c, out, &l, in, (int)n) == 1;
-	if (ok) ok = EVP_CipherFinal_ex(c, out + l, &l) == 1;
-	if (ok && enc) ok = EVP_CIPHER_CTX_ctrl(c, EVP_CTRL_GCM_GET_TAG, 16, tag) == 1;
-	EVP_CIPHER_CTX_free(c); return ok ? 0 : -1;
-}
+#if __has_include(<uuid/uuid.h>)
+#include <uuid/uuid.h>
 #else
-typedef int CCCryptorStatus;
-CCCryptorStatus CCRandomGenerateBytes(void *bytes, size_t count);
-int CCKeyDerivationPBKDF(uint32_t alg, const char *pw, size_t pwl, const uint8_t *salt, size_t sl, uint32_t prf, uint32_t rounds, uint8_t *out, size_t outl);
-CCCryptorStatus CCCryptorGCMOneshotEncrypt(uint32_t alg, const void *key, size_t keyl, const void *iv, size_t ivl, const void *aad, size_t aadl, const void *in, size_t inl, void *out, void *tag, size_t tagl);
-CCCryptorStatus CCCryptorGCMOneshotDecrypt(uint32_t alg, const void *key, size_t keyl, const void *iv, size_t ivl, const void *aad, size_t aadl, const void *in, size_t inl, void *out, const void *tag, size_t tagl);
-static int kb_rand(void *p, size_t n) { return CCRandomGenerateBytes(p, n) == 0 ? 0 : -1; }
-static int kb_kdf(const void *pw, size_t pl, const uint8_t *salt, size_t sl, uint32_t it, uint8_t out[32])
-{ return CCKeyDerivationPBKDF(2 /* kCCPBKDF2 */, pw, pl, salt, sl, 5 /* kCCPRFHmacAlgSHA256 */, it, out, 32) == 0 ? 0 : -1; }
-static int kb_gcm(int enc, const uint8_t key[32], const uint8_t iv[12], const uint8_t *in, size_t n, uint8_t *out, uint8_t tag[16])
-{
-	return (enc ? CCCryptorGCMOneshotEncrypt(0 /* kCCAlgorithmAES */, key, 32, iv, 12, NULL, 0, in, n, out, tag, 16)
-	            : CCCryptorGCMOneshotDecrypt(0, key, 32, iv, 12, NULL, 0, in, n, out, tag, 16)) == 0 ? 0 : -1;
-}
+typedef unsigned char uuid_t[16]; typedef char uuid_string_t[37]; void uuid_unparse_upper(const uuid_t, char *);
 #endif
+#include "keybag_helpers.h"
+#include "libaks.h"
 
+extern int gethostuuid(uuid_t, const struct timespec *);
 #ifndef KB_DIR
-#define KB_DIR "/private/var/db/keybags"
+#define KB_DIR "/private/var/db/keybags"	// the stash (root): where applekeystored keeps persona.kb on the Mac
 #endif
-#define KB_ITER 20000u
-#define KB_NCLASS 4
-#define KB_MAGIC "PKB1"
-#define KB_FLAG_NOPIN 1u
-// magic 4, iterations 4, flags 4, salt 16, wrapped K (iv 12 + ct 32 + tag 16 = 60), 4 class keys (60 each)
-#define KB_WRAPPED 60
-#define KB_FILE (4 + 4 + 4 + 16 + KB_WRAPPED + KB_NCLASS * KB_WRAPPED)
-
-struct bag {
-	uid_t uid;
-	bool used, unlocked, nopin;
-	uint32_t iter;
-	uint8_t salt[16];
-	uint8_t wk[KB_WRAPPED];			// K wrapped under the KEK of the secret
-	uint8_t wc[KB_NCLASS][KB_WRAPPED];	// class keys wrapped under K
-	uint8_t K[32];				// only when unlocked
-};
-#define KB_MAX 64
-static struct bag bags[KB_MAX];
 static pthread_mutex_t kb_mu = PTHREAD_MUTEX_INITIALIZER;
+#define KB_MAX 64
+static struct { bool used; uid_t uid; keybag_handle_t h; } maps[KB_MAX];
 
 static void wipe(void *p, size_t n) { volatile uint8_t *v = p; while (n--) *v++ = 0; }
 static void put32(uint8_t *p, uint32_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24); }
 static uint32_t get32(const uint8_t *p) { return p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
-
-static int wrap(const uint8_t key[32], const uint8_t in[32], uint8_t out[KB_WRAPPED])
-{
-	if (kb_rand(out, 12) != 0) return -1;
-	return kb_gcm(1, key, out, in, 32, out + 12, out + 44);
-}
-static int unwrap(const uint8_t key[32], const uint8_t in[KB_WRAPPED], uint8_t out[32])
-{
-	uint8_t tag[16]; memcpy(tag, in + 44, 16);
-	return kb_gcm(0, key, in, in + 12, 32, out, tag);
-}
-static int kek(const void *secret, int len, const struct bag *b, uint8_t out[32])
-{
-	return kb_kdf(len > 0 ? secret : "", (size_t)(len > 0 ? len : 0), b->salt, sizeof b->salt, b->iter, out);
-}
-
-static struct bag *find(uid_t uid, bool make)
-{
-	struct bag *free_ = NULL;
-	for (int i = 0; i < KB_MAX; i++) {
-		if (bags[i].used && bags[i].uid == uid) return &bags[i];
-		if (!bags[i].used && !free_) free_ = &bags[i];
-	}
-	if (make && free_) { memset(free_, 0, sizeof *free_); free_->used = true; free_->uid = uid; return free_; }
-	return NULL;
-}
-static void drop(struct bag *b) { wipe(b, sizeof *b); }
-
 static void path_of(uid_t uid, const char *kind, char *out, size_t n) { snprintf(out, n, KB_DIR "/%s-%u.kb", kind, (unsigned)uid); }
-
 static int write_file(const char *path, const uint8_t *buf, size_t n)
 {
-	char tmp[256]; snprintf(tmp, sizeof tmp, "%s.tmp", path);
+	char tmp[1100]; snprintf(tmp, sizeof tmp, "%s.tmp", path);
 	(void)mkdir(KB_DIR, 0755);
 	int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0600);
 	if (fd < 0) return -1;
@@ -131,83 +53,81 @@ static int write_file(const char *path, const uint8_t *buf, size_t n)
 	if (!ok || rename(tmp, path) != 0) { unlink(tmp); return -1; }
 	return 0;
 }
-static int read_file(const char *path, uint8_t *buf, size_t n)
-{
-	int fd = open(path, O_RDONLY);
-	if (fd < 0) return errno == ENOENT ? 1 : -1;
-	ssize_t r = read(fd, buf, n + 1);
-	close(fd);
-	return r == (ssize_t)n ? 0 : -1;
-}
 
-static int bag_save(struct bag *b)
+// ~/Library/Keychains/<host uuid>/user.kb of the user
+static bool user_kb_path(uid_t uid, char *out, size_t n)
 {
-	uint8_t f[KB_FILE]; char p[256];
-	memcpy(f, KB_MAGIC, 4); put32(f + 4, b->iter); put32(f + 8, b->nopin ? KB_FLAG_NOPIN : 0);
-	memcpy(f + 12, b->salt, 16); memcpy(f + 28, b->wk, KB_WRAPPED);
-	for (int i = 0; i < KB_NCLASS; i++) memcpy(f + 28 + KB_WRAPPED * (1 + i), b->wc[i], KB_WRAPPED);
-	path_of(b->uid, "user", p, sizeof p);
-	return write_file(p, f, sizeof f) == 0 ? KB_Success : KB_BagError;
+	struct passwd *pw = getpwuid(uid); uuid_t hu; struct timespec to = { 30, 0 }; char us[37];
+	if (!pw || !pw->pw_dir || pw->pw_dir[0] != '/' || gethostuuid(hu, &to) != 0) return false;
+	uuid_unparse_upper(hu, us);
+	snprintf(out, n, "%s/Library/Keychains/%s/user.kb", pw->pw_dir, us);
+	return true;
 }
-// 0: loaded, 1: no file, -1: bad file
-static int bag_read(struct bag *b)
+static int user_kb_write(uid_t uid, const void *d, int len)
 {
-	uint8_t f[KB_FILE]; char p[256];
-	path_of(b->uid, "user", p, sizeof p);
-	int rc = read_file(p, f, sizeof f);
-	if (rc != 0) return rc;
-	if (memcmp(f, KB_MAGIC, 4) != 0) return -1;
-	b->iter = get32(f + 4); b->nopin = (get32(f + 8) & KB_FLAG_NOPIN) != 0;
-	if (b->iter < 1000 || b->iter > 10000000u) return -1;
-	memcpy(b->salt, f + 12, 16); memcpy(b->wk, f + 28, KB_WRAPPED);
-	for (int i = 0; i < KB_NCLASS; i++) memcpy(b->wc[i], f + 28 + KB_WRAPPED * (1 + i), KB_WRAPPED);
-	b->unlocked = false;
+	char p[1100], dir[1100], tmp[1200]; struct passwd *pw = getpwuid(uid);
+	if (!user_kb_path(uid, p, sizeof p) || !pw) return -1;
+	snprintf(dir, sizeof dir, "%s/Library", pw->pw_dir); mkdir(dir, 0700); chown(dir, uid, pw->pw_gid);
+	snprintf(dir, sizeof dir, "%s/Library/Keychains", pw->pw_dir); mkdir(dir, 0700); chown(dir, uid, pw->pw_gid);
+	strlcpy(dir, p, sizeof dir); *strrchr(dir, '/') = 0; mkdir(dir, 0700); chown(dir, uid, pw->pw_gid);
+	snprintf(tmp, sizeof tmp, "%s.tmp", p);
+	int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+	if (fd < 0) return -1;
+	int ok = write(fd, d, (size_t)len) == len && fsync(fd) == 0 && fchown(fd, uid, pw->pw_gid) == 0;
+	close(fd);
+	if (!ok || rename(tmp, p) != 0) { unlink(tmp); return -1; }
 	return 0;
 }
-static int bag_unlock(struct bag *b, const void *secret, int len)
+// 0: read, 1: no file, -1: error
+static int user_kb_read(uid_t uid, uint8_t *buf, int cap, int *len)
 {
-	uint8_t kk[32], K[32];
-	if (kek(secret, len, b, kk) != 0) return KB_GeneralError;
-	int rc = unwrap(kk, b->wk, K);
-	wipe(kk, sizeof kk);
-	if (rc != 0) return KB_GeneralError;		// bad secret: applekeystored answers kAKSReturnBadPassword, which keybag_helpers.c maps to the default
-	memcpy(b->K, K, 32); wipe(K, sizeof K);
-	b->unlocked = true;
-	return KB_Success;
+	char p[1100];
+	if (!user_kb_path(uid, p, sizeof p)) return -1;
+	int fd = open(p, O_RDONLY);
+	if (fd < 0) return errno == ENOENT ? 1 : -1;
+	ssize_t r = read(fd, buf, (size_t)cap);
+	close(fd);
+	if (r <= 0) return -1;
+	*len = (int)r;
+	return 0;
 }
-static int bag_rewrap(struct bag *b, const void *secret, int len)	// K is known (unlocked): new salt, new KEK
+
+static int kb_map(uid_t uid) { for (int i = 0; i < KB_MAX; i++) if (maps[i].used && maps[i].uid == uid) return i; return -1; }
+static int kb_map_new(uid_t uid, keybag_handle_t h) { for (int i = 0; i < KB_MAX; i++) if (!maps[i].used) { maps[i].used = true; maps[i].uid = uid; maps[i].h = h; return i; } return -1; }
+
+// the kernel binds a bag to the effective user id of the caller: act as the user for the call (the lock above makes it one thread at a time)
+#define AS_USER(uid, code) do { uid_t saved_ = geteuid(); if ((uid) != saved_) (void)seteuid(uid); code; if ((uid) != saved_) (void)seteuid(saved_); } while (0)
+
+static int kb_rc(int aks)
 {
-	uint8_t kk[32];
-	if (kb_rand(b->salt, sizeof b->salt) != 0) return KB_GeneralError;
-	b->iter = KB_ITER; b->nopin = len <= 0;
-	if (kek(secret, len, b, kk) != 0) return KB_GeneralError;
-	int rc = wrap(kk, b->K, b->wk);
-	wipe(kk, sizeof kk);
-	return rc == 0 ? KB_Success : KB_GeneralError;
+	switch (aks) {
+	case 0: return KB_Success;
+	case kAKSReturnNotFound: return KB_BagNotFound;
+	case kAKSReturnBadArgument: return KB_BagNotLoaded;
+	case kAKSReturnDecodeError: return KB_BagError;
+	case kAKSReturnBadPassword: return KB_GeneralError;	// as applekeystored: keybag_helpers.c maps the bad password to the default error
+	default: return KB_GeneralError;
+	}
+}
+static int kb_save_locked(uid_t uid, keybag_handle_t h)
+{
+	void *d = NULL; int l = 0, r;
+	AS_USER(uid, r = aks_save_bag(h, &d, &l));
+	if (r != 0) return KB_BagError;
+	r = user_kb_write(uid, d, l);
+	aks_dealloc(d, (size_t)l);
+	return r == 0 ? KB_Success : KB_BagError;
 }
 
 int kb_create(service_context_t *c, const void *s, int sl)
 {
-	int rc = KB_GeneralError;
+	int rc = KB_GeneralError; keybag_handle_t h = -1; char p[1100]; struct stat st;
 	pthread_mutex_lock(&kb_mu);
-	struct bag *b = find(c->s_uid, false);
-	char p[256]; struct stat st;
-	path_of(c->s_uid, "user", p, sizeof p);
-	if (b || stat(p, &st) == 0) { rc = KB_BagExists; goto out; }
-	if (!(b = find(c->s_uid, true))) goto out;
-	if (kb_rand(b->K, 32) != 0) goto fail;
-	for (int i = 0; i < KB_NCLASS; i++) {
-		uint8_t ck[32];
-		if (kb_rand(ck, 32) != 0 || wrap(b->K, ck, b->wc[i]) != 0) { wipe(ck, 32); goto fail; }
-		wipe(ck, 32);
-	}
-	if (bag_rewrap(b, s, sl) != KB_Success) goto fail;
-	b->unlocked = true;
-	rc = bag_save(b);
-	if (rc != KB_Success) goto fail;
-	goto out;
-fail:
-	if (b) drop(b);
+	if (kb_map(c->s_uid) >= 0 || (user_kb_path(c->s_uid, p, sizeof p) && stat(p, &st) == 0)) { rc = KB_BagExists; goto out; }
+	{ int r; AS_USER(c->s_uid, r = aks_create_bag(s, sl, kAppleKeyStoreDeviceBag, &h)); if (r != 0) { rc = kb_rc(r); goto out; } }
+	if (kb_map_new(c->s_uid, h) < 0) { AS_USER(c->s_uid, aks_unload_bag(h)); goto out; }
+	rc = kb_save_locked(c->s_uid, h);
+	if (rc != KB_Success) { int m = kb_map(c->s_uid); AS_USER(c->s_uid, aks_unload_bag(h)); if (m >= 0) maps[m].used = false; }
 out:
 	pthread_mutex_unlock(&kb_mu);
 	return rc;
@@ -215,15 +135,19 @@ out:
 
 int kb_load(service_context_t *c)
 {
-	int rc;
+	int rc, len = 0; keybag_handle_t h = -1; uint8_t *buf = NULL;
 	pthread_mutex_lock(&kb_mu);
-	if (find(c->s_uid, false)) { rc = KB_Success; goto out; }	// already in memory
-	struct bag *b = find(c->s_uid, true);
-	if (!b) { rc = KB_GeneralError; goto out; }
-	int r = bag_read(b);
-	if (r == 0) rc = KB_Success;
-	else { drop(b); rc = r > 0 ? KB_BagNotFound : KB_BagError; }
+	if (kb_map(c->s_uid) >= 0) { rc = KB_Success; goto out; }	// already in the kernel
+	buf = malloc(65536);
+	if (!buf) { rc = KB_GeneralError; goto out; }
+	int r = user_kb_read(c->s_uid, buf, 65536, &len);
+	if (r != 0) { rc = r > 0 ? KB_BagNotFound : KB_BagError; goto out; }
+	{ AS_USER(c->s_uid, r = aks_load_bag(buf, len, &h)); }
+	if (r != 0) { rc = KB_BagError; goto out; }
+	if (kb_map_new(c->s_uid, h) < 0) { AS_USER(c->s_uid, aks_unload_bag(h)); rc = KB_GeneralError; goto out; }
+	rc = KB_Success;
 out:
+	free(buf);
 	pthread_mutex_unlock(&kb_mu);
 	return rc;
 }
@@ -231,19 +155,20 @@ int kb_load_uid(uid_t uid) { service_context_t c; memset(&c, 0, sizeof c); c.s_u
 
 int kb_unload(service_context_t *c)
 {
+	int rc = KB_BagNotLoaded;
 	pthread_mutex_lock(&kb_mu);
-	struct bag *b = find(c->s_uid, false);
-	if (b) drop(b);
+	int m = kb_map(c->s_uid);
+	if (m >= 0) { keybag_handle_t h = maps[m].h; AS_USER(c->s_uid, aks_unload_bag(h)); maps[m].used = false; rc = KB_Success; }
 	pthread_mutex_unlock(&kb_mu);
-	return b ? KB_Success : KB_BagNotLoaded;
+	return rc;
 }
 
 int kb_save(service_context_t *c)
 {
 	int rc = KB_BagNotLoaded;
 	pthread_mutex_lock(&kb_mu);
-	struct bag *b = find(c->s_uid, false);
-	if (b) rc = bag_save(b);
+	int m = kb_map(c->s_uid);
+	if (m >= 0) rc = kb_save_locked(c->s_uid, maps[m].h);
 	pthread_mutex_unlock(&kb_mu);
 	return rc;
 }
@@ -252,8 +177,8 @@ int kb_unlock(service_context_t *c, const void *s, int sl)
 {
 	int rc = KB_BagNotLoaded;
 	pthread_mutex_lock(&kb_mu);
-	struct bag *b = find(c->s_uid, false);
-	if (b) rc = bag_unlock(b, s, sl);
+	int m = kb_map(c->s_uid);
+	if (m >= 0) { int r; keybag_handle_t h = maps[m].h; AS_USER(c->s_uid, r = aks_unlock_bag(h, s, sl)); rc = kb_rc(r); }
 	pthread_mutex_unlock(&kb_mu);
 	return rc;
 }
@@ -262,8 +187,8 @@ int kb_lock(service_context_t *c)
 {
 	int rc = KB_BagNotLoaded;
 	pthread_mutex_lock(&kb_mu);
-	struct bag *b = find(c->s_uid, false);
-	if (b) { wipe(b->K, sizeof b->K); b->unlocked = false; rc = KB_Success; }
+	int m = kb_map(c->s_uid);
+	if (m >= 0) { int r; keybag_handle_t h = maps[m].h; AS_USER(c->s_uid, r = aks_lock_bag(h)); rc = kb_rc(r); }
 	pthread_mutex_unlock(&kb_mu);
 	return rc;
 }
@@ -272,18 +197,10 @@ int kb_change_secret(service_context_t *c, const void *s, int sl, const void *n,
 {
 	int rc = KB_BagNotLoaded;
 	pthread_mutex_lock(&kb_mu);
-	struct bag *b = find(c->s_uid, false);
-	if (!b) goto out;
-	// the old secret must open the bag (applekeystored checks it even when the bag is unlocked)
-	{
-		struct bag t = *b;
-		rc = bag_unlock(&t, s, sl);
-		if (rc == KB_Success) { memcpy(b->K, t.K, 32); b->unlocked = true; }
-		wipe(&t, sizeof t);
-	}
-	if (rc != KB_Success) goto out;
-	if ((rc = bag_rewrap(b, n, nl)) != KB_Success) goto out;
-	rc = bag_save(b);
+	int m = kb_map(c->s_uid);
+	if (m < 0) goto out;
+	{ int r; keybag_handle_t h = maps[m].h; AS_USER(c->s_uid, r = aks_change_secret(h, s, sl, n, nl, NULL, 0, NULL)); rc = kb_rc(r); }
+	if (rc == KB_Success) rc = kb_save_locked(c->s_uid, maps[m].h);
 out:
 	pthread_mutex_unlock(&kb_mu);
 	return rc;
@@ -293,23 +210,27 @@ int kb_is_locked(service_context_t *c, bool *locked, bool *no_pin)
 {
 	int rc = KB_BagNotLoaded;
 	pthread_mutex_lock(&kb_mu);
-	struct bag *b = find(c->s_uid, false);
-	if (b) { if (locked) *locked = !b->unlocked; if (no_pin) *no_pin = b->nopin; rc = KB_Success; }
+	int m = kb_map(c->s_uid);
+	if (m >= 0) {
+		keybag_state_t st = 0; int r; keybag_handle_t h = maps[m].h;
+		AS_USER(c->s_uid, r = aks_get_lock_state(h, &st));
+		rc = kb_rc(r);
+		if (rc == KB_Success) { if (locked) *locked = (st & keybag_state_locked) != 0; if (no_pin) *no_pin = (st & keybag_state_no_pin) != 0; }
+	}
 	pthread_mutex_unlock(&kb_mu);
 	return rc;
 }
 
-// Reset the passcode of a bag without the old one: Apple does it for a user whose password was reset by an administrator; the bag keeps its keys only when it is
-// unlocked at that moment (K in memory).  A locked bag cannot be reset: the keys are gone, the bag is made new (what applekeystored does: kb_create follows).
+// Reset the passcode of a bag without the old one (an administrator reset the user's password): possible while the bag is unlocked, the kernel then re-seals the class keys it holds;
+// a locked bag cannot be reset (the keys are not there).
 int kb_reset(service_context_t *c, const void *s, int sl)
 {
 	int rc = KB_BagNotLoaded;
 	pthread_mutex_lock(&kb_mu);
-	struct bag *b = find(c->s_uid, false);
-	if (!b) goto out;
-	if (!b->unlocked) { rc = KB_GeneralError; goto out; }
-	if ((rc = bag_rewrap(b, s, sl)) != KB_Success) goto out;
-	rc = bag_save(b);
+	int m = kb_map(c->s_uid);
+	if (m < 0) goto out;
+	{ int r; keybag_handle_t h = maps[m].h; AS_USER(c->s_uid, r = aks_change_secret(h, NULL, 0, s, sl, NULL, 0, NULL)); rc = kb_rc(r); }
+	if (rc == KB_Success) rc = kb_save_locked(c->s_uid, maps[m].h);
 out:
 	pthread_mutex_unlock(&kb_mu);
 	return rc;
