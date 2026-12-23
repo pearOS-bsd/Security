@@ -82,3 +82,7 @@ Apple's `securityd` (`com.apple.SecurityServer`, file keychains such as `login.k
 On the pearOS VM the output of `kclegacy` is identical to the same program on macOS 26.7.2, and a keychain file made by one system opens and unlocks on the other.
 Needs darwinator with `security.mac.sandbox.sentinel` (darwinator `feat/sandbox-sentinel`), `/private/var/db`, and the resources of Security.framework (`*.mdsinfo`, `mdsDirectory.db`, `mdsObject.db`).
 Stand-ins (ours, `src/securityd/`): no tokend, no keybag, no stasher agent, inert power watcher, `_SecProtectLoginKeychainWithDP` false.  Evidence, blockers and what is not verified: `docs/development/SECURITYD-LEGACY.md` in the docs repository.
+
+
+## Legacy securityd, complete round (2026-12-23, `feat/securityd-full`)
+User keybag (`src/securityd/keybag.c`, `tests/keybag-test.sh`), the keychain stasher agent (`src/stasher`, `build-stasher.sh`), `_SecProtectLoginKeychainWithDP` from the feature flag, no daemonising under our launchd, `tests/kcfull.c` (scenarios against the Mac's output in `tests/kcfull.expected`), `tests/sentinel-interpose.c` (test aid).  Status, evidence and what is open (system keychain, SecCode of signed clients, power events): docs `development/SECURITYD-LEGACY.md`, section "Complete securityd".

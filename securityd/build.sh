@@ -39,7 +39,7 @@ XX="$XX -include $H/securityd/compat/prelude++.h -include $W/xnu/osfmk/mach/noti
 INC="-I$O/mach_pub -I$H/securityd/compat -I$HD -I$H/compat -I$X/libsecurity_utilities/lib -I$X/libsecurity_cdsa_utilities/lib -I$X/libsecurity_cssm/lib -I$X/libsecurityd/lib -I$X/libsecurity_codesigning/lib -I$X/libsecurity_transform/lib -I$S/securityd/src -I$S -I$X -I$X/sec -I$X/utilities -I$S/base -I$S/header_symlinks/macOS -I$O/mig -I$W/launchd/liblaunch -isystem $W/sdk/stubs"
 DEFS="-DSECURITYD=1 -DNDEBUG=1 $EXTRA_DEFS"
 printf "CXX=%s\nXX=\"%s\"\nDEFS=\"%s\"\nINC=\"%s\"\n" "$CXX" "$XX" "$DEFS" "$INC" > "${FLAGS_OUT:-/dev/null}"
-cxx_one() { [ -z "$FORCE" ] && [ -f "$O/o/$(echo "${1#$S/}" | sed "s#^$H/##" | tr / _).o" ] && return 0; case "$1" in *.c) c_one "$1"; return;; esac; oo=""; case "$1" in */seccfobject.cpp) oo="-x objective-c++";; "$O"/mig/ucspServer.cpp) oo="-include $O/mig/mig_c.h";; esac; o="$O/o/$(echo "${1#$S/}" | sed "s#^$H/##" | tr '/' '_').o"; $CXX $XX $oo $DEFS -fblocks -O1 -g0 -Wno-everything $INC -c "$1" -o "$o" 2>"$o.log" || { echo "FAILED ${1#$S/}: $(grep -m2 error: "$o.log" | cut -c1-220)"; return 1; }; rm -f "$o.log"; }
+cxx_one() { [ -z "$FORCE" ] && [ -f "$O/o/$(echo "${1#$S/}" | sed "s#^$H/##" | tr / _).o" ] && return 0; case "$1" in *.c) c_one "$1"; return;; esac; oo=""; case "$1" in */seccfobject.cpp) oo="-x objective-c++";; */securityd/src/main.cpp) oo="-Dgetppid=pearos_getppid -include $H/securityd/compat/pearos_ppid.h";; "$O"/mig/ucspServer.cpp) oo="-include $O/mig/mig_c.h";; esac; o="$O/o/$(echo "${1#$S/}" | sed "s#^$H/##" | tr '/' '_').o"; $CXX $XX $oo $DEFS -fblocks -O1 -g0 -Wno-everything $INC -c "$1" -o "$o" 2>"$o.log" || { echo "FAILED ${1#$S/}: $(grep -m2 error: "$o.log" | cut -c1-220)"; return 1; }; rm -f "$o.log"; }
 # (pcscmonitor.cpp is left out: it does not match its own header in this tree, and the real securityd of macOS 26 has no PCSCMonitor class)
 # MIG: the client interface (ucsp, ucsp_old, ucspNotify) and the server of securityd, as Xcode's build rules make them (C++ sources)
 gen_mig() {	# defs-file
@@ -74,5 +74,6 @@ stub libobjc /usr/lib/libobjc.A.dylib
 stub libc++ /usr/lib/libc++.1.dylib
 stub libbsm /usr/lib/libbsm.0.dylib
 LIBS=""; for n in CoreFoundation Security Foundation IOKit libsqlite3 libz libobjc libc++ libbsm; do LIBS="$LIBS $O/fw/$n.tbd"; done
-"$LD" -arch x86_64 -platform_version macos 14.0 14.0 -undefined dynamic_lookup -dead_strip -e _main -o "$O/securityd" "$O"/o/*.o -L"$H/darwin-tbd" -lSystem $LIBS
+STASHER_OBJ="${STASHER_OBJ:-$O/../stasher-iface.o}"; [ -f "$STASHER_OBJ" ] || STASHER_OBJ=""
+"$LD" -arch x86_64 -platform_version macos 14.0 14.0 -undefined dynamic_lookup -dead_strip -e _main -o "$O/securityd" "$O"/o/*.o $STASHER_OBJ -L"$H/darwin-tbd" -lSystem $LIBS
 echo "built $O/securityd"

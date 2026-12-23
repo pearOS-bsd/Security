@@ -3,6 +3,7 @@
 #include <objc/message.h>
 #include <objc/runtime.h>
 #include <stdbool.h>
+#include <string.h>
 
 // Apple's sec/ipc/util.m: [NSError _setFileNameLocalizationEnabled:NO], so that securityd's error text does not look up localised file names.
 // Same call through the Objective-C runtime (util.m needs the private Foundation header).
@@ -19,9 +20,21 @@ void SecCoreAnalyticsSendLegacyKeychainUIEvent(const char *dialogType, const cha
 	(void)dialogType; (void)clientPath;
 }
 
-// Apple's keychainstasherinterface.m talks to the keychain stasher agent (a per-user NSXPC service, com.apple.security.keychainstasherd).  That agent does not
-// exist on pearOS; Apple's code answers errSecIO (-36) when the agent cannot be reached (its XPC error handler), and so do these two.
+// Apple's keychainstasherinterface.m talks to the keychain stasher agent (a per-user NSXPC service, com.apple.security.KeychainStasher; src/stasher).  Built with
+// build-stasher.sh, that file is linked and these two are not used.  Without it (no agent in the build) they answer errSecIO (-36), what Apple's code returns when the
+// agent cannot be reached (its XPC error handler).
 #include <stddef.h>
 #include <sys/types.h>
-int stashKeyWithStashAgent(uid_t client, const void *keybytes, size_t keylen) { (void)client; (void)keybytes; (void)keylen; return -36; }
-int loadKeyFromStashAgent(uid_t client, void **keybytes, size_t *keylen) { (void)client; (void)keybytes; (void)keylen; return -36; }
+__attribute__((weak)) int stashKeyWithStashAgent(uid_t client, const void *keybytes, size_t keylen) { (void)client; (void)keybytes; (void)keylen; return -36; }
+__attribute__((weak)) int loadKeyFromStashAgent(uid_t client, void **keybytes, size_t *keylen) { (void)client; (void)keybytes; (void)keylen; return -36; }
+
+// getppid() as launchd's child sees it (securityd/compat/pearos_ppid.h): 1 when the parent process is named launchd, as on macOS where launchd is process 1.
+#include <unistd.h>
+extern int proc_name(int pid, void *buffer, unsigned int buffersize);
+pid_t pearos_getppid(void)
+{
+	pid_t pp = getppid();
+	char name[64] = "";
+	if (pp > 1 && proc_name(pp, name, sizeof name) > 0 && !strncmp(name, "launchd", 7)) return 1;
+	return pp;
+}

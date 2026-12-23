@@ -32,6 +32,12 @@ if [ -x "$R/usr/libexec/secd" ] || [ -n "$KEYCHAIN" ]; then
 	grep -q "<string>@USER@</string>" "$f" 2>/dev/null && ok "the secd job runs as the console user (@USER@)" || bad "secd job has no @USER@"
 	grep -q "<key>RunAtLoad</key>" "$f" 2>/dev/null && bad "com.apple.secd.plist has RunAtLoad (the Mac starts secd on demand)" || ok "secd is started on demand (no RunAtLoad, as the Mac's)"
 fi
+# the keychain stasher agent, when it is installed: a job of the console user (a LaunchAgent on the Mac), the Mach service of the Mac's job
+if [ -x "$R/usr/libexec/KeychainStasher" ]; then
+	f="$J/com.apple.security.KeychainStasher.plist"
+	[ -f "$f" ] && grep -q "<key>com.apple.security.KeychainStasher</key>" "$f" && ok "job com.apple.security.KeychainStasher" || bad "job com.apple.security.KeychainStasher"
+	grep -q "<string>@USER@</string>" "$f" 2>/dev/null && ok "the stasher job runs as the console user (@USER@)" || bad "stasher job has no @USER@"
+fi
 # securityd: the file keychain daemon (com.apple.SecurityServer), root, started at load as the Mac's job is
 if [ -x "$R/usr/sbin/securityd" ] || [ -n "$KEYCHAIN" ]; then
 	[ -x "$R/usr/sbin/securityd" ] && ok "/usr/sbin/securityd" || bad "/usr/sbin/securityd missing"
@@ -42,7 +48,9 @@ if [ -x "$R/usr/sbin/securityd" ] || [ -n "$KEYCHAIN" ]; then
 	grep -q "<key>RunAtLoad</key>" "$f" 2>/dev/null && ok "securityd job has RunAtLoad (as the Mac's)" || bad "securityd job: no RunAtLoad"
 	[ -d "$R/private/var/db" ] && ok "/private/var/db" || bad "/private/var/db missing"
 	case "$(st $R/private/var/db/mds)" in "0:0 777"|"0:0 1777") [ -k "$R/private/var/db/mds" ] && ok "/private/var/db/mds root 1777 (sticky)" || bad "/private/var/db/mds: not sticky";; *) bad "/private/var/db/mds: $(st $R/private/var/db/mds)";; esac
-	[ "$(st $R/private/var/db/mds/system)" = "0:0 755" ] && ok "/private/var/db/mds/system root 755" || bad "/private/var/db/mds/system: $(st $R/private/var/db/mds/system)"
+	[ ! -e "$R/private/var/db/mds/system" ] && ok "no /private/var/db/mds/system (the Mac has none: MDS reads the databases of the framework)" || bad "/private/var/db/mds/system exists (the Mac has none)"
+	[ "$(st $R/private/var/db/keybags)" = "0:0 755" ] && ok "/private/var/db/keybags root 755" || bad "/private/var/db/keybags: $(st $R/private/var/db/keybags)"
+	[ "$(st $R/private/var/db/SystemKeys)" = "0:0 700" ] && ok "/private/var/db/SystemKeys root 700 (as the Mac's)" || bad "/private/var/db/SystemKeys: $(st $R/private/var/db/SystemKeys)"
 	[ "$(st $R/Library/Keychains)" = "0:0 755" ] && ok "/Library/Keychains root 755" || bad "/Library/Keychains: $(st $R/Library/Keychains)"
 fi
 exit $fail
