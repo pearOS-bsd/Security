@@ -29,13 +29,27 @@ case_ secd-entitled   kcycle-entitled.expected   "$B/kcycle-e"                  
 case_ secd-unsigned   kcycle-unsigned.expected   "$B/kcycle"                        '^(add|copy|update|delete)'
 case_ secd-other-group kcycle-othergroup.expected "$B/kcycle-e -g other.group"      '^(add|copy|update|delete)'
 case_ secd-own-group  kcycle-entitled.expected   "$B/kcycle-e -g pearos.kcycle"     '^(add|copy|update|delete)'
-[ -x "$B/kmatrix-e" ] && case_ secd-matrix kmatrix.expected "$B/kmatrix-e" '^(acc|acl|inet|sync|pref|many|upd|key)/'
+# the wire: an XPC dictionary with an unknown operation, as the Mac answers it (tests/xpcping.c: secd an empty dictionary, securityd_system {error: -909})
+wire_() {	# name expected client-command
+	run_ "$3" | sed -n '/^--- client/,/^--- launchd/p' | grep -E 'count|error' | sed 's/0x[0-9a-f]*//g;s/: >/>/;s/, transaction.*contents/, contents/' > "$T/$1.out"
+	if diff -u "$H/$2" "$T/$1.out" > "$T/$1.diff"; then echo "PASS $1"; else echo "FAIL $1"; cat "$T/$1.diff"; fail=1; fi
+}
+[ -x "$B/xpcping" ] && wire_ secd-wire xpcping-secd.expected "$B/xpcping com.apple.securityd.xpc"
+# the items with an access control (acl/*/add, copy, delete) need com.apple.CoreAuthentication.daemon (coreauthd, LocalAuthentication; not there yet): they answer -26276 here and are
+# left out of the comparison; everything else must be the Mac's.  ACL=1 compares them too.
+MX='^(acc|inet|sync|pref|many|upd|key)/|^acl/[^/]*/create'; [ -n "$ACL" ] && MX='^(acc|acl|inet|sync|pref|many|upd|key)/'
+if [ -x "$B/kmatrix-e" ]; then
+	run_ "$B/kmatrix-e" | sed -n '/^--- client/,/^--- launchd/p' | grep -E "$MX" > "$T/secd-matrix.out" || true; grep -E "$MX" "$H/kmatrix.expected" > "$T/secd-matrix.exp"
+	if diff -u "$T/secd-matrix.exp" "$T/secd-matrix.out" > "$T/secd-matrix.diff"; then echo "PASS secd-matrix"; else echo "FAIL secd-matrix"; cat "$T/secd-matrix.diff"; fail=1; fi
+fi
 : > "$T/persist.out"
 for a in -a -a -c; do run_ "$B/kcycle-e $a" | sed -n '/^--- client/,/^--- launchd/p' | grep -E '^(add|copy|delete)' >> "$T/persist.out" || true; done
 if grep -a -r -q "persistent-secret" "$home/Library/Keychains"; then echo "FAIL the secret is readable in the keychain database"; fail=1; else echo "PASS secret not readable in keychain-2.db(-wal)"; fi
 for a in -d -d -c; do run_ "$B/kcycle-e $a" | sed -n '/^--- client/,/^--- launchd/p' | grep -E '^(add|copy|delete)' >> "$T/persist.out" || true; done
 if diff -u "$H/kcycle-persist.expected" "$T/persist.out" > "$T/persist.diff"; then echo "PASS secd-persist"; else echo "FAIL secd-persist"; cat "$T/persist.diff"; fail=1; fi
 sysctl kern.darwinator.entitlements=$old >/dev/null
+# securityd_system (/usr/libexec/securityd_system, optional): makes /Library/Keychains/system-keychain-2.db, so only when asked: SYSTEMKC=1
+if [ -n "$SYSTEMKC" ] && [ -x "$R/usr/libexec/securityd_system" ] || [ -n "$SYSTEMKC" ] && [ -n "$SUBST" ]; then JOBS="com.apple.securityd.system" wire_ system-wire xpcping-system.expected "$B/xpcping com.apple.securityd.systemkeychain"; fi
 [ -n "$SECD_ONLY" ] && exit $fail
 # securityd (file keychains), started at load by its job
 export JOBS="com.apple.securityd"
