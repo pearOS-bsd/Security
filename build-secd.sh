@@ -9,12 +9,15 @@ RES=$(ls -d /usr/local/llvm*/lib/clang/*/include 2>/dev/null | tail -1); LD=$(ls
 if [ -n "$SYSTEM" ]; then EXTRA_DEFS="$EXTRA_DEFS -DSECURITYD_SYSTEM=1"; NAME=securityd_system; SODIR=so-system; else NAME=secd; SODIR=so; fi
 LIBTRUSTD_DEF=""; . "$H/flags.sh"
 K="$S/keychain/securityd"; SO="$O/$SODIR"; rm -rf "$SO"; mkdir -p "$SO"
+# schema 13.0 of the Mac's secd (Security-61901.160.44): the open tag 120.67 has 12.12.  The delta is a patch of our own over the unmodified upstream file (src/secd/SecItemSchema-v13.patch)
+# V12=1: without the patch (schema 12.12, the open tag), only to test the upgrade 12.12 -> 13.0
+cp "$K/SecItemSchema.c" "$O/SecItemSchema.c" && { [ -n "$V12" ] || patch -s "$O/SecItemSchema.c" < "$H/src/secd/SecItemSchema-v13.patch"; } || { echo "schema patch failed"; exit 1; }
 fail=0
 cc_c() { o="$SO/$(echo "${1#$H/}" | tr '/' '_').o"; $CC $CF -c "$1" -o "$o" 2>"$o.log" || { echo "FAILED ${1#$H/}: $(grep -m2 error: "$o.log")"; fail=1; return 0; }; rm -f "$o.log"; }
 # Objective-C: the open Foundation headers of dyld/tools/sdk (made by build.sh in $O/ravyn), our declarations of the classes Apple keeps private (compat/objc)
 OCF="$T $DEFS -x objective-c -fobjc-runtime=macosx-14.0 -fobjc-arc -fblocks -O1 -g0 -Wno-everything -Werror=implicit-function-declaration -include $H/compat/prelude.h -include $H/compat/security_undeclared.h -include $H/compat/objc/pear_foundation_compat.h -I$K/SecDbKeychainV7-protobufs/generated_source -isystem $H/compat/objc -isystem $O/ravyn $INC"
 cc_m() { o="$SO/$(echo "${1#$H/}" | tr '/' '_').o"; $CC $OCF -c "$1" -o "$o" 2>"$o.log" || { echo "FAILED ${1#$H/}: $(grep -m3 error: "$o.log")"; fail=1; return 0; }; rm -f "$o.log"; }
-for f in $S/OSX/sec/ipc/server.c $K/SecDbItem.c $K/SecDbQuery.c $K/SecItemBackupServer.c $K/SecItemDataSource.c $K/SecItemDb.c $K/SecItemSchema.c $K/SecItemServer.c $K/SecKeybagSupport.c $K/spi.c \
+for f in $S/OSX/sec/ipc/server.c $K/SecDbItem.c $K/SecDbQuery.c $K/SecItemBackupServer.c $K/SecItemDataSource.c $K/SecItemDb.c $O/SecItemSchema.c $K/SecItemServer.c $K/SecKeybagSupport.c $K/spi.c \
 	$S/OSX/utilities/SecAKSWrappers.c $H/src/secd/*.c; do [ -f "$f" ] && cc_c "$f"; done
 for f in $K/SecDbKeychainItem.m $K/SecDbKeychainItemV7.m $K/SecDbKeychainMetadataKeyStore.m $K/SecAKSObjCWrappers.m $K/KCSharingStubXPCListenerDelegate.m $S/OSX/sec/ipc/server_endpoint.m $K/SecDbKeychainV7-protobufs/generated_source/*.m \
 	$H/src/secd/server_security_helpers.m $S/OSX/sec/ipc/util.m $S/OSX/sec/ipc/SecdWatchdog.m; do [ -f "$f" ] && cc_m "$f"; done
