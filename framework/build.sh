@@ -21,6 +21,8 @@ for f in "$W"/xnu/iokit/IOKit/*.h; do ln -sf "$f" "$HD/IOKit/$(basename $f)"; do
 # <Security/...> of the first world:
 HDI="$O/hdr-sec"; rm -rf "$HDI"; mkdir -p "$HDI/Security"
 for f in "$S"/header_symlinks/iOS/Security/*.h "$S"/header_symlinks/Security/*.h "$S"/base/*.h "$S"/trust/headers/*.h "$S"/keychain/headers/*.h "$X"/sec/Security/*.h "$S"/sectask/*.h; do [ -f "$f" ] && [ ! -e "$HDI/Security/${f##*/}" ] && ln -s "$f" "$HDI/Security/${f##*/}"; done
+ln -sf "$S/header_symlinks/macOS/Security/SecCertificateOIDs.h" "$HDI/Security/SecCertificateOIDS.h"
+ln -sf "${IOKITUSER:-/root/securityd/iokituser}/IOCFUnserialize.h" "$HD/IOKit/IOCFUnserialize.h"
 cp "$W"/xnu/bsd/bsm/*.h "$I"/bsm/*.h "$H"/upstream/openbsm/bsm/*.h "$H"/securityd/compat/bsm/*.h "$HD/bsm/" 2>/dev/null
 ln -sfn "$W/xnu/osfmk/device" "$HD/device"; ln -sfn "$I/corecrypto" "$HD/corecrypto"; ln -sfn "$W/Libinfo/rpc.subproj" "$HD/rpc"; ln -sfn "$S/keychain/SecureObjectSync" "$HD/Security/SecureObjectSync"
 ln -sf "$W/launchd/liblaunch/bootstrap.h" "$HD/servers/bootstrap.h"; ln -sf "$H/securityd/compat/servers/bootstrap_defs.h" "$HD/servers/"; ln -sf "$W/cctools/include/mach-o/arch.h" "$HD/mach-o/arch.h"
@@ -67,7 +69,7 @@ if [ ! -d "$O/ravyn" ]; then
 	sed -i.bak "s/typedef enum NSComparisonResult {/typedef enum NSComparisonResult : long {/" "$O/ravyn/Foundation/NSObject.h"; rm -f "$O/ravyn/Foundation/NSObject.h.bak"
 fi
 OBJC="-fobjc-runtime=macosx-14.0 -isystem $O/ravyn"
-CPRE="-include $H/compat/prelude.h -include $H/compat/security_undeclared.h"
+CPRE="-include $H/compat/prelude.h -include $H/compat/security_undeclared.h -include $F/compat/prelude_fw.h"
 CXXPRE="-include $H/securityd/compat/prelude++.h -include $W/xnu/osfmk/mach/notify.h"
 {
 	echo "CC='$CC'; CXX='$CXX'; T='$T'; DEFS='$DEFS'"

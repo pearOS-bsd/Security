@@ -1,0 +1,69 @@
+/* declarations of framework/src/oids.c, and the other additions of today's libDER */
+#pragma once
+#include <stdbool.h>
+#include <libDER/DERItem.h>
+typedef bool DERBool;
+#ifndef OS_LOG_SUBSYSTEM_RUNTIME_ISSUES
+#define OS_LOG_SUBSYSTEM_RUNTIME_ISSUES "com.apple.runtime-issues"
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
+extern const DERItem oidAppleCertExtApplePPQSigningProd;
+extern const DERItem oidAppleCertExtApplePPQSigningProdQA;
+extern const DERItem oidAppleCertExtAppleServerAuthentication;
+extern const DERItem oidAppleCertExtAppleServerAuthenticationAPNProd;
+extern const DERItem oidAppleCertExtAppleServerAuthenticationAPNProdQA;
+extern const DERItem oidAppleCertExtAppleServerAuthenticationGS;
+extern const DERItem oidAppleCertExtAppleServerAuthenticationiCloudSetupProd;
+extern const DERItem oidAppleCertExtAppleServerAuthenticationiCloudSetupProdQA;
+extern const DERItem oidAppleCertExtAppleServerAuthenticationIDSProd;
+extern const DERItem oidAppleCertExtAppleServerAuthenticationIDSProdQA;
+extern const DERItem oidAppleCertExtAppleServerAuthenticationMMCSProd;
+extern const DERItem oidAppleCertExtAppleServerAuthenticationMMCSProdQA;
+extern const DERItem oidAppleCertExtAppleServerAuthenticationPPQProd;
+extern const DERItem oidAppleCertExtAppleServerAuthenticationPPQProdQA;
+extern const DERItem oidAppleCertExtAppleSMPEncryption;
+extern const DERItem oidAppleCertExtAST2DiagnosticsServerAuthProd;
+extern const DERItem oidAppleCertExtAST2DiagnosticsServerAuthProdQA;
+extern const DERItem oidAppleCertExtATVVPNProfileSigning;
+extern const DERItem oidAppleCertExtCryptoServicesExtEncryption;
+extern const DERItem oidAppleCertExtensionAppleIDRecordValidationSigning;
+extern const DERItem oidAppleCertExtEscrowProxyServerAuthProd;
+extern const DERItem oidAppleCertExtEscrowProxyServerAuthProdQA;
+extern const DERItem oidAppleCertExtFMiPServerAuthProd;
+extern const DERItem oidAppleCertExtFMiPServerAuthProdQA;
+extern const DERItem oidAppleCertExtHomeKitServerAuth;
+extern const DERItem oidAppleCertExtOSXProvisioningProfileSigning;
+extern const DERItem oidAppleExtendedKeyUsageAppleID;
+extern const DERItem oidAppleExtendedKeyUsageCodeSigning;
+extern const DERItem oidAppleExtendedKeyUsageCodeSigningDev;
+extern const DERItem oidAppleExtendedKeyUsagePassbook;
+extern const DERItem oidAppleExtendedKeyUsageProfileSigning;
+extern const DERItem oidAppleExtendedKeyUsageQAProfileSigning;
+extern const DERItem oidAppleInstallerPackagingSigningExternal;
+extern const DERItem oidAppleIntmMarkerAppleHomeKitServerCA;
+extern const DERItem oidAppleIntmMarkerAppleID;
+extern const DERItem oidAppleIntmMarkerAppleID2;
+extern const DERItem oidAppleIntmMarkerAppleServerAuthentication;
+extern const DERItem oidAppleIntmMarkerAppleSystemIntg2;
+extern const DERItem oidAppleIntmMarkerAppleSystemIntgG3;
+extern const DERItem oidAppleIntmMarkerAppleWWDR;
+extern const DERItem oidApplePolicyEscrowService;
+extern const DERItem oidApplePolicyMobileStore;
+extern const DERItem oidApplePolicyMobileStoreProdQA;
+extern const DERItem oidAppleTVOSApplicationSigningProd;
+extern const DERItem oidAppleTVOSApplicationSigningProdQA;
+extern const DERItem oidEd25519;
+extern const DERItem oidEd448;
+extern const DERItem oidOCSPNoCheck;
+extern const DERItem oidQCCompliance;
+extern const DERItem oidQCStatements;
+extern const DERItem oidQCType;
+extern const DERItem oidQCTypeEseal;
+extern const DERItem oidQCTypeEsign;
+extern const DERItem oidQCTypeWeb;
+extern const DERItem oidSHAKE256;
+#ifdef __cplusplus
+}
+#endif

@@ -3,9 +3,9 @@
 . "$PEAR_ENV"
 f="$1"; n=$(echo "${f#$S/}" | sed "s#^$H/##; s#^$O/##" | tr / _); o="$O/o/$n.o"
 [ -f "$o" ] && [ "$o" -nt "$f" ] && exit 0
-per=""
-case "$f" in "$S"/OSX/sec/*|"$S"/sectask/*) INC="-I$HDI $INC"; per="-DSEC_IOS_ON_OSX=1 -I$S/header_symlinks/iOS";; esac
-[ -f "$H/framework/perfile.sh" ] && . "$H/framework/perfile.sh"
+per=""; F="$H/framework"
+case "$f" in "$S"/OSX/sec/*|"$S"/sectask/*) INC="-I$HDI $INC"; per="-DSEC_IOS_ON_OSX=1 -I$S/header_symlinks/iOS -include $F/compat/oids_pear.h";; esac
+case "$f" in *.m|*.mm) case "$f" in "$S"/OSX/sec/*|"$S"/OSX/utilities/*) per="$per -include $H/compat/foundation_additions.h";; esac;; esac
 case "$f" in
 *.c)   set -- $CC $T $C_INC $DEFS $CPRE -std=gnu11 $INC $per ;;
 *.m)   set -- $CC $T $C_INC $DEFS $CPRE $OBJC -std=gnu11 -fobjc-arc $INC $per ;;
