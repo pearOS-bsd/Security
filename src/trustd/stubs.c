@@ -38,91 +38,19 @@ bool TrustdVariantHasCertificatesBundle(void) { return true; }
 bool TrustdVariantLowMemoryDevice(void) { return false; }
 bool TrustdVariantPrivateServerOS(void) { return false; }
 
-/* -- where trustd keeps its files: a port of trustdFileLocations.m (the layout is Apple's, checked on macOS 26.7.2 with ls -leO) --
- *   /private/var/protected/trustd                  owner _trustd (282), 0755: Valid db (valid.sqlite3), pinningrules.sqlite3, SupplementalsAssets/, AutoAsset.plist
- *   /private/var/protected/trustd/private           0777: Admin.plist, CARevocation.plist, CTExceptions.plist, TrustStore.sqlite3, ...
- *   /private/var/protected/trustd/private/<UUID>    0700, owner = the user of that trustd: TrustSettings.plist, ocspcache.sqlite3, caissuercache.sqlite3
- * The image makes the first two (a user other than root cannot write /private/var/protected); the system trustd fixes the owner and mode as Apple's does. */
-bool SecOTAPKIIsSystemTrustd(void) {
-	static bool result;
-	static dispatch_once_t once;
-	dispatch_once(&once, ^{ result = getuid() == 282 || (getuid() == 0 && gTrustd != NULL); });	/* TRUSTD_ROLE_ACCOUNT, or root running as trustd */
-	return result;
-}
-
-static void mkpath(const char *path, mode_t mode) {	/* mkpath_np(3) */
-	char dir[1024];
-	snprintf(dir, sizeof dir, "%s", path);
-	for (char *p = dir + 1; (p = strchr(p, '/')); p++) { *p = 0; mkdir(dir, mode); *p = '/'; }
-	mkdir(dir, mode);
-}
-
-/* membership(3) knows the UUID of a user; a user no directory knows gets FFFFEEEE-DDDD-CCCC-BBBB-AAAA<uid> (what the Mac gives _trustd: ...0000011A) */
-static bool uuidForUID(uid_t uid, uuid_t uuid) {
-	if (mbr_uid_to_uuid(uid, uuid) == 0) return true;
+/* -- where trustd keeps its files: Apple's trustdFileLocations.m, compiled as it is (build.sh; the layout was checked on macOS 26.7.2 with ls -leO) --
+ * Only the user directory name needs a hand: mbr_uid_to_uuid (membership(3), opendirectoryd) knows the UUID of a user the directory service has; a user
+ * that no directory knows gets what libinfo gives such a user, FFFFEEEE-DDDD-CCCC-BBBB-AAAA<uid> (what the Mac gives _trustd: ...0000011A).  build.sh compiles
+ * trustdFileLocations.m with -Dmbr_uid_to_uuid=pear_mbr_uid_to_uuid. */
+extern int mbr_uid_to_uuid(uid_t uid, uuid_t uu);
+#undef mbr_uid_to_uuid
+int pear_mbr_uid_to_uuid(uid_t uid, uuid_t uuid) {
+	if (mbr_uid_to_uuid(uid, uuid) == 0) return 0;
 	static const uint8_t pre[12] = { 0xff, 0xff, 0xee, 0xee, 0xdd, 0xdd, 0xcc, 0xcc, 0xbb, 0xbb, 0xaa, 0xaa };
 	memcpy(uuid, pre, 12);
 	uuid[12] = (uint8_t)(uid >> 24); uuid[13] = (uint8_t)(uid >> 16); uuid[14] = (uint8_t)(uid >> 8); uuid[15] = (uint8_t)uid;
-	return true;
+	return 0;
 }
-CFDataRef SecCopyUUIDDataForUID(uid_t uid) {
-	uuid_t u;
-	return uuidForUID(uid, u) ? CFDataCreate(NULL, u, sizeof(uuid_t)) : NULL;
-}
-CFStringRef SecCopyUUIDStringForUID(uid_t uid) {
-	uuid_t u;
-	char s[40];
-	if (!uuidForUID(uid, u)) return NULL;
-	uuid_unparse_upper(u, s);
-	return CFStringCreateWithCString(NULL, s, kCFStringEncodingUTF8);
-}
-
-static CFURLRef pathURL(const char *dir, CFStringRef name) {
-	char file[512] = "", path[1700];
-	if (name) CFStringGetCString(name, file, sizeof file, kCFStringEncodingUTF8);
-	snprintf(path, sizeof path, "%s/%s", dir, file);
-	return CFURLCreateFromFileSystemRepresentation(NULL, (const UInt8 *)path, (CFIndex)strlen(path), false);
-}
-#define PROTECTED "/private/var/protected/trustd"
-CFURLRef SecCopyURLForFileInProtectedTrustdDirectory(CFStringRef name) {
-	static dispatch_once_t once;
-	dispatch_once(&once, ^{
-		mkpath(PROTECTED, 0777);	/* a trustd that is not the system's creates it wide open */
-		if (SecOTAPKIIsSystemTrustd()) { chown(PROTECTED, getuid(), getuid()); chmod(PROTECTED, 0755); }
-	});
-	return pathURL(PROTECTED, name);
-}
-CFURLRef SecCopyURLForFileInPrivateTrustdDirectory(CFStringRef name) {
-	static dispatch_once_t once;
-	dispatch_once(&once, ^{ CFRelease(SecCopyURLForFileInProtectedTrustdDirectory(NULL)); mkpath(PROTECTED "/private", 0777); chmod(PROTECTED "/private", 0777); });
-	return pathURL(PROTECTED "/private", name);
-}
-CFURLRef SecCopyURLForFileInPrivateUserTrustdDirectory(CFStringRef name) {
-	static char dir[1024];
-	static dispatch_once_t once;
-	dispatch_once(&once, ^{
-		CFStringRef u = SecCopyUUIDStringForUID(geteuid());
-		char s[40] = "";
-		if (u) { CFStringGetCString(u, s, sizeof s, kCFStringEncodingUTF8); CFRelease(u); }
-		snprintf(dir, sizeof dir, PROTECTED "/private/%s", s);
-		CFRelease(SecCopyURLForFileInPrivateTrustdDirectory(NULL));
-		mkpath(dir, 0700); chmod(dir, 0700);
-	});
-	return pathURL(dir, name);
-}
-CFURLRef SecCopyURLForFileInRevocationInfoDirectory(CFStringRef name) { return SecCopyURLForFileInProtectedTrustdDirectory(name); }
-
-static void withPath(CFURLRef url, void (^op)(const char *)) {
-	char p[1600];
-	if (url && CFURLGetFileSystemRepresentation(url, false, (UInt8 *)p, sizeof p)) op(p);
-	if (url) CFRelease(url);
-}
-void WithPathInRevocationInfoDirectory(CFStringRef n, void (^op)(const char *)) { withPath(SecCopyURLForFileInRevocationInfoDirectory(n), op); }
-void WithPathInPrivateUserTrustdDirectory(CFStringRef n, void (^op)(const char *)) { withPath(SecCopyURLForFileInPrivateUserTrustdDirectory(n), op); }
-void WithPathInPrivateTrustdDirectory(CFStringRef n, void (^op)(const char *)) { withPath(SecCopyURLForFileInPrivateTrustdDirectory(n), op); }
-void WithPathInProtectedTrustdDirectory(CFStringRef n, void (^op)(const char *)) { withPath(SecCopyURLForFileInProtectedTrustdDirectory(n), op); }
-void FixTrustdFilePermissions(void) {}	/* trustdFileHelper only repairs the owner of files for _trustd: the image makes them right and trustd runs as _trustd */
-bool TrustdChangeFileProtectionToClassD(const char *filename, CFErrorRef *error) { (void)filename; (void)error; return true; }
 
 /* -- the over-the-air trust store: otapki.c (the lists, versions, kill switches); here the Valid snapshot and what the asset download (asset.c) owns -- */
 /* The bundle's Valid snapshot, as Apple's OTAPKI reads it: Resources/ValidUpdate.plist (Version, Format, Generation) and Resources/valid.sqlite3 (the

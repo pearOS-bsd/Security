@@ -6,6 +6,7 @@ set -e
 H="$(cd "$(dirname "$0")" && pwd)"; O="${1:?build output}"; R="${2:-}"
 mkdir -p "$R/usr/libexec/pearos/jobs" "$R/System/Library/Security"
 install -m 755 "$O/trustd" "$R/usr/libexec/trustd"
+[ ! -x "$O/trustdFileHelper" ] || install -m 755 "$O/trustdFileHelper" "$R/usr/libexec/trustdFileHelper"	# the helper that repairs the owner of trustd's files (job: com.apple.trustdFileHelper, root, on demand)
 rm -rf "$R/System/Library/Security/Certificates.bundle"; cp -R "$O/Certificates.bundle" "$R/System/Library/Security/"
 install -m 644 "$H"/launchd/*.plist "$R/usr/libexec/pearos/jobs/"
 # the agent is a LaunchAgent on the Mac (launchd runs it in the user's session); pearOS' launchd runs a job as the UserName, and the image fills @USER@ with the console user

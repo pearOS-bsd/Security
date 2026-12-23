@@ -8,7 +8,8 @@ ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; fail=1; }
 n=$(ls "$R/System/Library/Security/Certificates.bundle/Contents/Resources/Anchors" 2>/dev/null | wc -l | tr -d ' ')
 [ "$n" -gt 100 ] && ok "$n system anchors" || bad "anchors: $n"
 J="$R/usr/libexec/pearos/jobs"
-for l in com.apple.trustd com.apple.trustd.agent; do
+[ -x "$R/usr/libexec/trustdFileHelper" ] && ok "/usr/libexec/trustdFileHelper" || bad "/usr/libexec/trustdFileHelper missing"
+for l in com.apple.trustd com.apple.trustd.agent com.apple.trustdFileHelper; do
 	[ -f "$J/$l.plist" ] && grep -q "<key>$l</key>" "$J/$l.plist" && ok "job $l (Mach service $l)" || bad "job $l"
 done
 grep -q "<string>_trustd</string>" "$J/com.apple.trustd.plist" && ok "the system job runs as _trustd" || bad "com.apple.trustd.plist: no UserName _trustd"

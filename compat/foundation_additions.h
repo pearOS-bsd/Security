@@ -4,6 +4,8 @@
 #pragma once
 #import <Foundation/Foundation.h>
 #include <Security/SecBase.h>
+#include <bsm/libbsm.h>
+#include <sys/stat.h>
 @interface NSArray (PearAdditions)
 - (void)enumerateObjectsUsingBlock:(void (^)(id obj, NSUInteger idx, BOOL *stop))block;
 + (NSArray *)arrayWithContentsOfURL:(NSURL *)url error:(NSError **)error;
@@ -21,4 +23,13 @@
 - (instancetype)initWithUUIDString:(NSString *)string;
 - (instancetype)initWithUUIDBytes:(const unsigned char *)bytes;
 - (NSString *)UUIDString;
+@end
+@interface NSURL (PearAdditions2)
+@end
+extern NSString *const NSURLIsDirectoryKey;
+@interface NSFileManager (PearAdditions)
+- (NSDirectoryEnumerator *)enumeratorAtURL:(NSURL *)url includingPropertiesForKeys:(NSArray *)keys options:(NSUInteger)mask errorHandler:(BOOL (^)(NSURL *url, NSError *error))handler;
+@end
+@interface NSURL (PearAdditions3)
+- (BOOL)getResourceValue:(id *)value forKey:(NSString *)key error:(NSError **)error;
 @end

@@ -36,9 +36,14 @@ for m in "$H"/src/trustd/*.m; do
 		-isystem "$O/ravyn" $INC -c "$m" -o "$O/o/$(basename "$m" .m).o" || fail=1
 done
 # Apple's own Objective-C files, compiled as they are (upstream/apple-Security/trust/trustd) with compat/foundation_additions.h for what the open Foundation headers lack
-for f in ${UPSTREAM_OBJC-SecTrustStoreServer.m SecTrustExceptionResetCount.m CertificateTransparency.m}; do
+for f in ${UPSTREAM_OBJC-SecTrustStoreServer.m SecTrustExceptionResetCount.m CertificateTransparency.m trustdFileLocations.m}; do
 	$CC $T $DEFS -x objective-c -fobjc-runtime=macosx-14.0 -fobjc-arc -fblocks -O1 -Wno-everything -Werror=implicit-function-declaration -include "$H/compat/prelude.h" -include "$H/compat/security_undeclared.h" \
-		-include "$H/compat/foundation_additions.h" -isystem "$O/ravyn" $INC -c "$S/trust/trustd/$f" -o "$O/o/$(basename "$f" .m).o" || fail=1
+		-include "$H/compat/foundation_additions.h" -Dmbr_uid_to_uuid=pear_mbr_uid_to_uuid -isystem "$O/ravyn" $INC -c "$S/trust/trustd/$f" -o "$O/o/$(basename "$f" .m).o" || fail=1
+done
+# trustdFileHelper (Apple's program that repairs the owner of trustd's files, started by launchd on demand): its two files as they are
+for f in trustdFileHelper/main.m trustdFileHelper/trustdFileHelper.m; do
+	$CC $T $DEFS -x objective-c -fobjc-runtime=macosx-14.0 -fobjc-arc -fblocks -O1 -Wno-everything -Werror=implicit-function-declaration -include "$H/compat/prelude.h" -include "$H/compat/security_undeclared.h" \
+		-include "$H/compat/foundation_additions.h" -isystem "$O/ravyn" $INC -c "$S/trust/trustd/$f" -o "$O/fh-$(echo "$f" | tr / _).o" || fail=1
 done
 [ $fail = 0 ] || exit 1
 # link: one text stub (install name only) for each library; every symbol is looked up at run time (flat namespace).
@@ -54,6 +59,9 @@ stub Foundation /System/Library/Frameworks/Foundation.framework/Versions/C/Found
 "$LD" -arch x86_64 -platform_version macos 14.0 14.0 -undefined dynamic_lookup -dead_strip -e _main -o "$O/trustd" "$O"/o/*.o \
 	-L"$H/../d/darwin/tccd" -L"$H/darwin-tbd" -lSystem "$O/fw/CoreFoundation.tbd" "$O/fw/Security.tbd" "$O/fw/libsqlite3.tbd" "$O/fw/libz.tbd" "$O/fw/libobjc.tbd" "$O/fw/Foundation.tbd"
 echo "built $O/trustd"
+# trustdFileHelper: the same objects without trustd's own main, dead-stripped
+"$LD" -arch x86_64 -platform_version macos 14.0 14.0 -undefined dynamic_lookup -dead_strip -e _main -o "$O/trustdFileHelper" "$O"/fh-*.o $(ls "$O"/o/*.o | grep -v "trust_trustd_trustd.c.o") \
+	-L"$H/../d/darwin/tccd" -L"$H/darwin-tbd" -lSystem "$O/fw/CoreFoundation.tbd" "$O/fw/Security.tbd" "$O/fw/libsqlite3.tbd" "$O/fw/libz.tbd" "$O/fw/libobjc.tbd" "$O/fw/Foundation.tbd" && echo "built $O/trustdFileHelper"
 # the system anchors: Apple's open-source security_certificates, one DER file per root, named by its SHA-256 (the naming of Certificates.bundle)
 A="$O/Certificates.bundle/Contents/Resources/Anchors"; rm -rf "$O/Certificates.bundle"; mkdir -p "$A"
 for f in "$H"/upstream/security_certificates/roots/*; do
