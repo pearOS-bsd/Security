@@ -27,7 +27,7 @@ ln -sf "${IOKITUSER:-/root/securityd/iokituser}/IOCFUnserialize.h" "$HD/IOKit/IO
 cp "$W"/xnu/bsd/bsm/*.h "$I"/bsm/*.h "$H"/upstream/openbsm/bsm/*.h "$H"/securityd/compat/bsm/*.h "$HD/bsm/" 2>/dev/null
 ln -sfn "$W/xnu/osfmk/device" "$HD/device"; ln -sfn "$I/corecrypto" "$HD/corecrypto"; ln -sfn "$W/Libinfo/rpc.subproj" "$HD/rpc"; ln -sfn "$S/keychain/SecureObjectSync" "$HD/Security/SecureObjectSync"
 ln -sf "$W/launchd/liblaunch/bootstrap.h" "$HD/servers/bootstrap.h"; ln -sf "$H/securityd/compat/servers/bootstrap_defs.h" "$HD/servers/"; ln -sf "$W/cctools/include/mach-o/arch.h" "$HD/mach-o/arch.h"
-for f in notify.h notify_keys.h; do ln -sf "$W/Libnotify/$f" "$HD/$f"; done; ln -sf "$W/xnu/bsd/sys/fileport.h" "$HD/System/sys/fileport.h"; cp "$W"/xnu/osfmk/kern/cs_blobs.h "$HD/kern/"
+for f in notify.h notify_keys.h; do ln -sf "$W/Libnotify/$f" "$HD/$f"; done; ln -sf "$W/xnu/bsd/sys/fileport.h" "$HD/System/sys/fileport.h"; ln -sf "$W/xnu/bsd/sys/codesign.h" "$HD/System/sys/codesign.h"; cp "$W"/xnu/osfmk/kern/cs_blobs.h "$HD/kern/"
 cp /usr/local/include/sqlite3.h /usr/local/include/sqlite3ext.h /usr/include/zlib.h /usr/include/zconf.h "$W"/Libinfo/membership.subproj/*.h "$HD/"
 cp "$H"/upstream/apple-libDER/libDER/*.h "$HD/libDER/"; [ -f "$HD/libDER/DERItem.h" ] || printf "#pragma once\n#include <libDER/libDER.h>\n" > "$HD/libDER/DERItem.h"
 # CommonCrypto's public and private headers (apple-oss-distributions/CommonCrypto)
