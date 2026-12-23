@@ -1,0 +1,21 @@
+# macOS 26.7.2: the same cases from a root client (system trustd, pid 222, _trustd) and from a user client (user trustd, pid 420), fresh PKI (pki.pearos.example AIA :8080, OCSP :80), run on 2026-12-23
+# both trustd processes fetched (nw_connection ... :8080 and :80 in the log); both answers equal: aia TRUSTED, ocsp-revoked result 6 / -67820
+== ROOT client: aia (leaf only, fetch allowed)
+SecTrustCreateWithCertificates: 0
+evaluate: TRUSTED, result 4, chain 3
+== ROOT client: ocsp revoked
+SecTrustCreateWithCertificates: 0
+evaluate: not trusted, result 6, chain 3
+error -67820: “revoked.pearos.example” certificate is revoked
+== USER client: aia
+SecTrustCreateWithCertificates: 0
+evaluate: TRUSTED, result 4, chain 3
+== USER client: ocsp revoked
+SecTrustCreateWithCertificates: 0
+evaluate: not trusted, result 6, chain 3
+error -67820: “revoked.pearos.example” certificate is revoked
+== trustd log lines (SSRF / fetch decisions)
+2026-12-23 04:27:16.230374-0800 0x13efe    Info        0x100180             222    0    trustd: (Network) [com.apple.network:connection] nw_connection_endpoint_report_on_nw_queue_block_invoke [C3 Hostname#...:8080 waiting parent-flow (satisfied (Path is satisfied), interface: en0, ipv4, dns)] s
+2026-12-23 04:27:16.458376-0800 0x14041    Info        0x100270             222    0    trustd: (Network) [com.apple.network:connection] nw_connection_endpoint_report_on_nw_queue_block_invoke [C4 Hostname#...:80 waiting parent-flow (satisfied (Path is satisfied), interface: en0, ipv4, dns)] ski
+2026-12-23 04:27:17.163851-0800 0x14056    Info        0x1002b1             420    0    trustd: (Network) [com.apple.network:connection] nw_connection_endpoint_report_on_nw_queue_block_invoke [C33 Hostname#...:8080 waiting parent-flow (satisfied (Path is satisfied), interface: en0, ipv4, dns)] 
+2026-12-23 04:27:17.451621-0800 0x14056    Info        0x1003f1             420    0    trustd: (Network) [com.apple.network:connection] nw_connection_endpoint_report_on_nw_queue_block_invoke [C34 Hostname#...:80 waiting parent-flow (satisfied (Path is satisfied), interface: en0, ipv4, dns)] sk

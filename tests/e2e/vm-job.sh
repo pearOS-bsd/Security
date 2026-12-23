@@ -42,7 +42,7 @@ cat > "$W/jobs/test.client.plist" <<PL
 <key>StandardOutPath</key><string>$W/client.out</string><key>StandardErrorPath</key><string>$W/client.out</string></dict></plist>
 PL
 # another agent's launchd may start while ours runs and take the bootstrap port: when trustd cannot be reached at all (-26276 everywhere) the whole run is repeated
-for attempt in 1 2 3 4 5 6; do
+for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
 	rm -f "$W/client.done" "$W/cases.txt"
 	( cd /tmp; exec "$L" "$W/jobs/com.apple.trustd.plist" "$W/jobs/com.apple.trustd.agent.plist" "$W/jobs/com.apple.trustdFileHelper.plist" $( [ -f "$W/jobs/com.apple.mDNSResponder.plist" ] && echo "$W/jobs/com.apple.mDNSResponder.plist" ) "$W/jobs/test.client.plist" ) > "$W/launchd.log" 2>&1 &
 	LP=$!
@@ -50,7 +50,7 @@ for attempt in 1 2 3 4 5 6; do
 	kill $LP 2>/dev/null; sleep 1; kill -9 $LP 2>/dev/null
 	for p in $(pgrep -f "^$T/" 2>/dev/null); do kill -9 $p 2>/dev/null; done	# only the programs of our own folder
 	cp "$W/launchd.log" "$W/launchd.last" 2>/dev/null
-	[ "$(grep -c -e '-26276' "$W/cases.txt" 2>/dev/null)" -ge 5 ] || break
+	head -3 "$W/cases.txt" 2>/dev/null | grep -q -e '-26276' || break	# the first lines tell: trustd was not reached
 	echo "attempt $attempt: trustd not reachable, again" >&2; sleep 20
 done
 cat "$W/cases.txt" 2>/dev/null

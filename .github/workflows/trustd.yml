@@ -40,7 +40,9 @@ jobs:
             sh $H/fetch-sources.sh /root/oss && sh $H/build-migcom.sh /root/oss && sh $H/gen-headers.sh /root/oss/inc && sh $H/assemble-sdk.sh /root/oss
             sh $H/try-appkit.sh /root/oss /nonexistent 0 || true
             sh Security/build.sh "$PWD/out"
-            file out/trustd
+            file out/trustd out/trustdFileHelper
+            test -x out/trustdFileHelper
+            sh Security/tests/build.sh out && sh Security/tests/build-objc.sh out
             /usr/local/llvm21/bin/llvm-objdump --macho --private-header out/trustd | grep -q EXECUTE
             test "$(ls out/Certificates.bundle/Contents/Resources/Anchors | wc -l)" -gt 100
             # what the image gets: the account _trustd (282), the data vault with the Mac's owners and modes, the two jobs of Apple
@@ -51,9 +53,12 @@ jobs:
             python3 -m py_compile Security/tests/e2e/anchors-compare.py
             # the anchor cache reads Anchors.plist as Apple's does (src/trustd/anchors.c); the 290-anchor comparison against the Mac needs the Mac's files (tests/e2e/vm-bundle.sh, evidence/)
             test -s Security/tests/e2e/evidence/anchors-mac-26.7.2.txt && test -s Security/tests/e2e/evidence/diff-valid.txt
+            # the full case list (pinning, EV, CT, revocation, AIA, real chains): macOS 26.7.2 and pearOS give the same lines (recorded on the VMs: tests/e2e/vm-job.sh)
+            cmp Security/tests/e2e/evidence/mac-full-26.7.2.txt Security/tests/e2e/evidence/pearos-full.txt
       - uses: actions/upload-artifact@v4
         with:
           name: trustd-x86_64
           path: |
             out/trustd
+            out/trustdFileHelper
             out/Certificates.bundle

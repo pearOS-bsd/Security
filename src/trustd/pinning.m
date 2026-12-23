@@ -144,7 +144,13 @@ static void openDb(void) {
 	chmod(path, 0644);	/* the system trustd writes, all others read */
 	sqlite3_exec(db, "PRAGMA journal_mode=WAL", NULL, NULL, NULL);
 	NSArray *list = systemPinningList();
-	if (!list || ![list count] || ![list[0] isKindOfClass:[NSNumber class]]) { if (list) secerror("SecPinningDb: pinning plist in wrong format"); return; }
+	if (!list) {
+		/* no list in the system's trust store (no Apple data in the image): the tables are made all the same, empty, so that the list of the supplementals asset
+		 * (asset.m, SecPinningDbUpdateFromPath) can fill them; Apple's trustd always has the bundle's list and does not need this */
+		if (schemaVersion(db) != kSchemaVersion && !updateDb(db, nil, true, false)) secerror("SecPinningDb: cannot make the tables: %s", sqlite3_errmsg(db));
+		return;
+	}
+	if (![list count] || ![list[0] isKindOfClass:[NSNumber class]]) { secerror("SecPinningDb: pinning plist in wrong format"); return; }
 	int64_t dbVersion = contentVersion(db);
 	bool content = dbVersion < 0 || [list[0] longLongValue] > dbVersion;
 	bool schema = schemaVersion(db) != kSchemaVersion;

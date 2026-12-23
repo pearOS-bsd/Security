@@ -1,0 +1,9 @@
+# macOS 26.7.2: /private/var/protected/trustd/pinningrules.sqlite3 (observed 2026-12-23; facts written by us, no Apple file is copied here)
+user_version: 3
+admin version 131
+rules 133
+policyNames AIDC,AMP,APN,Activation,Aerials,AppleBusinessEssentials,AppleIssued,AppleIssuedTransparent,ApplePay,AppleStudies,BAA,BiomeMapReduce,Cabana,CloudSubscriptionFeatures,Configuration,CoreLocationTiles,D&U,Escrow,FMiP,GS,GameCenter,HealthProvider,HealthR&D,IDS,IdMS,InstructionalContent,MFi,MMCS,MacSoftwareUpdate,Olympus,Ontology,PBA,Pallas,PaymentCardReader,Personalization,Playgrounds,Potluck,PresentID,Profiles,PushCertPortal,S911,Shazam,ShazamKit,Siri,SiriClientFlow,SocialFramework,Updates,WPS,WeatherKit,dodML,iCloudSetup
+schema CREATE TABLE admin(key TEXT PRIMARY KEY NOT NULL,ival INTEGER NOT NULL,value BLOB)
+schema CREATE TABLE rules(policyName TEXT NOT NULL,domainSuffix TEXT NOT NULL,labelRegex TEXT NOT NULL,policies BLOB NOT NULL,transparentConnection INTEGER,UNIQUE(policyName, domainSuffix, labelRegex))
+schema CREATE INDEX idomain ON rules(domainSuffix)
+schema CREATE INDEX ipolicy ON rules(policyName)
