@@ -8,7 +8,6 @@ sh "$H/install.sh" "$O" >&2
 J="$W/jobs"; mkdir -p "$J"; cp /usr/libexec/pearos/jobs/com.apple.trustd.plist "$J/"; sed "s/@USER@/root/" /usr/libexec/pearos/jobs/com.apple.trustd.agent.plist > "$J/com.apple.trustd.agent.plist"; rm -f /usr/libexec/pearos/jobs/com.apple.trustd.plist /usr/libexec/pearos/jobs/com.apple.trustd.agent.plist
 rm -rf /private/var/protected/trustd/*.sqlite3* /private/var/protected/trustd/private/*; chown 282:282 /private/var/protected/trustd; chmod 755 /private/var/protected/trustd
 sed -i '' '/pki.pearos.example/d' /etc/hosts; echo "10.0.2.2 pki.pearos.example" >> /etc/hosts
-pkill -x launchd 2>/dev/null || true; sleep 1
 "$L" "$J/com.apple.trustd.plist" "$J/com.apple.trustd.agent.plist" > "$W/launchd.log" 2>&1 &
 LP=$!; sleep 3
 for try in 1 2 3; do
