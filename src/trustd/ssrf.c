@@ -66,4 +66,10 @@ unsigned pear_ssrf_buckets(const char *host, const char *port) {
 	return b;
 }
 
-bool pear_ssrf_denied(unsigned buckets) { return (buckets & ENFORCED) != 0; }
+/* Apple switches the two kinds with feature flags (UseSSRFLiteralEnforcement, UseSSRFPortEnforcement, both on); PEAROS_SSRF_ENFORCE=0 in the job's environment turns both off:
+ * the loopback tests of tests/revocation and tests/caissuer.sh need it. */
+bool pear_ssrf_denied(unsigned buckets) {
+	const char *e = getenv("PEAROS_SSRF_ENFORCE");
+	if (e && e[0] == '0') return false;
+	return (buckets & ENFORCED) != 0;
+}

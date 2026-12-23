@@ -19,7 +19,7 @@ $user
 <key>RunAtLoad</key><true/>
 <key>MachServices</key><dict><key>$n</key><true/></dict>
 <key>ProgramArguments</key><array><string>$T/trustd</string>$agent</array>
-<key>EnvironmentVariables</key><dict><key>PEAROS_SECLOG</key><string>1</string><key>PEAROS_ANCHORS</key><string>$T/Anchors</string><key>HOME</key><string>$home</string></dict>
+<key>EnvironmentVariables</key><dict><key>PEAROS_SECLOG</key><string>1</string><key>PEAROS_SSRF_ENFORCE</key><string>0</string><key>PEAROS_ANCHORS</key><string>$T/Anchors</string><key>HOME</key><string>$home</string></dict>
 <key>StandardErrorPath</key><string>$T/$n.log</string>
 <key>StandardOutPath</key><string>$T/$n.log</string>
 </dict></plist>
@@ -40,5 +40,5 @@ pkill -9 -f "^$T/trustd" 2>/dev/null || true
 echo "--- launchd"; grep -E "started|trusteval" "$T/launchd.log" | head -5
 echo "--- agent log (requests)"; grep -c "trust_evaluate" "$T/com.apple.trustd.agent.log" | sed 's/^/trust_evaluate in agent log: /'
 echo "--- system trustd log (requests)"; grep -c "trust_evaluate" "$T/com.apple.trustd.log" | sed 's/^/trust_evaluate in system log: /'
-echo "--- files of the agent"; ls -la "$T/home/Library/trustd" 2>&1 | head
+echo "--- files of the agent (private/<UUID of the user>)"; ls -la /private/var/protected/trustd/private/FFFFEEEE-DDDD-CCCC-BBBB-AAAA$(printf %08X "$U") 2>&1 | head
 echo "--- OCSP requests seen: $(grep -c 'Received request' "$T/ocsp.log")"

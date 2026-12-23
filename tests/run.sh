@@ -13,7 +13,7 @@ for n in com.apple.trustd.agent com.apple.trustd; do
 $runatload
 <key>MachServices</key><dict><key>$n</key><true/></dict>
 <key>ProgramArguments</key><array><string>$O/trustd</string>$agent</array>
-<key>EnvironmentVariables</key><dict><key>PEAROS_SECLOG</key><string>1</string><key>PEAROS_ANCHORS</key><string>$O/Certificates.bundle/Contents/Resources/Anchors</string></dict>
+<key>EnvironmentVariables</key><dict><key>PEAROS_SECLOG</key><string>1</string><key>PEAROS_SSRF_ENFORCE</key><string>0</string><key>PEAROS_ANCHORS</key><string>$O/Certificates.bundle/Contents/Resources/Anchors</string></dict>
 <key>StandardErrorPath</key><string>$T/$n.log</string>
 <key>StandardOutPath</key><string>$T/$n.log</string>
 </dict></plist>

@@ -11,10 +11,10 @@ install -m 644 "$H"/launchd/*.plist "$R/usr/libexec/pearos/jobs/"
 # the agent is a LaunchAgent on the Mac (launchd runs it in the user's session); pearOS' launchd runs a job as the UserName, and the image fills @USER@ with the console user
 sed 's#<key>Umask</key>#<key>UserName</key><string>@USER@</string><key>Umask</key>#' "$H/launchd/com.apple.trustd.agent.plist" > "$R/usr/libexec/pearos/jobs/com.apple.trustd.agent.plist"
 PW="pw"; [ -z "$R" ] || PW="pw -R $R"
-if command -v pw >/dev/null 2>&1; then
+if command -v pw >/dev/null 2>&1 && { [ -z "$R" ] || [ -f "$R/etc/master.passwd" ]; }; then
 	$PW groupshow _trustd >/dev/null 2>&1 || $PW groupadd _trustd -g 282
 	$PW usershow _trustd >/dev/null 2>&1 || $PW useradd _trustd -u 282 -g 282 -c trustd -d /var/empty -s /usr/bin/false
-else echo "NOTE: no pw(8): the account _trustd (282) has to be made by the caller"; fi
+else echo "NOTE: no pw(8) or no $R/etc/master.passwd yet: the account _trustd (282, group 282, /var/empty, /usr/bin/false) has to be made by the caller (the ids are numeric in the folders below)"; fi
 V="$R/private/var/protected"
 mkdir -p "$V/trustd/private"
 chown 0:0 "$V"; chmod 755 "$V"
