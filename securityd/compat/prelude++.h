@@ -41,7 +41,9 @@ mach_port_t xpc_dictionary_copy_mach_send(xpc_object_t xdict, const char *key);
 #ifdef __cplusplus
 }
 #endif
+#ifdef __cplusplus
 extern "C" bool _SecProtectLoginKeychainWithDP(void);
+#endif
 
 /* dyld.h of the SDK tree uses this one, nothing else defines it */
 #ifndef DYLD_EXCLAVEKIT_UNAVAILABLE

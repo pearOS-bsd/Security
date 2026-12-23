@@ -7,7 +7,7 @@ set -e
 H="$(cd "$(dirname "$0")/.." && pwd)"; O="${1:-$H/out-securityd}"; W="${SDK_WORK:-/root/oss}"; I="$W/sdk/usr/include"
 S="$H/upstream/apple-Security"; X="$S/OSX"
 LLVM=$(ls -d /usr/local/llvm2* 2>/dev/null | tail -1); RES=$(ls -d $LLVM/lib/clang/*/include | tail -1); LD=$LLVM/bin/ld64.lld; CC="${CC:-$LLVM/bin/clang}"; CXX="${CXX:-$LLVM/bin/clang++}"
-mkdir -p "$O/o" "$O/hdr" "$O/mig" "$O/fw"; rm -f "$O"/o/*.o
+mkdir -p "$O/o" "$O/hdr" "$O/mig" "$O/fw"; [ -z "$FORCE" ] || rm -f "$O"/o/*.o
 # the include folders of the framework (Apple makes them with header copies; here: links)
 HD="$O/hdr"; rm -rf "$HD"; mkdir -p "$HD/Security" "$HD/bsm" "$HD/kern"
 for l in cdsa_utilities cdsa_client cdsa_plugin cdsa_utils filedb codesigning keychain cryptkit comcryption asn1 pkcs12 smime; do ln -sfn "$X/libsecurity_$l/lib" "$HD/security_$l"; done
@@ -20,7 +20,7 @@ ln -sf "$IU/IOKitLib.h" "$HD/IOKit/IOKitLib.h"; for f in pwr_mgt/IOPMLibDefs.h p
 cp "$W"/xnu/bsd/bsm/*.h "$I"/bsm/*.h "$H"/upstream/openbsm/bsm/*.h "$H"/securityd/compat/bsm/*.h "$HD/bsm/" 2>/dev/null || true
 ln -sfn "$W/xnu/osfmk/device" "$HD/device"
 mkdir -p "$HD/servers" "$HD/System/sys" "$HD/libDER" "$HD/IOKit/ps"; ln -sf "$W/launchd/liblaunch/bootstrap.h" "$HD/servers/bootstrap.h"; ln -sf "$H/securityd/compat/servers/bootstrap_defs.h" "$HD/servers/"
-ln -sfn "$I/corecrypto" "$HD/corecrypto"; ln -sfn "$W/Libinfo/rpc.subproj" "$HD/rpc"; mkdir -p "$HD/mach-o" "$HD/IOKit/storage" "$O/mach_pub/servers"; ln -sf "$W/cctools/include/mach-o/arch.h" "$HD/mach-o/arch.h"; ln -sf "$W/IOStorageFamily/IOStorageDeviceCharacteristics.h" "$HD/IOKit/storage/"
+ln -sfn "$I/corecrypto" "$HD/corecrypto"; ln -sfn "$W/Libinfo/rpc.subproj" "$HD/rpc"; mkdir -p "$HD/mach-o" "$HD/IOKit/storage" "$O/mach_pub/servers"; ln -sf "$W/cctools/include/mach-o/arch.h" "$HD/mach-o/arch.h"; ln -sf "$W"/IOStorageFamily/*.h "$HD/IOKit/storage/"; ln -sf "$W/xnu/libsyscall/mach/servers/netname_defs.h" "$O/mach_pub/servers/"
 for f in notify.h notify_keys.h; do ln -sf "$W/Libnotify/$f" "$HD/$f"; done; ln -sf "$X/utilities/SecCoreAnalytics.h" "$HD/Security/"
 ln -sf "$W/xnu/bsd/sys/fileport.h" "$HD/System/sys/fileport.h"; cp /usr/local/include/sqlite3.h /usr/local/include/sqlite3ext.h "$HD/"
 cp "$H"/upstream/apple-libDER/libDER/*.h "$HD/libDER/"; [ -f "$HD/libDER/DERItem.h" ] || printf "#pragma once\n#include <libDER/libDER.h>\n" > "$HD/libDER/DERItem.h"; cp "$W"/Libinfo/membership.subproj/*.h "$S/trust/headers/SecAppleCorporateAnchors.h" "$S/keychain/headers/SecItemFetchOutOfBandPriv.h" "$HD/"; cp "$S/trust/headers/SecAppleCorporateAnchors.h" "$HD/Security/"; for f in "$IU"/ps.subproj/*.h; do ln -sf "$f" "$HD/IOKit/ps/$(basename $f)"; done
@@ -39,7 +39,7 @@ XX="$XX -include $H/securityd/compat/prelude++.h -include $W/xnu/osfmk/mach/noti
 INC="-I$O/mach_pub -I$H/securityd/compat -I$HD -I$H/compat -I$X/libsecurity_utilities/lib -I$X/libsecurity_cdsa_utilities/lib -I$X/libsecurity_cssm/lib -I$X/libsecurityd/lib -I$X/libsecurity_codesigning/lib -I$X/libsecurity_transform/lib -I$S/securityd/src -I$S -I$X -I$X/sec -I$X/utilities -I$S/base -I$S/header_symlinks/macOS -I$O/mig -I$W/launchd/liblaunch -isystem $W/sdk/stubs"
 DEFS="-DSECURITYD=1 -DNDEBUG=1 $EXTRA_DEFS"
 printf "CXX=%s\nXX=\"%s\"\nDEFS=\"%s\"\nINC=\"%s\"\n" "$CXX" "$XX" "$DEFS" "$INC" > "${FLAGS_OUT:-/dev/null}"
-cxx_one() { case "$1" in *.c) c_one "$1"; return;; esac; oo=""; case "$1" in */seccfobject.cpp) oo="-x objective-c++";; esac; o="$O/o/$(echo "${1#$S/}" | sed "s#^$H/##" | tr '/' '_').o"; $CXX $oo $XX $DEFS -fblocks -O1 -g0 -Wno-everything $INC -c "$1" -o "$o" 2>"$o.log" || { echo "FAILED ${1#$S/}: $(grep -m2 error: "$o.log" | cut -c1-220)"; return 1; }; rm -f "$o.log"; }
+cxx_one() { [ -z "$FORCE" ] && [ -f "$O/o/$(echo "${1#$S/}" | sed "s#^$H/##" | tr / _).o" ] && return 0; case "$1" in *.c) c_one "$1"; return;; esac; oo=""; case "$1" in */seccfobject.cpp) oo="-x objective-c++";; esac; o="$O/o/$(echo "${1#$S/}" | sed "s#^$H/##" | tr '/' '_').o"; $CXX $oo $XX $DEFS -fblocks -O1 -g0 -Wno-everything $INC -c "$1" -o "$o" 2>"$o.log" || { echo "FAILED ${1#$S/}: $(grep -m2 error: "$o.log" | cut -c1-220)"; return 1; }; rm -f "$o.log"; }
 # (pcscmonitor.cpp is left out: it does not match its own header in this tree, and the real securityd of macOS 26 has no PCSCMonitor class)
 # MIG: the client interface (ucsp, ucsp_old, ucspNotify) and the server of securityd, as Xcode's build rules make them (C++ sources)
 gen_mig() {	# defs-file
@@ -50,9 +50,25 @@ gen_mig() {	# defs-file
 cc -E -x c -undef -D__MIGCOM__ -D__x86_64__ -D__LP64__ --target=x86_64-apple-macosx14.0 -nostdinc -I"$I" -I"$W/xnu/osfmk" "$W/xnu/libsyscall/mach/servers/netname.defs" 2>/dev/null | (cd "$O/mig" && "$W/build/mig/migcom" -novouchers -header "$O/mach_pub/servers/netname.h" -user /dev/null -server /dev/null -sheader /dev/null >/dev/null 2>&1) || echo "mig failed: netname"
 cc -E -x c -undef -D__MIGCOM__ -D__x86_64__ -D__LP64__ --target=x86_64-apple-macosx14.0 -nostdinc -I"$I" -I"$W/xnu/osfmk" "$W/xnu/osfmk/mach/mach_notify.defs" 2>/dev/null | (cd "$O/mig" && "$W/build/mig/migcom" -novouchers -header mach_notify.h -user /dev/null -server mach_notifyServer.c -sheader mach_notifyServer.h >/dev/null 2>&1) || echo "mig failed: mach_notify"
 for d in "$X"/libsecurityd/mig/ucsp.defs "$X"/libsecurityd/mig/ucsp_old.defs "$S"/securityd/mig/self.defs; do gen_mig "$d"; done
-c_one() { o="$O/o/$(echo "${1#$S/}" | sed "s#^$H/##" | tr '/' '_').o"; $CC $(echo "$XX" | sed 's/-nostdinc++//; s#-isystem [^ ]*libcxx[^ ]*##g; s#-isystem [^ ]*libcxxabi[^ ]*##g; s/-std=gnu++17/-std=gnu11/') $DEFS -fblocks -O1 -g0 -Wno-everything $INC -c "$1" -o "$o" 2>"$o.log" || { echo "FAILED ${1#$S/}: $(grep -m2 error: "$o.log" | cut -c1-220)"; return 1; }; rm -f "$o.log"; }
+c_one() { [ -z "$FORCE" ] && [ -f "$O/o/$(echo "${1#$S/}" | sed "s#^$H/##" | tr / _).o" ] && return 0; o="$O/o/$(echo "${1#$S/}" | sed "s#^$H/##" | tr '/' '_').o"; $CC $(echo "$XX" | sed 's/-nostdinc++//; s#-isystem [^ ]*libcxx[^ ]*##g; s#-isystem [^ ]*libcxxabi[^ ]*##g; s/-std=gnu++17/-std=gnu11/') $DEFS -fblocks -O1 -g0 -Wno-everything $INC -c "$1" -o "$o" 2>"$o.log" || { echo "FAILED ${1#$S/}: $(grep -m2 error: "$o.log" | cut -c1-220)"; return 1; }; rm -f "$o.log"; }
 # the libraries that securityd links statically (the Mac's securityd binary imports only 81 symbols from Security.framework: CSSM_*, SecCode*, checkpw ...)
 LIBSRC=""; for d in libsecurity_utilities libsecurity_cdsa_utilities libsecurity_cdsa_client libsecurityd; do LIBSRC="$LIBSRC $(ls $X/$d/lib/*.cpp $X/$d/lib/*.c 2>/dev/null | grep -v "muscle++.cpp" || true)"; done
 fail=0
 for f in ${SOURCES:-$(ls $S/securityd/src/*.cpp | grep -v pcscmonitor.cpp) $O/mig/*Server.cpp $O/mig/mach_notifyServer.c $H/src/securityd/*.cpp $LIBSRC}; do cxx_one "$f" || fail=$((fail+1)); done
 echo "failed: $fail"
+[ -z "$SOURCES" ] || exit 0
+[ "$fail" = 0 ] || { echo "not linked: $fail files failed"; exit 1; }
+# link: one text stub per library (install name only), every symbol is looked up at run time (flat namespace), as build.sh does for trustd
+stub() { printf -- "--- !tapi-tbd\ntbd-version:     4\ntargets:         [ x86_64-macos ]\ninstall-name:    '%s'\ncurrent-version: 1\nexports:\n  - targets:         [ x86_64-macos ]\n    symbols:         []\n...\n" "$2" > "$O/fw/$1.tbd"; }
+stub CoreFoundation /System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation
+stub Security /System/Library/Frameworks/Security.framework/Versions/A/Security
+stub Foundation /System/Library/Frameworks/Foundation.framework/Versions/C/Foundation
+stub IOKit /System/Library/Frameworks/IOKit.framework/Versions/A/IOKit
+stub libsqlite3 /usr/lib/libsqlite3.dylib
+stub libz /usr/lib/libz.1.dylib
+stub libobjc /usr/lib/libobjc.A.dylib
+stub libc++ /usr/lib/libc++.1.dylib
+stub libbsm /usr/lib/libbsm.0.dylib
+LIBS=""; for n in CoreFoundation Security Foundation IOKit libsqlite3 libz libobjc libc++ libbsm; do LIBS="$LIBS $O/fw/$n.tbd"; done
+"$LD" -arch x86_64 -platform_version macos 14.0 14.0 -undefined dynamic_lookup -dead_strip -e _main -o "$O/securityd" "$O"/o/*.o -L"$H/darwin-tbd" -lSystem $LIBS
+echo "built $O/securityd"
