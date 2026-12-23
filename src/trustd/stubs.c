@@ -192,16 +192,14 @@ void DisableLocalization(void) {}
 void SecAutoreleaseInvokeWithPool(void (^block)(void)) { extern void *objc_autoreleasePoolPush(void); extern void objc_autoreleasePoolPop(void *); void *p = objc_autoreleasePoolPush(); block(); objc_autoreleasePoolPop(p); }
 /* feature flags: the defaults of a release build */
 bool _SecTrustQWACValidationEnabled(void) { return false; }
-bool _SecTrustRemoveOldSystemAnchorSource(void) { return false; }
+bool _SecTrustRemoveOldSystemAnchorSource(void) { return true; }	/* FeatureFlags/Domain/Security.plist of macOS 26.7.2: DevelopmentPhase FeatureComplete */
 bool _SecTrustRemoveOldAppleAnchorSource(void) { return false; }
 bool _SecTrustUseCRLite(void) { return false; }
 bool _SecTrustUseCRLiteEnforcement(void) { return false; }
 bool _SecTrustEarlyAnchorExpirationEnabled(void) { return false; }
 bool _SecDebVerboseDatabaseLoggingIsEnabled(void) { return false; }
 void TrustdHealthAnalyticsLogSuccess(int ev) { (void)ev; }
-/* certificate transparency is not checked (CertificateTransparency.m) */
-void SecPolicyCheckCT(SecPVCRef pvc) { (void)pvc; }
-bool SecPolicyCheckNonTlsCT(SecPVCRef pvc) { (void)pvc; return true; }
+/* certificate transparency: Apple's CertificateTransparency.m, compiled as it is (build.sh) */
 /* telemetry about trust anchors (TrustAnalytics): none */
 TAAnchorSource TAGetAnchorSource(void *builder, void *certificate) { (void)builder; (void)certificate; return 0; }
 CFStringRef TACopySigningIdentifier(void *builder) { (void)builder; return CFSTR(""); }

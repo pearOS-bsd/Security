@@ -36,7 +36,7 @@ for m in "$H"/src/trustd/*.m; do
 		-isystem "$O/ravyn" $INC -c "$m" -o "$O/o/$(basename "$m" .m).o" || fail=1
 done
 # Apple's own Objective-C files, compiled as they are (upstream/apple-Security/trust/trustd) with compat/foundation_additions.h for what the open Foundation headers lack
-for f in ${UPSTREAM_OBJC-SecTrustStoreServer.m SecTrustExceptionResetCount.m}; do
+for f in ${UPSTREAM_OBJC-SecTrustStoreServer.m SecTrustExceptionResetCount.m CertificateTransparency.m}; do
 	$CC $T $DEFS -x objective-c -fobjc-runtime=macosx-14.0 -fobjc-arc -fblocks -O1 -Wno-everything -Werror=implicit-function-declaration -include "$H/compat/prelude.h" -include "$H/compat/security_undeclared.h" \
 		-include "$H/compat/foundation_additions.h" -isystem "$O/ravyn" $INC -c "$S/trust/trustd/$f" -o "$O/o/$(basename "$f" .m).o" || fail=1
 done
