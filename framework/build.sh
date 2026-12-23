@@ -52,12 +52,17 @@ for f in "$X"/libsecurity_ocspd/client/*.h "$X"/libsecurity_ocspd/common/*.h; do
 for n in ocspd ocspdServer; do ln -sf "$O/mig/$n.h" "$HD/security_ocspd/$n.h"; done
 # CSSM's transition and table files, by Apple's generator (cssm-generator.sh)
 perl "$X/libsecurity_cssm/lib/generator.pl" "$X/libsecurity_cssm/lib/" "$X/libsecurity_cssm/lib/generator.cfg" "$O/derived_src" >"$O/derived_src/generator.log" 2>&1 || echo "cssm generator failed"
+# IOKit's power, power source and storage headers (IOKitUser from the IOKit repository, xnu's IOStorageFamily), the Mach notification server
+IU="${IOKITUSER:-/root/securityd/iokituser}"; mkdir -p "$HD/IOKit/pwr_mgt" "$HD/IOKit/ps" "$HD/IOKit/storage"
+for f in "$IU"/pwr_mgt.subproj/*.h; do ln -sf "$f" "$HD/IOKit/pwr_mgt/${f##*/}"; done; for f in "$IU"/ps.subproj/*.h; do ln -sf "$f" "$HD/IOKit/ps/${f##*/}"; done
+[ -f "$IU/IOKitLib.h" ] && ln -sf "$IU/IOKitLib.h" "$HD/IOKit/IOKitLib.h"; ln -sf "$W"/IOStorageFamily/*.h "$HD/IOKit/storage/"
 MP="$O/mach_pub/mach"
 for n in mach_port mach_vm task thread_act vm_map; do
 	cc -E -x c -undef -D__MIGCOM__ -D__x86_64__ -D__LP64__ -DKERNEL_USER=1 -DLIBSYSCALL_INTERFACE=1 -DMACH_KERNEL_PRIVATE=0 -nostdinc -I"$I" -I"$W/xnu/osfmk" "$W/xnu/osfmk/mach/$n.defs" 2>/dev/null | (cd "$O/mig" && "$W/build/mig/migcom" -header "$MP/$n.h" -user /dev/null -server /dev/null -sheader /dev/null >/dev/null 2>&1) || echo "mig failed: $n"
 done
 cp "$H/securityd/compat/servers/bootstrap_defs.h" "$HD/servers/" 2>/dev/null; ln -sf "$W/xnu/libsyscall/mach/servers/netname_defs.h" "$O/mach_pub/servers/"
 cc -E -x c -undef -D__MIGCOM__ -D__x86_64__ -D__LP64__ --target=x86_64-apple-macosx14.0 -nostdinc -I"$I" -I"$W/xnu/osfmk" "$W/xnu/libsyscall/mach/servers/netname.defs" 2>/dev/null | (cd "$O/mig" && "$W/build/mig/migcom" -novouchers -header "$O/mach_pub/servers/netname.h" -user /dev/null -server /dev/null -sheader /dev/null >/dev/null 2>&1)
+cc -E -x c -undef -D__MIGCOM__ -D__x86_64__ -D__LP64__ --target=x86_64-apple-macosx14.0 -nostdinc -I"$I" -I"$W/xnu/osfmk" -I"$X/libsecurity_utilities/lib" "$X/libsecurity_utilities/lib/mach_notify.defs" 2>/dev/null | (cd "$O/mig" && "$W/build/mig/migcom" -novouchers -header mach_notify.h -user /dev/null -server mach_notifyServer.c -sheader mach_notifyServer.h >/dev/null 2>&1) || echo "mig failed: mach_notify"
 # MIG client stubs: securityd (ucsp) and ocspd, as Xcode's build rules make them
 gen_mig() {
 	n=$(basename "$1" .defs)
@@ -88,6 +93,8 @@ CXXPRE="-include $H/securityd/compat/prelude++.h -include $W/xnu/osfmk/mach/noti
 # libDER (57740) still saves the DER.  A generated copy of the one table, upstream stays unmodified.
 mkdir -p "$O/gen"; sed '/DER_OFFSET(DERTBSCert, subjectPubKey)/,/}/ s/DER_DEC_NO_OPTS | DER_DEC_SAVE_DER | DER_ENC_WRITE_DER/DER_DEC_NO_OPTS/' "$H/upstream/apple-libDER/libDER/DER_CertCrl.c" > "$O/gen/DER_CertCrl.c"
 ! cmp -s "$H/upstream/apple-libDER/libDER/DER_CertCrl.c" "$O/gen/DER_CertCrl.c" || { echo "libDER patch did not apply"; exit 1; }
+# the CDSA database schemas, from m4 as Apple's project generates them
+for n in KeySchema Schema; do m4 "$X/libsecurity_cdsa_utilities/lib/$n.m4" > "$O/gen/$n.cpp" || { echo "m4 $n failed"; exit 1; }; done
 sh "$F/sources.sh" "$S" "$O" > "$O/sources.txt"
 export PEAR_ENV="$O/env.sh"
 < "$O/sources.txt" xargs -n 1 -P "${J:-4}" sh "$F/cc.sh" > "$O/build.log" 2>&1

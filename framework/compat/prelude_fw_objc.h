@@ -14,3 +14,6 @@ extern NSString * const NSDebugDescriptionErrorKey;
 - (id)decodeObjectOfClass:(Class)cls forKey:(NSString *)key;
 - (id)decodeObjectOfClasses:(NSSet *)classes forKey:(NSString *)key;
 @end
+@interface NSDate (PearFramework)
++ (instancetype)now;
+@end

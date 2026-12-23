@@ -29,7 +29,7 @@ extern "C" {
 #endif
 /* libsystem_sandbox: the file extension calls of DLDBListCFPref.cpp */
 int64_t sandbox_consume_fs_extension(const char *token, char **path);
-int sandbox_release_fs_extension(int64_t handle);
+int sandbox_release_fs_extension(const char *token);
 #ifdef __cplusplus
 }
 #endif

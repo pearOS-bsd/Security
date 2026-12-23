@@ -10,10 +10,10 @@ ls "$S"/base/*.c 2>/dev/null
 ls "$X"/sec/ipc/client.c
 ls "$H"/src/trustd/log.c
 ls "$H"/upstream/apple-libDER/libDER/*.c | grep -v /DER_CertCrl.c
-ls "$O"/gen/*.c
-ls "$O"/mig/*User.cpp
+ls "$O"/gen/*.c "$O"/gen/*.cpp
+ls "$O"/mig/*User.cpp "$O"/mig/mach_notifyServer.c
 ls "$H"/framework/src/*.c "$H"/framework/src/*.cpp "$H"/framework/src/*.m 2>/dev/null
-} | grep -v -i -E '[Tt]ests?/|_tests?\.|Tests?\.(c|cpp|m|mm)$|regressions|/open_ssl/.*(test|_app|speed)|SecAKSWrappers|/antlr2/(contrib|src/dll)|CurveParamDocs|/xpc(-tsa)?/|CodeSigningHelper|kc-46-|/(Apple[A-Za-z0-9]*Plugin|AppleDLPlugin)\.cpp|iOSforOSX-|apple_x509_tp/lib/cuEnc64|libsecurity_asn1/.*pkcs(7|12)Templates' | while read -r f; do
+} | grep -v -i -E '[Tt]ests?/|_tests?\.|Tests?\.(c|cpp|m|mm)$|regressions|/open_ssl/.*(test|_app|speed)|SecAKSWrappers|/antlr2/(contrib|src/dll)|CurveParamDocs|/xpc(-tsa)?/|CodeSigningHelper|kc-46-|/(Apple[A-Za-z0-9]*Plugin|AppleDLPlugin)\.cpp|iOSforOSX-|/open_ssl/bn/exp\.c|muscle\+\+\.cpp|sec/Security/SecIdentity\.c|apple_x509_tp/lib/cuEnc64|libsecurity_asn1/.*pkcs(7|12)Templates' | while read -r f; do
 	# Apple keeps the same file under lib/, Security/, security_*/ of one library: build it once
 	echo "$(cksum < "$f" | tr ' ' -) $(basename "$f") $f"
 done | awk '!seen[$1 $2]++ { print $3 }'

@@ -11,6 +11,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* TEST ONLY, never part of the framework: while SecKeyMLKEMKey.m / MLDSA / SecuritydXPCCallback do not build, the dead-stripped test dylib imports
+ * these names (SecKey's table of key types); dyld needs them to load.  RSA and EC never call them. */
+#define ABSENT(n) void *n(void) { fprintf(stderr, "not built: " #n "\n"); abort(); }
+ABSENT(SecKeyCreateKyberPrivateKey) ABSENT(SecKeyCreateKyberPublicKey) ABSENT(SecKeyCreateMLDSAPrivateKey) ABSENT(SecKeyCreateMLDSAPublicKey)
+ABSENT(SecKeyCreateMLKEMPrivateKey) ABSENT(SecKeyCreateMLKEMPublicKey)
+char absentClass[128] __asm__("_OBJC_CLASS_$_SecuritydXPCCallback");
+
 static void hex(const char *k, CFDataRef d) {
 	printf("%s ", k);
 	if (!d) printf("(null)");
@@ -37,8 +44,9 @@ static SecKeyRef make(CFDataRef raw, CFStringRef type, CFStringRef cls, CFErrorR
 }
 static SecKeyRef gen(CFStringRef type, int bits, CFErrorRef *e) {
 	CFNumberRef n = CFNumberCreate(NULL, kCFNumberIntType, &bits);
-	const void *k[] = { kSecAttrKeyType, kSecAttrKeySizeInBits }, *v[] = { type, n };
-	CFDictionaryRef a = CFDictionaryCreate(NULL, k, v, 2, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+	/* the data protection implementation (not CDSA, which needs the MDS databases): kSecUseDataProtectionKeychain, not permanent */
+	const void *k[] = { kSecAttrKeyType, kSecAttrKeySizeInBits, kSecUseDataProtectionKeychain }, *v[] = { type, n, kCFBooleanTrue };
+	CFDictionaryRef a = CFDictionaryCreate(NULL, k, v, 3, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
 	return SecKeyCreateRandomKey(a, e);
 }
 static void save(const char *dir, const char *me, const char *what, CFDataRef d) {
@@ -64,7 +72,7 @@ int main(int argc, char **argv) {
 	CFErrorRef e = NULL;
 	if (argc > 1 && !strcmp(argv[1], "gen")) {
 		SecKeyRef r = gen(kSecAttrKeyTypeRSA, 2048, &e), c = gen(kSecAttrKeyTypeECSECPrimeRandom, 256, &e), p = gen(kSecAttrKeyTypeECSECPrimeRandom, 256, &e);
-		if (!r || !c || !p) { err("gen", e); return 1; }
+		if (!r || !c || !p) { printf("made rsa %d ec %d\n", r != NULL, c != NULL); CFShow(e); return 1; }
 		hex("rsa", SecKeyCopyExternalRepresentation(r, &e));
 		hex("ec", SecKeyCopyExternalRepresentation(c, &e));
 		hex("peer", SecKeyCopyExternalRepresentation(p, &e));

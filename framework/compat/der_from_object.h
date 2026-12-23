@@ -7,4 +7,4 @@ DERReturn DERLengthOfEncodedSequenceFromObject(DERTag topTag, const void *src, D
 #ifdef __cplusplus
 extern "C"
 #endif
-DERReturn DEREncodeSequenceFromObject(DERTag topTag, const void *src, DERSize srcLen, DERShort numItems, const DERItemSpec *itemSpecs, DERByte *out, DERSize *inOutLen);
+DERReturn DEREncodeSequenceFromObject(DERTag topTag, const void *src, DERSize srcLen, DERShort numItems, const DERItemSpec *itemSpecs, DERByte *out, DERSize outSize, DERSize *outLen);

@@ -8,6 +8,8 @@ LD=$(ls /usr/local/llvm*/bin/ld64.lld | tail -1)
 # only what the test program reaches (dead stripped): dyld binds every import at load, and the parts that do not build yet would stop it
 $CC $T_FLAGS -w --target=x86_64-apple-macosx14.0 -D__DARWIN_ONLY_UNIX_CONFORMANCE=1 $C_INC $CPRE $INC -c "$F/test/$N.c" -o "$T/$N.o"
 $(dirname "$(ls /usr/local/llvm*/bin/ld64.lld | tail -1)")/llvm-nm -u --format=just-symbols "$T/$N.o" | grep -E '^_(k?Sec|k?SSL|k?Authorization|k?CMS|sec_)' > "$T/exports.txt"
+# OBJS_RE: restrict the link to the objects whose name matches (a part of the framework, when the rest does not build yet)
+[ -z "$OBJS_RE" ] || export OBJS="$(ls "$O"/o/*.o | grep -E "$OBJS_RE" | tr '\n' ' ')"
 EXPORTS="$T/exports.txt" LDEXTRA=-dead_strip NAME=@executable_path/PearSecurity sh "$F/link.sh" "$O" "$LD" >/dev/null
 mv "$O/Security" "$T/PearSecurity"
 L="-arch x86_64 -platform_version macos 14.0 14.0 -undefined dynamic_lookup -L$H/darwin-tbd"
