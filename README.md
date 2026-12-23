@@ -43,10 +43,11 @@ a kernel without it.  Details, numbers and open points: `docs/development/TRUSTD
 * The agent job answers when it runs as root; run as a user it receives no message (open, see the doc).
 * Not in the ISO yet.
 
-## secd / securityd (keychain): not started
-`SecItemAdd` still answers -25291 (no `com.apple.securityd.xpc`).  What it takes: `keychain/securityd/SecItemServer.c` and friends; the item encryption
-(`SecDbKeychainItemV7.m`) is Objective-C over AppleKeyStore and ProtocolBuffer, so a key store of our own has to replace AKS; and the sqlite question above.
-On macOS a program needs a keychain access group entitlement for this keychain (an unsigned one gets -34018).
-`securityd` (`com.apple.SecurityServer`, the file keychains) is a separate, later piece.
+## secd (keychain): runs
+Apple's `secd` (`keychain/securityd`, unmodified in `upstream/`) built by `sh build-secd.sh out` (after `build.sh`), job `launchd/com.apple.secd.plist`.
+Apple's `Security.framework` from the Mac's cache does SecItemAdd / CopyMatching / Update / Delete against it, with the same answers as macOS 26.7.2
+(`sh tests/secd-e2e.sh`, access groups, persistence; client signed on a Mac, `kern.darwinator.entitlements=1`).  Database `~/Library/Keychains/<host uuid>/keychain-2.db`,
+key store `src/secd/aks.c`.  Evidence, the one known difference (copy by an unentitled program) and what is open: `docs/development/SECURITYD.md` in the docs repository.
+`securityd` (`com.apple.SecurityServer`, the file keychains) is a separate piece.
 
 Shims of the framework for programs built without the Mac's cache remain in `SDK/src` (`Security.c`, `Keychain.m`).
