@@ -6,7 +6,7 @@ name: securityd
 # the job has not run on GitHub yet.
 on:
   push:
-    paths: ['securityd/**', 'src/securityd/**', 'tests/kclegacy.c', 'tests/securityd-run.sh', 'tests/build-kclegacy.sh', 'upstream/apple-Security/**', 'upstream/openbsm/**', '.github/workflows/securityd.yml']
+    paths: ['securityd/**', 'src/securityd/**', 'tests/kclegacy.c', 'tests/securityd-run.sh', 'tests/build-kclegacy.sh', 'upstream/apple-Security/**', 'upstream/openbsm/**', 'install.sh', 'build.sh', 'build-secd.sh', 'src/secd/**', 'launchd/**', 'tests/install-check.sh', '.github/workflows/securityd.yml']
   pull_request:
   workflow_dispatch:
 jobs:
@@ -35,12 +35,17 @@ jobs:
             export PATH="/usr/local/llvm21/bin:$PATH"
             H=dyld/tools/sdk
             sh $H/fetch-sources.sh /root/oss && sh $H/build-migcom.sh /root/oss && sh $H/gen-headers.sh /root/oss/inc && sh $H/assemble-sdk.sh /root/oss
-            for n in Libinfo Libnotify IOStorageFamily cctools launchd; do git clone -q --depth 1 https://github.com/apple-oss-distributions/$n /root/oss/$n; done
-            [ -d /root/oss/llvm-libcxx ] || { git clone -q --depth 1 https://github.com/llvm/llvm-project /tmp/llvm; mkdir -p /root/oss/llvm-libcxx; cp -R /tmp/llvm/libcxx /tmp/llvm/libcxxabi /root/oss/llvm-libcxx/; }
+            sh Security/securityd/fetch-sources.sh /root/oss
             IOKITUSER=$PWD/IOKit/upstream/IOKitUser sh Security/securityd/build.sh "$PWD/out"
             file out/securityd
             /usr/local/llvm21/bin/llvm-objdump --macho --private-header out/securityd | grep -q EXECUTE
             sh Security/tests/build-kclegacy.sh "$PWD/out"
+            # what the image gets (iso/build.sh): trustd, secd and securityd with their jobs, accounts and folders; install-check.sh must pass with all three required
+            sh Security/build.sh "$PWD/img" && sh Security/build-secd.sh "$PWD/img"
+            mkdir -p img/securityd-out && cp out/securityd img/securityd-out/
+            mkdir -p r/etc && cp /etc/master.passwd /etc/group /etc/passwd /etc/pwd.db /etc/spwd.db r/etc/
+            sh Security/install.sh img "$PWD/r"
+            KEYCHAIN=1 sh Security/tests/install-check.sh "$PWD/r"
       - uses: actions/upload-artifact@v4
         with:
           name: securityd-x86_64
