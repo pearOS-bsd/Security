@@ -7,6 +7,7 @@ H="$(cd "$(dirname "$0")" && pwd)"; O="${1:-$H/out}"; W="${SDK_WORK:-/root/oss}"
 RES=$(ls -d /usr/local/llvm*/lib/clang/*/include 2>/dev/null | tail -1); LD=$(ls /usr/local/llvm*/bin/ld64.lld 2>/dev/null | tail -1); CC="${CC:-clang}"
 [ -d "$O/hdr" ] && [ -d "$O/fw" ] || { echo "run build.sh $O first"; exit 1; }
 LIBTRUSTD_DEF="-DSEC_IOS_ON_OSX=0"; . "$H/flags.sh"
+[ -f "$W/launchd/liblaunch/bootstrap.h" ] || git clone -q --depth 1 https://github.com/apple-oss-distributions/launchd "$W/launchd"	# the open source of launchd: its bootstrap.h (as securityd/fetch-sources.sh)
 A="$S/OSX/authd"; AO="$O/authd-o"; AH="$O/authd-hdr"; rm -rf "$AO" "$AH"; mkdir -p "$AO" "$AH/servers" "$AH/IOKit"
 # headers of the open sources that are not ours to keep (launchd's bootstrap, xnu's IOMessage.h)
 cp "$W/launchd/liblaunch/bootstrap.h" "$AH/servers/"; cp "$W/launchd/liblaunch/bootstrap_priv.h" "$AH/"
