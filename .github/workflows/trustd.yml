@@ -48,6 +48,9 @@ jobs:
             sh Security/install.sh out "$PWD/r"
             sh Security/tests/install-check.sh "$PWD/r"
             for f in Security/tests/e2e/*.sh Security/tests/*.sh; do sh -n "$f"; done
+            python3 -m py_compile Security/tests/e2e/anchors-compare.py
+            # the anchor cache reads Anchors.plist as Apple's does (src/trustd/anchors.c); the 290-anchor comparison against the Mac needs the Mac's files (tests/e2e/vm-bundle.sh, evidence/)
+            test -s Security/tests/e2e/evidence/anchors-mac-26.7.2.txt && test -s Security/tests/e2e/evidence/diff-valid.txt
       - uses: actions/upload-artifact@v4
         with:
           name: trustd-x86_64
