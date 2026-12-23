@@ -20,7 +20,8 @@ ln -sf "$IU/IOKitLib.h" "$HD/IOKit/IOKitLib.h"; for f in pwr_mgt/IOPMLibDefs.h p
 cp "$W"/xnu/bsd/bsm/*.h "$I"/bsm/*.h "$H"/upstream/openbsm/bsm/*.h "$H"/securityd/compat/bsm/*.h "$HD/bsm/" 2>/dev/null || true
 ln -sfn "$W/xnu/osfmk/device" "$HD/device"
 mkdir -p "$HD/servers" "$HD/System/sys" "$HD/libDER" "$HD/IOKit/ps"; ln -sf "$W/launchd/liblaunch/bootstrap.h" "$HD/servers/bootstrap.h"; ln -sf "$H/securityd/compat/servers/bootstrap_defs.h" "$HD/servers/"
-ln -sfn "$I/corecrypto" "$HD/corecrypto"; ln -sfn "$W/Libinfo/rpc.subproj" "$HD/rpc"; ln -sf "$X/utilities/SecCoreAnalytics.h" "$HD/Security/"
+ln -sfn "$I/corecrypto" "$HD/corecrypto"; ln -sfn "$W/Libinfo/rpc.subproj" "$HD/rpc"; mkdir -p "$HD/mach-o" "$HD/IOKit/storage" "$O/mach_pub/servers"; ln -sf "$W/cctools/include/mach-o/arch.h" "$HD/mach-o/arch.h"; ln -sf "$W/IOStorageFamily/IOStorageDeviceCharacteristics.h" "$HD/IOKit/storage/"
+for f in notify.h notify_keys.h; do ln -sf "$W/Libnotify/$f" "$HD/$f"; done; ln -sf "$X/utilities/SecCoreAnalytics.h" "$HD/Security/"
 ln -sf "$W/xnu/bsd/sys/fileport.h" "$HD/System/sys/fileport.h"; cp /usr/local/include/sqlite3.h /usr/local/include/sqlite3ext.h "$HD/"
 cp "$H"/upstream/apple-libDER/libDER/*.h "$HD/libDER/"; [ -f "$HD/libDER/DERItem.h" ] || printf "#pragma once\n#include <libDER/libDER.h>\n" > "$HD/libDER/DERItem.h"; cp "$W"/Libinfo/membership.subproj/*.h "$S/trust/headers/SecAppleCorporateAnchors.h" "$S/keychain/headers/SecItemFetchOutOfBandPriv.h" "$HD/"; cp "$S/trust/headers/SecAppleCorporateAnchors.h" "$HD/Security/"; for f in "$IU"/ps.subproj/*.h; do ln -sf "$f" "$HD/IOKit/ps/$(basename $f)"; done
 for f in "$W"/xnu/iokit/IOKit/*.h; do [ -e "$HD/IOKit/$(basename $f)" ] || ln -s "$f" "$HD/IOKit/$(basename $f)"; done
@@ -38,14 +39,20 @@ XX="$XX -include $H/securityd/compat/prelude++.h -include $W/xnu/osfmk/mach/noti
 INC="-I$O/mach_pub -I$H/securityd/compat -I$HD -I$H/compat -I$X/libsecurity_utilities/lib -I$X/libsecurity_cdsa_utilities/lib -I$X/libsecurity_cssm/lib -I$X/libsecurityd/lib -I$X/libsecurity_codesigning/lib -I$X/libsecurity_transform/lib -I$S/securityd/src -I$S -I$X -I$X/sec -I$X/utilities -I$S/base -I$S/header_symlinks/macOS -I$O/mig -I$W/launchd/liblaunch -isystem $W/sdk/stubs"
 DEFS="-DSECURITYD=1 -DNDEBUG=1 $EXTRA_DEFS"
 printf "CXX=%s\nXX=\"%s\"\nDEFS=\"%s\"\nINC=\"%s\"\n" "$CXX" "$XX" "$DEFS" "$INC" > "${FLAGS_OUT:-/dev/null}"
-cxx_one() { o="$O/o/$(echo "${1#$S/}" | sed "s#^$H/##" | tr '/' '_').o"; $CXX $XX $DEFS -fblocks -O1 -g0 -Wno-everything $INC -c "$1" -o "$o" 2>"$o.log" || { echo "FAILED ${1#$S/}: $(grep -m2 error: "$o.log" | cut -c1-220)"; return 1; }; rm -f "$o.log"; }
+cxx_one() { case "$1" in *.c) c_one "$1"; return;; esac; oo=""; case "$1" in */seccfobject.cpp) oo="-x objective-c++";; esac; o="$O/o/$(echo "${1#$S/}" | sed "s#^$H/##" | tr '/' '_').o"; $CXX $oo $XX $DEFS -fblocks -O1 -g0 -Wno-everything $INC -c "$1" -o "$o" 2>"$o.log" || { echo "FAILED ${1#$S/}: $(grep -m2 error: "$o.log" | cut -c1-220)"; return 1; }; rm -f "$o.log"; }
 # (pcscmonitor.cpp is left out: it does not match its own header in this tree, and the real securityd of macOS 26 has no PCSCMonitor class)
 # MIG: the client interface (ucsp, ucsp_old, ucspNotify) and the server of securityd, as Xcode's build rules make them (C++ sources)
 gen_mig() {	# defs-file
 	n=$(basename "$1" .defs)
 	cc -E -x c -undef -D__MIGCOM__ -D__x86_64__ -D__LP64__ -DKERNEL_USER=0 --target=x86_64-apple-macosx14.0 -nostdinc -I"$X/libsecurityd/mig" -I"$I" -I"$W/xnu/osfmk" -I"$HD" -I"$O/mach_pub" "$1" 2>/dev/null | (cd "$O/mig" && "$W/build/mig/migcom" -novouchers -header $n.h -user ${n}User.cpp -server ${n}Server.cpp -sheader ${n}Server.h >/dev/null 2>"$O/mig/$n.err") || echo "mig failed: $n"
 }
+# netname.h (user header) and the server of the Mach notifications
+cc -E -x c -undef -D__MIGCOM__ -D__x86_64__ -D__LP64__ --target=x86_64-apple-macosx14.0 -nostdinc -I"$I" -I"$W/xnu/osfmk" "$W/xnu/libsyscall/mach/servers/netname.defs" 2>/dev/null | (cd "$O/mig" && "$W/build/mig/migcom" -novouchers -header "$O/mach_pub/servers/netname.h" -user /dev/null -server /dev/null -sheader /dev/null >/dev/null 2>&1) || echo "mig failed: netname"
+cc -E -x c -undef -D__MIGCOM__ -D__x86_64__ -D__LP64__ --target=x86_64-apple-macosx14.0 -nostdinc -I"$I" -I"$W/xnu/osfmk" "$W/xnu/osfmk/mach/mach_notify.defs" 2>/dev/null | (cd "$O/mig" && "$W/build/mig/migcom" -novouchers -header mach_notify.h -user /dev/null -server mach_notifyServer.c -sheader mach_notifyServer.h >/dev/null 2>&1) || echo "mig failed: mach_notify"
 for d in "$X"/libsecurityd/mig/ucsp.defs "$X"/libsecurityd/mig/ucsp_old.defs "$S"/securityd/mig/self.defs; do gen_mig "$d"; done
+c_one() { o="$O/o/$(echo "${1#$S/}" | sed "s#^$H/##" | tr '/' '_').o"; $CC $(echo "$XX" | sed 's/-nostdinc++//; s#-isystem [^ ]*libcxx[^ ]*##g; s#-isystem [^ ]*libcxxabi[^ ]*##g; s/-std=gnu++17/-std=gnu11/') $DEFS -fblocks -O1 -g0 -Wno-everything $INC -c "$1" -o "$o" 2>"$o.log" || { echo "FAILED ${1#$S/}: $(grep -m2 error: "$o.log" | cut -c1-220)"; return 1; }; rm -f "$o.log"; }
+# the libraries that securityd links statically (the Mac's securityd binary imports only 81 symbols from Security.framework: CSSM_*, SecCode*, checkpw ...)
+LIBSRC=""; for d in libsecurity_utilities libsecurity_cdsa_utilities libsecurity_cdsa_client libsecurityd; do LIBSRC="$LIBSRC $(ls $X/$d/lib/*.cpp $X/$d/lib/*.c 2>/dev/null | grep -v "muscle++.cpp" || true)"; done
 fail=0
-for f in ${SOURCES:-$(ls $S/securityd/src/*.cpp | grep -v pcscmonitor.cpp) $O/mig/*Server.cpp $H/src/securityd/*.cpp}; do cxx_one "$f" || fail=$((fail+1)); done
+for f in ${SOURCES:-$(ls $S/securityd/src/*.cpp | grep -v pcscmonitor.cpp) $O/mig/*Server.cpp $O/mig/mach_notifyServer.c $H/src/securityd/*.cpp $LIBSRC}; do cxx_one "$f" || fail=$((fail+1)); done
 echo "failed: $fail"
