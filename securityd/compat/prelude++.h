@@ -29,11 +29,14 @@ void audit_token_to_au32(audit_token_t atoken, uid_t *auidp, uid_t *euidp, gid_t
 #ifdef __cplusplus
 }
 #endif
-/* XPC SPI (xpc_private.h): the security agent connection of securityd runs as the user */
-#include <xpc/xpc.h>
+/* XPC SPI (xpc_private.h): the security agent connection of securityd runs as the user.  The C headers of the SDK tree have no extern "C" of their own. */
 #ifdef __cplusplus
 extern "C" {
 #endif
+#include <xpc/xpc.h>
+#include <os/log.h>
+#include <CommonCrypto/CommonDigest.h>
+#include <sandbox.h>
 void xpc_connection_set_target_uid(xpc_connection_t connection, uid_t uid);
 void xpc_connection_set_instance(xpc_connection_t connection, uuid_t uuid);
 void xpc_dictionary_set_mach_send(xpc_object_t xdict, const char *key, mach_port_t port);

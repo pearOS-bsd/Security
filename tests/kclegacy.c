@@ -1,0 +1,41 @@
+/* kclegacy PATH: the legacy file keychain API (SecKeychain*, talks to com.apple.SecurityServer) end to end.
+ * create a keychain file, add a generic password, find it, lock, unlock, wrong password, delete.  One line per step: "step: status".
+ * The same program runs on macOS (securityd) and on pearOS (our securityd); the outputs are compared.  SPDX-License-Identifier: BSD-2-Clause */
+#include <CoreFoundation/CoreFoundation.h>
+#include <Security/Security.h>
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+static int bad;
+static void step(const char *name, OSStatus st) { printf("%s: %d\n", name, (int)st); fflush(stdout); }
+
+int main(int argc, char **argv) {
+	const char *path = argc > 1 ? argv[1] : "/tmp/pearos-kclegacy.keychain";
+	const char *pw = "kcpass";
+	SecKeychainRef kc = NULL;
+	OSStatus st;
+	unlink(path);
+	st = SecKeychainCreate(path, (UInt32)strlen(pw), pw, false, NULL, &kc);
+	step("SecKeychainCreate", st);
+	if (st || !kc) return 1;
+	SecKeychainStatus ks = 0;
+	st = SecKeychainGetStatus(kc, &ks); printf("status bits: %s\n", (ks & kSecUnlockStateStatus) ? "unlocked" : "locked"); step("SecKeychainGetStatus", st);
+	st = SecKeychainAddGenericPassword(kc, 6, "pearos", 6, "tester", 6, "secret", NULL); step("SecKeychainAddGenericPassword", st);
+	UInt32 len = 0; void *data = NULL; SecKeychainItemRef item = NULL;
+	st = SecKeychainFindGenericPassword(kc, 6, "pearos", 6, "tester", &len, &data, &item); step("SecKeychainFindGenericPassword", st);
+	if (!st) printf("value: %.*s (%u bytes)\n", (int)len, (char *)data, (unsigned)len);
+	if (data) SecKeychainItemFreeContent(NULL, data);
+	st = SecKeychainLock(kc); step("SecKeychainLock", st);
+	ks = 0; SecKeychainGetStatus(kc, &ks); printf("status bits: %s\n", (ks & kSecUnlockStateStatus) ? "unlocked" : "locked");
+	st = SecKeychainUnlock(kc, 5, "wrong", true); step("SecKeychainUnlock(wrong password)", st);
+	st = SecKeychainUnlock(kc, (UInt32)strlen(pw), pw, true); step("SecKeychainUnlock", st);
+	data = NULL; len = 0;
+	st = SecKeychainFindGenericPassword(kc, 6, "pearos", 6, "tester", &len, &data, NULL); step("SecKeychainFindGenericPassword after unlock", st);
+	if (!st) printf("value: %.*s\n", (int)len, (char *)data);
+	st = SecKeychainDelete(kc); step("SecKeychainDelete", st);
+	printf("file left: %s\n", access(path, F_OK) == 0 ? "yes" : "no");
+	return 0;
+}
