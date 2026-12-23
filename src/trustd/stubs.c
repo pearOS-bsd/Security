@@ -168,30 +168,11 @@ uint64_t SecOTAPKISignalNewSupplementalsAsset(CFErrorRef *e) { (void)e; return 0
 uint64_t SecOTASecExperimentGetNewAsset(CFErrorRef *e) { (void)e; return 0; }
 CFDictionaryRef SecOTASecExperimentCopyAsset(CFErrorRef *e) { (void)e; return NULL; }
 
-/* -- pinning (SecPinningDb.m): no rules -- */
-const CFStringRef kSecPinningDbKeyHostname = CFSTR("PinningHostname");
-const CFStringRef kSecPinningDbKeyPolicyName = CFSTR("PinningPolicyName");
-const CFStringRef kSecPinningDbKeyRules = CFSTR("PinningPolicyRules");
-const CFStringRef kSecPinningDbKeyTransparentConnection = CFSTR("PinningTransparentConnection");
-void SecPinningDbInitialize(void) {}
-CFDictionaryRef SecPinningDbCopyMatching(CFDictionaryRef q) { (void)q; return NULL; }
+/* -- pinning: pinning.m -- */
 
 /* -- network: OCSP in ocspfetch.c, CA issuers in caissuer.c -- */
 
-/* -- trust settings and exceptions kept by the Objective-C half -- */
-bool _SecTrustStoreSetCTExceptions(CFStringRef a, CFDictionaryRef d, CFErrorRef *e) { (void)a; (void)d; (void)e; return false; }
-CFDictionaryRef _SecTrustStoreCopyCTExceptions(CFStringRef a, CFErrorRef *e) { (void)a; (void)e; return NULL; }
-bool _SecTrustStoreSetCARevocationAdditions(CFStringRef a, CFDictionaryRef d, CFErrorRef *e) { (void)a; (void)d; (void)e; return false; }
-CFDictionaryRef _SecTrustStoreCopyCARevocationAdditions(CFStringRef a, CFErrorRef *e) { (void)a; (void)e; return NULL; }
-bool _SecTrustStoreSetTransparentConnectionPins(CFStringRef a, CFArrayRef p, CFErrorRef *e) { (void)a; (void)p; (void)e; return false; }
-CFArrayRef _SecTrustStoreCopyTransparentConnectionPins(CFStringRef a, CFErrorRef *e) { (void)a; (void)e; return NULL; }
-void _SecTrustStoreMigrateConfigurations(void) {}
-void _SecTrustStoreMigrateTrustSettings(void) {}
-void SecTrustStoreMigratePropertyListBlock(uid_t uid, CFPropertyListRef p, CFDictionaryRef c, void (^done)(bool, CFErrorRef)) { (void)uid; (void)p; (void)c; done(false, NULL); }
-bool SecTrustStoreMigratePropertyList(uid_t uid, CFPropertyListRef p, CFDictionaryRef c, CFErrorRef *e) { (void)uid; (void)p; (void)c; (void)e; return false; }
-uint64_t SecTrustServerGetExceptionResetCount(CFErrorRef *e) { (void)e; return 0; }
-bool SecTrustServerIncrementExceptionResetCount(CFErrorRef *e) { (void)e; return false; }
-void SecTrustServerMigrateExceptionsResetCount(void) {}
+/* -- trust settings, exceptions, CA revocation additions, transparent connection pins, exception reset count: Apple's SecTrustStoreServer.m and SecTrustExceptionResetCount.m, compiled as they are (build.sh) -- */
 
 /* -- logging and telemetry -- */
 uint64_t TimeSinceSystemStartup(void) { static mach_timebase_info_data_t tb; if (!tb.denom) mach_timebase_info(&tb); return mach_absolute_time() * tb.numer / tb.denom / 1000000000u; }

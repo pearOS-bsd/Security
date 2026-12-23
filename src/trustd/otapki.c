@@ -22,6 +22,8 @@
 #include "trust/trustd/trustdFileLocations.h"
 #include "utilities/SecCFError.h"
 #include <dispatch/dispatch.h>
+#include <errno.h>
+#include "utilities/debugging.h"
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -347,3 +349,29 @@ bool SecOTAPKIKillSwitchEnabled(CFStringRef key) {
 	return false;
 }
 bool SecOTAPKIPathIsOnAuthAPFSVolume(CFStringRef path) { (void)path; return false; }	/* openat_authenticated_np: APFS only */
+
+/* Apple: DeleteSupplementalsAssetFromDisk (only the system trustd deletes) and SecOTAPKIResetCurrentSupplementalsAssetVersion: back to the version of the system */
+static void deleteSupplementalsFile(const char *file) {
+	char path[1300];
+	supplementalsPath(file, path, sizeof path);
+	if (remove(path) == -1 && errno != ENOENT) secnotice("OTATrust", "failed to remove %s: %s", path, strerror(errno));
+}
+void SecOTAPKIDeleteOldSupplementalsAssetData(void) {	/* only the asset's files; the check-in time and version stay */
+	if (!SecOTAPKIIsSystemTrustd()) return;
+	deleteSupplementalsFile("TrustedCTLogs.plist");
+	deleteSupplementalsFile("TrustedCTLogs_nonTLS.plist");
+	deleteSupplementalsFile("AnalyticsSamplingRates.plist");
+	deleteSupplementalsFile("AppleCertificateAuthorities.plist");
+}
+bool SecOTAPKIDeleteSupplementalsAssetFromDisk(void) {
+	if (!SecOTAPKIIsSystemTrustd()) return false;
+	SecOTAPKIDeleteOldSupplementalsAssetData();
+	deleteSupplementalsFile("OTAPKIContext.plist");
+	return true;
+}
+uint64_t SecOTAPKIResetCurrentSupplementalsAssetVersion(CFErrorRef *e) {
+	(void)e;
+	uint64_t sys = systemVersion(kSupplementalsVersionKey);
+	SecOTAPKIDeleteSupplementalsAssetFromDisk();
+	return sys;
+}

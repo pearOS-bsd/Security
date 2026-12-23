@@ -40,7 +40,7 @@ static char **expand(int *argc, char **argv) {
 int main(int argc, char **argv) {
 	argv = expand(&argc, argv);
 	const char *host = NULL, *anchor = NULL;
-	int revocation = 0, fetch = 0;	/* -r: add a revocation policy (OCSP, a positive answer is required); -f: the network may be used */
+	int revocation = 0, fetch = 0, verbose = 0;	/* -r: add a revocation policy (OCSP, a positive answer is required); -f: the network may be used */
 	CFMutableArrayRef certs = CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks);
 	for (int i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "-h") && i + 1 < argc) host = argv[++i];
@@ -48,6 +48,7 @@ int main(int argc, char **argv) {
 		else if (!strcmp(argv[i], "agent")) continue;	/* a test launchd puts a program whose last word is "agent" in the Aqua session: asks com.apple.trustd.agent */
 		else if (!strncmp(argv[i], "-w", 2) && argv[i][2]) sleep((unsigned)atoi(argv[i] + 2));	/* -wN: wait N seconds (the daemon is still starting) */
 		else if (!strcmp(argv[i], "-r")) revocation = 1;
+		else if (!strcmp(argv[i], "-v")) verbose = 1;	/* print what SecTrustCopyResult says: EV, CT, revocation checked */
 		else if (!strcmp(argv[i], "-f")) fetch = 1;
 		else if (!strncmp(argv[i], "-R", 2)) { revocation = fetch = 1; if (argv[i][2]) sleep((unsigned)atoi(argv[i] + 2)); }	/* -R[N]: -r -f, and wait N seconds first (the daemon of a test launchd is still starting); one argument because the test launcher passes at most 6 */
 		else if (!strcmp(argv[i], "-a") && i + 1 < argc) anchor = argv[++i];
@@ -90,6 +91,19 @@ int main(int argc, char **argv) {
 		char b[1024];
 		CFStringGetCString(s, b, sizeof b, kCFStringEncodingUTF8);
 		printf("error %ld: %s\n", (long)CFErrorGetCode(err), b);
+	}
+	if (verbose) {
+		CFDictionaryRef r = SecTrustCopyResult(trust);
+		const char *keys[] = { "ExtendedValidation", "CertificateTransparency", "CertificateTransparencyWhiteList", "RevocationChecked", "OrganizationName" };
+		for (unsigned k = 0; r && k < sizeof keys / sizeof *keys; k++) {
+			CFStringRef key = CFStringCreateWithCString(NULL, keys[k], kCFStringEncodingUTF8);
+			CFTypeRef v = CFDictionaryGetValue(r, key);
+			char b[256] = "(none)";
+			if (v && CFGetTypeID(v) == CFBooleanGetTypeID()) snprintf(b, sizeof b, "%s", CFBooleanGetValue(v) ? "true" : "false");
+			else if (v && CFGetTypeID(v) == CFStringGetTypeID()) CFStringGetCString(v, b, sizeof b, kCFStringEncodingUTF8);
+			printf("result %s: %s\n", keys[k], b);
+			CFRelease(key);
+		}
 	}
 	return ok ? 0 : 1;
 }

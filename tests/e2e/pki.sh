@@ -55,6 +55,8 @@ leaf() {	# name subject-CN san extra-args
 }
 leaf good good.pearos.example good.pearos.example "-days 90"
 leaf revoked revoked.pearos.example good.pearos.example "-days 90"
+leaf pin gateway.icloud.com gateway.icloud.com "-days 90"
+leaf pin2 www.apple.com www.apple.com "-days 90"
 leaf expired expired.pearos.example good.pearos.example "-startdate 20240101000000Z -enddate 20240201000000Z"
 openssl ca -batch -config int.cnf -cert int.pem -keyfile int.key -revoke newcerts/2002.pem -crl_reason keyCompromise 2>/dev/null
 cp index.txt newcerts/../int/index.txt; cp int.pem int.key int/
@@ -63,6 +65,6 @@ openssl req -x509 -newkey rsa:2048 -nodes -keyout other-root.key -out other-root
 openssl req -newkey rsa:2048 -nodes -keyout other-leaf.key -out other-leaf.csr -subj "/CN=other.pearos.example" 2>/dev/null
 printf "basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:other.pearos.example\n" > other.ext
 openssl x509 -req -in other-leaf.csr -CA other-root.pem -CAkey other-root.key -CAcreateserial -days 90 -extfile other.ext -out other-leaf.pem 2>/dev/null
-for n in root int good expired revoked other-root other-leaf; do openssl x509 -in $n.pem -outform der -out $n.der; done
+for n in root int good expired revoked pin pin2 other-root other-leaf; do openssl x509 -in $n.pem -outform der -out $n.der; done
 cp int.der "www/$INT"; echo "$INT" > aia-file
 openssl x509 -in good.pem -noout -serial -enddate | tr '\n' ' '; echo; cat int/index.txt
