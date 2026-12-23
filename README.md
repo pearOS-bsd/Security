@@ -41,7 +41,13 @@ a kernel without it.  Details, numbers and open points: `docs/development/TRUSTD
   Apple is still open).
 * User and admin trust settings are not tested.  The system trustd runs as root (no `_trustd` user), without a sandbox.
 * The agent job answers when it runs as root; run as a user it receives no message (open, see the doc).
-* Not in the ISO yet.
+* The anchor set is Apple's open `security_certificates` (158 roots); macOS 26.7.2 has 290 (for example ISRG Root X2 is missing here: the only e2e difference, revoked.badssl.com).  Pinning rules and the Valid database are Apple data files that are not open: empty, as Apple's trustd without them.
+
+## In the image (2026-12-23)
+`iso/build.sh` runs `build.sh` and `install.sh`: `/usr/libexec/trustd`, `/System/Library/Security/Certificates.bundle`, Apple's two job plists in `/usr/libexec/pearos/jobs` (the agent gets `UserName @USER@`, the console user), the account `_trustd` (282, as the Mac) and the vault with the Mac's owners and modes: `/private/var/protected/trustd` (_trustd 755; `valid.sqlite3`), `.../private` (777), `.../private/<UUID>` (0700, per user: `ocspcache.sqlite3`, `caissuercache.sqlite3`).  `tests/install-check.sh ROOT` checks it.  The system job runs as `_trustd` and is started when the Mac's `Security.framework` asks for `com.apple.trustd`.
+
+## End-to-end cases, both ways
+`tests/e2e`: `pki.sh` (root, intermediate, good / expired / revoked leaves, untrusted root, AIA + OCSP URLs), `serve.sh` (OCSP + AIA on the Linux host), `cases.sh` (same script on macOS 26.7.2 and on pearOS), `real.sh` (public chains), `ssrf*.sh`.  `evidence/`: Mac output, pearOS output, diff.  Result: valid, expired, hostname mismatch, untrusted root, AIA fetch, OCSP good / revoked, real chains (apple.com, expired / self-signed / untrusted-root / wrong-host badssl) are identical; only revoked.badssl.com differs (anchor set).  Apple's trustd 26.7.2 refuses to fetch from loopback / link-local / RFC 1918 / reserved literals and from ports other than 80 and 8080 ("skipping SSRF-denied destination", found by decompiling trustd, bucket numbers in `src/trustd/ssrf.c`); ours does the same and the 6 ssrf cases agree.  A macOS client running as root gets no network fetches (observed): run clients as a user there.
 
 ## secd / securityd (keychain): not started
 `SecItemAdd` still answers -25291 (no `com.apple.securityd.xpc`).  What it takes: `keychain/securityd/SecItemServer.c` and friends; the item encryption

@@ -1,0 +1,6 @@
+literal-loopback-80: evaluate: not trusted, result 5, chain 1 ; requests: 0
+literal-rfc1918-80: evaluate: not trusted, result 5, chain 1 ; requests: 0
+name-80: evaluate: TRUSTED, result 4, chain 3 ; requests: 1
+name-8080: evaluate: TRUSTED, result 4, chain 3 ; requests: 1
+name-81: evaluate: not trusted, result 5, chain 1 ; requests: 0
+name-8889: evaluate: not trusted, result 5, chain 1 ; requests: 0

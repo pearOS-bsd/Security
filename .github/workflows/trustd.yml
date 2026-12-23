@@ -1,9 +1,9 @@
 name: trustd
 # trustd built on FreeBSD from Apple's sources (build.sh): it links as a Mach-O program and the root certificates are there.  Running it needs darwinator and
-# the shared cache of an owner's Mac, so that is not done here (tests/run.sh does it on a pearOS VM).
+# the shared cache of an owner's Mac, so that is not done here (tests/e2e/vm.sh does it on a pearOS VM, tests/e2e/mac.sh on the Mac, then the two outputs are compared).
 on:
   push:
-    paths: ['build.sh', 'src/**', 'tests/**', 'compat/**', 'upstream/apple-*/**', 'upstream/security_certificates/**', '.github/workflows/trustd.yml']
+    paths: ['build.sh', 'install.sh', 'launchd/**', 'src/**', 'tests/**', 'compat/**', 'upstream/apple-*/**', 'upstream/security_certificates/**', '.github/workflows/trustd.yml']
   pull_request:
   workflow_dispatch:
 jobs:
@@ -43,6 +43,11 @@ jobs:
             file out/trustd
             /usr/local/llvm21/bin/llvm-objdump --macho --private-header out/trustd | grep -q EXECUTE
             test "$(ls out/Certificates.bundle/Contents/Resources/Anchors | wc -l)" -gt 100
+            # what the image gets: the account _trustd (282), the data vault with the Mac's owners and modes, the two jobs of Apple
+            mkdir -p r/etc && cp /etc/master.passwd /etc/group /etc/passwd /etc/pwd.db /etc/spwd.db r/etc/
+            sh Security/install.sh out "$PWD/r"
+            sh Security/tests/install-check.sh "$PWD/r"
+            for f in Security/tests/e2e/*.sh Security/tests/*.sh; do sh -n "$f"; done
       - uses: actions/upload-artifact@v4
         with:
           name: trustd-x86_64
