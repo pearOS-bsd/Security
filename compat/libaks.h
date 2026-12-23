@@ -19,6 +19,9 @@ typedef uint32_t keybag_state_t;
 #define keybag_state_locked 1
 #define keybag_state_no_pin 2
 #define keybag_state_been_unlocked 4
+/* sizes of AppleKeyStoreDefs.h (private): our choice; aks.c wraps with key + 8 bytes */
+#define APPLE_KEYSTORE_MAX_KEY_LEN 128
+#define APPLE_KEYSTORE_MAX_ASYM_WRAPPED_KEY_LEN 128
 typedef struct aks_ref_key *aks_ref_key_t;
 /* Constants of AppleKeyStore that secd's sources name.  The key class numbers are our own choice (the Mac's are private); they are only compared and stored, never sent to Apple's clients. */
 #ifndef AKS_OPENSSL	/* AKS_OPENSSL: host unit test of src/secd/aks.c, no CoreFoundation there */
