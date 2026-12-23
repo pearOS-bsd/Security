@@ -13,12 +13,22 @@ aia-x509: evaluate: TRUSTED, result 4, chain 3
 ocsp-good: evaluate: TRUSTED, result 4, chain 3
 ocsp-revoked: evaluate: not trusted, result 6, chain 3
 ocsp-revoked: error -67820: “revoked.pearos.example” certificate is revoked
+real-ecc256-badssl-com-ssl: evaluate: not trusted, result 5, chain 2
+real-ecc256-badssl-com-ssl: error -25318: “YE1” certificate is not trusted
+real-ecc256-badssl-com-aia: evaluate: TRUSTED, result 4, chain 4
+real-ecc256-badssl-com-ocsp: evaluate: not trusted, result 5, chain 4
+real-ecc256-badssl-com-ocsp: error -67635: "*.badssl.com","YE1","Root YE","ISRG Root X2" certificates do not meet pinning requirements
 real-expired-badssl-com-ssl: evaluate: not trusted, result 5, chain 3
 real-expired-badssl-com-ssl: error -67818: “*.badssl.com” certificate is expired
 real-expired-badssl-com-aia: evaluate: not trusted, result 5, chain 1
 real-expired-badssl-com-aia: error -25318: “*.badssl.com” certificate is not trusted
 real-expired-badssl-com-ocsp: evaluate: not trusted, result 5, chain 3
 real-expired-badssl-com-ocsp: error -67635: "*.badssl.com","COMODO RSA Domain Validation Secure Server CA","COMODO RSA Certification Authority" certificates do not meet pinning requirements
+real-letsencrypt-org-ssl: evaluate: not trusted, result 5, chain 2
+real-letsencrypt-org-ssl: error -25318: “YE1” certificate is not trusted
+real-letsencrypt-org-aia: evaluate: TRUSTED, result 4, chain 4
+real-letsencrypt-org-ocsp: evaluate: not trusted, result 5, chain 4
+real-letsencrypt-org-ocsp: error -67635: "letsencrypt.org","YE1","Root YE","ISRG Root X2" certificates do not meet pinning requirements
 real-revoked-badssl-com-ssl: evaluate: not trusted, result 6, chain 2
 real-revoked-badssl-com-ssl: error -67820: “revoked.badssl.com” certificate is revoked
 real-revoked-badssl-com-aia: evaluate: not trusted, result 6, chain 4

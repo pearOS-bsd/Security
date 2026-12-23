@@ -12,3 +12,10 @@ Everything under `upstream/` is unmodified source of other open projects, copied
 | `upstream/apple-Security` | apple-oss-distributions/Security, tag `Security-61901.120.67` | `97c3a429` | APSL 2.0 (file headers, `OSX/APPLE_LICENSE`) | unmodified subset: `trust`, `base`, `header_symlinks`, `OSX/{utilities,libsecurity_asn1,sec/{Security,ipc,os_log}}`, `keychain/{headers,securityd,SecureObjectSync/*.h}`, `sectask/SystemEntitlements.h`; test folders and files over 1 MB left out; added 2026-12-15 round 3: `Analytics`, `OSX/sec/SharedWebCredential`, `tests/secdmockaks` (Apple's mock key store, the reference for the AKS calls) |
 | `upstream/apple-libDER` | apple-oss-distributions/Security, tag `Security-57740.60.18`, `OSX/libsecurity_keychain/libDER` | `db455f62` | APSL 2.0 | the last published libDER (current releases ship without it) |
 | `upstream/security_certificates` | apple-oss-distributions/security_certificates, tag `security_certificates-55349.120.10` | `b313971b` | certificates of their CAs; the README is Apple's | `certificates/roots` |
+
+## Public sources of the anchors, checked 2026-12-23 (nothing imported)
+The Mac's 290 anchors were compared by SHA-256 with public lists (`tests/e2e/evidence/anchors-mac-26.7.2.txt`): Mozilla's included roots and public intermediates as the CCADB publishes them
+(PEM reports, Mozilla data MPL-2.0), the NSS bundle of curl.se (MPL-2.0 data), and crt.sh by fingerprint (public CT data).  All 158 of Apple's open `security_certificates` are in the Mac's set (no root
+is only ours).  Of the 132 anchors that are only on the Mac, 51 can be had publicly (22 from the CCADB intermediate report, 34 from crt.sh, 5 in both), 28 are listed in the CCADB without a
+certificate we fetched, 53 are not public (Apple's own: the 11 `Test Apple Platform ...` and 2 test roots, Apple RCS / Sensor Provenance / Bootstrap roots, others).  They are NOT imported: their role (type
+`custom`, limited to Apple policy OIDs, or `test-*`) comes only from Apple's `Anchors.plist`; a plain copy would be trusted for TLS, which is wider than Apple.  They come from the owner's Mac (macdeps).

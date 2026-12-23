@@ -1,0 +1,2 @@
+# pearOS with the Mac's anchors + Valid database (valid.sqlite3 of the Mac, version 71) against macOS 26.7.2: identical
+no difference (58 lines)

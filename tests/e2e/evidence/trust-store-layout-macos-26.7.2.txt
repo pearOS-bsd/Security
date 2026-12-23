@@ -1,0 +1,29 @@
+# Where macOS 26.7.2 keeps the trust store (observed on the Mac VM, 2026-12-23).  Facts written by us; no Apple file is copied into this repository.
+
+/System/Library/Security/Certificates.bundle/Contents/Resources     (sealed system volume; the trust store of the OS image)
+    Anchors/<SHA-256 of the DER>.cer   290 files                    the anchors (DER)
+    Anchors.plist                      286 keys                      anchor table: key = hex SHA-1 of the normalized subject, value = [ {type, oids, sha2, spki-sha2} ]
+                                                                     types: system 158 (all of Apple's open security_certificates), custom 119, platform (11 of the system ones are also platform),
+                                                                     test-system / test-platform 11, test-custom 2 (ignored: SecAnchorCache allowTestAnchors = false)
+    EVRoots.plist                      33 EV policy OIDs -> root SPKI hashes
+    CertificatePinning.plist, TrustedCTLogs.plist, TrustedCTLogs_nonTLS.plist, AppleCertificateAuthorities.plist, AnalyticsSamplingRates.plist
+    certsIndex.data, certsTable.data, manifest.data                  lookup tables of the asset format (SecOTAPKI: the anchor lookups)
+    AssetVersion.plist                 VersionNumber 2026062400, PKITrustStoreAssetsVersion 1.2.9, MobileAssetContentVersion 1013
+    ValidUpdate.plist                  Version 46, Format 3, Generation 7        the Valid snapshot below
+    valid.sqlite3                      12 MB                         snapshot of the Valid database (revocation data), copied into the vault by trustd when newer
+    TrustStore.html                    the list Apple publishes
+/System/Library/Keychains/SystemRootCertificates.keychain, SystemTrustSettings.plist, X509Anchors       the legacy form (SecTrustStore of old clients), 342 KB
+/System/Library/AssetsV2/com_apple_MobileAsset_PKITrustStore/purpose_auto/<hash>.asset/.AssetData       the over-the-air asset (VersionNumber 2024051501: OLDER than
+                                                                     the bundle, so the bundle is used: OTATrustUtilities.m ShouldInitializeWithTrustStoreAutoAsset needs asset_version > system_version);
+                                                                     it has no Anchors/ folder, only the keychain + tables
+/private/var/protected/trustd/                                        _trustd 755: valid.sqlite3 (75 MB, version 71 from the snapshot's 46: updated from valid.apple.com every 10800 s),
+                                                                     pinningrules.sqlite3, AutoAsset.plist, SupplementalsAssets/ (OTAPKIContext.plist, TrustedCTLogs*.plist ...), valid-downgrade
+/private/var/protected/trustd/private/                                 root 777: Admin.plist, CARevocation.plist, per-user <UUID>/ (ocspcache, caissuercache), TrustStore.sqlite3 (user/admin trust settings)
+
+# How trustd loads it (upstream/apple-Security/trust/trustd/OTATrustUtilities.m, SecAnchorCache.m, SecCertificateSource.c)
+ 1. SecOTAPKIRef: bundle path kSecSystemTrustStoreBundlePath = /System/Library/Security/Certificates.bundle; the PKITrustStore asset replaces it only when its VersionNumber is higher.
+ 2. anchor table = Anchors.plist (SecOTAPKICopyConstrainedAnchorLookupTable); a certificate is read from Anchors/<sha2>.cer by the sha2 of a record (SecTrustStoreAssetCopyResourceContents).
+ 3. SecAnchorCache anchorRecordsPermitttedForPolicy: a policy that does not use constrained anchors takes "system" records (no oids, or the policy among the oids); constrained policies take
+    "custom" records whose oids contain the policy; Apple policies take "platform"; test types never.  So a custom anchor is no anchor for TLS.
+ 4. Valid: ValidUpdate.plist (Version/Format/Generation) + valid.sqlite3 of the bundle are the snapshot (SecRevocationDb.c, the local asset update): copied into the vault when newer than the vault's
+    database; after that the network update (https://valid.apple.com, every 3 h) brings version 46 -> 71.
