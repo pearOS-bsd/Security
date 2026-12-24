@@ -1,0 +1,49 @@
+name: csparser
+# csparser.bundle (the code requirement parser of Security.framework) built on FreeBSD from Apple's sources, then compared with Apple's own bundle on a Mac runner
+# (tests/csparser/run.sh: every entry of the plugin table on the corpus).  The Security.framework calls on pearOS need a pearOS VM: tests/csparser/README.md.
+on:
+  push:
+    paths: ['csparser/**', 'securityd/**', 'tests/csparser/**', 'upstream/apple-Security/**', 'compat/**', 'install.sh', '.github/workflows/csparser.yml']
+  pull_request:
+  workflow_dispatch:
+jobs:
+  grammar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh tests/csparser/grammar.sh
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: Security }
+      - uses: actions/checkout@v4
+        with: { repository: pearOS-bsd/dyld, path: dyld }
+      - name: Build on FreeBSD
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.3"
+          usesh: true
+          run: |
+            pkg install -y git python3 perl5 llvm21 sqlite3
+            export PATH="/usr/local/llvm21/bin:$PATH"
+            H=dyld/tools/sdk
+            sh $H/fetch-sources.sh /root/oss && sh $H/build-migcom.sh /root/oss && sh $H/gen-headers.sh /root/oss/inc && sh $H/assemble-sdk.sh /root/oss
+            sh Security/securityd/fetch-sources.sh /root/oss
+            sh Security/csparser/build.sh "$PWD/out"
+            /usr/local/llvm21/bin/llvm-nm -gU out/csparser.bundle/Contents/MacOS/csparser
+            mkdir -p r/etc && cp -R out/csparser.bundle r/ && test -f r/csparser.bundle/Contents/Info.plist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: csparser-x86_64
+          path: out/csparser.bundle
+  compare:
+    needs: build
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: csparser-x86_64, path: csparser.bundle }
+      - name: Our bundle against Apple's
+        run: chmod 755 csparser.bundle/Contents/MacOS/csparser && sh tests/csparser/run.sh csparser.bundle "$PWD/out"

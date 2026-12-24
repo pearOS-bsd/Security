@@ -22,6 +22,13 @@ chown 0:0 "$V"; chmod 755 "$V"
 chown 282:282 "$V/trustd" 2>/dev/null || echo "NOTE: could not chown $V/trustd to 282 (not root?)"; chmod 755 "$V/trustd"
 chown 0:0 "$V/trustd/private" 2>/dev/null || true; chmod 777 "$V/trustd/private"
 
+# csparser.bundle (csparser/build.sh), when it was built: the code requirement parser that Security.framework loads from its PlugIns folder, at Apple's path.  Without it
+# SecRequirementCreateWithString answers -50 (the framework's PlugIns link to Versions/Current/PlugIns is part of the image's layout)
+if [ -d "$O/csparser.bundle" ]; then
+	P="$R/System/Library/Frameworks/Security.framework/Versions/A/PlugIns"
+	mkdir -p "$P"; rm -rf "$P/csparser.bundle"; cp -R "$O/csparser.bundle" "$P/"
+fi
+
 # authd (build-authd.sh), when it was built: Apple's authorization daemon (the XPC service com.apple.authd of Security.framework, root, on demand) and its rights database source.
 # The Mac has the program inside Security.framework (authd.xpc); pearOS' Security.framework is the Mac's, so the program is /usr/libexec/authd and launchd gets a job for the name.
 # authd makes /var/db/auth.db (the Mac's path and schema) from authorization.plist at its first start (Apple's file of the open source, the same rights and rules as the Mac's)

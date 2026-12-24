@@ -89,3 +89,6 @@ Stand-ins (ours, `src/securityd/`): no tokend, no keybag, no stasher agent, iner
 
 ## Legacy securityd, complete round (2026-12-23, `feat/securityd-full`)
 User keybag (`src/securityd/keybag.c` over libaks; host test `tests/keybag-test.sh` links the user space key store), the keychain stasher agent (`src/stasher`, `build-stasher.sh`), `_SecProtectLoginKeychainWithDP` from the feature flag, no daemonising under our launchd, `tests/kcfull.c` (scenarios against the Mac's output in `tests/kcfull.expected`), `tests/sentinel-interpose.c` (test aid).  Status, evidence and what is open (system keychain, SecCode of signed clients, power events): docs `development/SECURITYD-LEGACY.md`, section "Complete securityd".
+
+## csparser.bundle (code requirement parser)
+`Security.framework` loads the parser of code requirements from `PlugIns/csparser.bundle`; without it `SecRequirementCreateWithString` answers -50 and securityd aborts on the first new keychain item.  It is built here from Apple's open source (`sh csparser/build.sh OUT`, after `build.sh`'s header tree and `securityd/fetch-sources.sh`), installed at Apple's path by `install.sh`, and compared with Apple's own bundle (`tests/csparser/`): same requirement blobs and same error strings on 1690 strings.  Same export (`_findAntlrPlugin`) and same four libraries as Apple's; x86_64 only.

@@ -24,6 +24,11 @@ st() { stat -f "%u:%g %Lp" "$1" 2>/dev/null || stat -c "%u:%g %a" "$1" 2>/dev/nu
 [ "$(st $V)" = "0:0 755" ] && ok "$V root:wheel 755" || bad "$V: $(st $V)"
 [ "$(st $V/trustd)" = "282:282 755" ] && ok "$V/trustd _trustd:_trustd 755" || bad "$V/trustd: $(st $V/trustd)"
 [ "$(st $V/trustd/private)" = "0:0 777" ] && ok "$V/trustd/private root:wheel 777" || bad "$V/trustd/private: $(st $V/trustd/private)"
+# csparser.bundle: the code requirement parser of Security.framework (CSPARSER=1 makes it required)
+P="$R/System/Library/Frameworks/Security.framework/Versions/A/PlugIns/csparser.bundle/Contents"
+if [ -d "${P%/Contents}" ] || [ -n "$CSPARSER" ]; then
+	[ -x "$P/MacOS/csparser" ] && [ -f "$P/Info.plist" ] && ok "Security.framework PlugIns/csparser.bundle" || bad "csparser.bundle missing"
+fi
 # checkpw: the password check of authd
 if [ -x "$R/usr/libexec/authd" ]; then
 	for m in pam_opendirectory pam_permit; do [ -f "$R/usr/lib/pam/$m.so.2" ] && ok "/usr/lib/pam/$m.so.2" || bad "/usr/lib/pam/$m.so.2 missing"; done
