@@ -1,0 +1,62 @@
+# macOS 26.7.2 (Apple's trustd) = pearOS with tools/certbundle.py's bundle, no file of a Mac (diff empty), 2026-12-24
+real-extended-validation-badssl-com-ssl: evaluate: not trusted, result 5, chain 3
+real-extended-validation-badssl-com-ssl: error -67818: “extended-validation.badssl.com” certificate is expired
+real-extended-validation-badssl-com-aia: evaluate: not trusted, result 5, chain 1
+real-extended-validation-badssl-com-aia: error -25318: “extended-validation.badssl.com” certificate is not trusted
+real-extended-validation-badssl-com-ocsp: evaluate: not trusted, result 5, chain 3
+real-extended-validation-badssl-com-ocsp: error -67635: "extended-validation.badssl.com","DigiCert SHA2 Extended Validation Server CA","DigiCert High Assurance EV Root CA" certificates do not meet pinning requirements
+real-extended-validation-badssl-com-ev: evaluate: not trusted, result 5, chain 3
+real-extended-validation-badssl-com-ev: error -67635: "extended-validation.badssl.com","DigiCert SHA2 Extended Validation Server CA","DigiCert High Assurance EV Root CA" certificates do not meet pinning requirements
+real-extended-validation-badssl-com-ev: result ExtendedValidation: (none)
+real-extended-validation-badssl-com-ev: result CertificateTransparency: (none)
+real-extended-validation-badssl-com-ev: result CertificateTransparencyWhiteList: (none)
+real-extended-validation-badssl-com-ev: result RevocationChecked: (none)
+real-extended-validation-badssl-com-ev: result OrganizationName: (none)
+real-github-com-ssl: evaluate: TRUSTED, result 4, chain 3
+real-github-com-aia: evaluate: TRUSTED, result 4, chain 3
+real-github-com-ocsp: evaluate: TRUSTED, result 4, chain 3
+real-github-com-ev: evaluate: TRUSTED, result 4, chain 3
+real-github-com-ev: result ExtendedValidation: (none)
+real-github-com-ev: result CertificateTransparency: true
+real-github-com-ev: result CertificateTransparencyWhiteList: (none)
+real-github-com-ev: result RevocationChecked: true
+real-github-com-ev: result OrganizationName: (none)
+real-letsencrypt-org-ssl: evaluate: not trusted, result 5, chain 2
+real-letsencrypt-org-ssl: error -25318: “YE1” certificate is not trusted
+real-letsencrypt-org-aia: evaluate: TRUSTED, result 4, chain 4
+real-letsencrypt-org-ocsp: evaluate: not trusted, result 5, chain 4
+real-letsencrypt-org-ocsp: error -67635: "letsencrypt.org","YE1","Root YE","ISRG Root X2" certificates do not meet pinning requirements
+real-letsencrypt-org-ev: evaluate: not trusted, result 5, chain 4
+real-letsencrypt-org-ev: error -67635: "letsencrypt.org","YE1","Root YE","ISRG Root X2" certificates do not meet pinning requirements
+real-letsencrypt-org-ev: result ExtendedValidation: (none)
+real-letsencrypt-org-ev: result CertificateTransparency: (none)
+real-letsencrypt-org-ev: result CertificateTransparencyWhiteList: (none)
+real-letsencrypt-org-ev: result RevocationChecked: (none)
+real-letsencrypt-org-ev: result OrganizationName: (none)
+real-www-apple-com-ssl: evaluate: TRUSTED, result 4, chain 3
+real-www-apple-com-aia: evaluate: TRUSTED, result 4, chain 3
+real-www-apple-com-ocsp: evaluate: TRUSTED, result 4, chain 3
+real-www-apple-com-ev: evaluate: TRUSTED, result 4, chain 3
+real-www-apple-com-ev: result ExtendedValidation: true
+real-www-apple-com-ev: result CertificateTransparency: true
+real-www-apple-com-ev: result CertificateTransparencyWhiteList: (none)
+real-www-apple-com-ev: result RevocationChecked: true
+real-www-apple-com-ev: result OrganizationName: Apple Inc.
+real-www-digicert-com-ssl: evaluate: TRUSTED, result 4, chain 3
+real-www-digicert-com-aia: evaluate: TRUSTED, result 4, chain 3
+real-www-digicert-com-ocsp: evaluate: TRUSTED, result 4, chain 3
+real-www-digicert-com-ev: evaluate: TRUSTED, result 4, chain 3
+real-www-digicert-com-ev: result ExtendedValidation: true
+real-www-digicert-com-ev: result CertificateTransparency: true
+real-www-digicert-com-ev: result CertificateTransparencyWhiteList: (none)
+real-www-digicert-com-ev: result RevocationChecked: true
+real-www-digicert-com-ev: result OrganizationName: DigiCert, Inc.
+real-www-paypal-com-ssl: evaluate: TRUSTED, result 4, chain 3
+real-www-paypal-com-aia: evaluate: TRUSTED, result 4, chain 3
+real-www-paypal-com-ocsp: evaluate: TRUSTED, result 4, chain 3
+real-www-paypal-com-ev: evaluate: TRUSTED, result 4, chain 3
+real-www-paypal-com-ev: result ExtendedValidation: true
+real-www-paypal-com-ev: result CertificateTransparency: true
+real-www-paypal-com-ev: result CertificateTransparencyWhiteList: (none)
+real-www-paypal-com-ev: result RevocationChecked: true
+real-www-paypal-com-ev: result OrganizationName: PayPal, Inc.
