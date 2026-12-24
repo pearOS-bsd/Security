@@ -28,3 +28,8 @@ The note of 2026-12-23 compared only `certificates/roots` with the Mac and count
 derived parts are under the APSL 2.0 (marked `APSL-2.0 AND BSD-2-Clause` in the four new files; the three older ones still say BSD-2-Clause: the owner decides whether to mark them the same or to rewrite them; `iso/licenses/audit.sh`).
 Files compiled as they are from `upstream/apple-Security/trust/trustd` (CertificateTransparency.m, SecTrustStoreServer.m, SecTrustExceptionResetCount.m, trustdFileLocations.m, trustdFileHelper/*.m) stay in `upstream/` unmodified;
 `compat/foundation_additions.h`, `compat/nsurlsession_decl.h`, `compat/Foundation/NSXPCConnection*.h`, `compat/tls_types.h` are our own declarations of public Foundation / CoreTLS API (BSD-2-Clause).
+
+## csparser.bundle (2026-12-24)
+Built by `csparser/build.sh` from `upstream/apple-Security`, all unmodified: `OSX/lib/plugins/csparser.cpp`, `OSX/libsecurity_codesigning` (`antlrplugin`, the generated `RequirementLexer`/`RequirementParser`, `requirement`, `reqmaker`, `cserror`, `csutilities`; APSL 2.0), `OSX/libsecurity_utilities`, `OSX/libsecurity_cdsa_utilities`, `OSX/utilities` (APSL 2.0).
+The ANTLR 2.7.7 C++ runtime and generator are in `OSX/libsecurity_codesigning/antlr2` (Terence Parr, public domain, `LICENSE.txt`: credit asked, headers kept).  `antlr.jar` there is the generator as Apple publishes it; the build does not run it (the generated sources are Apple's), `tests/csparser/grammar.sh` does, to check them against `requirements.grammar`.
+Ours (BSD-2-Clause): `csparser/{build.sh,Info.plist,version.plist,compat}`, `tests/csparser`.

@@ -1,0 +1,1690 @@
+
+ 
+;
+always
+true
+never
+false
+notarized
+legacy
+always;
+always ; ;
+always never
+identifier com.apple.finder
+identifier = com.apple.finder
+identifier == "com.apple.finder"
+identifier "a b"
+identifier ""
+identifier
+identifier 5
+identifier a.5.b
+identifier a.
+identifier a..b
+identifier H"00"
+identifier "a\\"b"
+identifier "a\\b"
+identifier "unterminated
+identifier "multi\nline"
+identifier "ünÃ®code ð"
+Ã©
+\xc0
+\xff
+a\x00b
+identifier "\x00"
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+cdhash = H"0123456789abcdef0123456789ABCDEF01234567"
+cdhash H"0123456789abcdef0123456789ABCDEF012345"
+cdhash H"0123456789abcdef0123456789ABCDEF012345670"
+cdhash H""
+cdhash H"0123456789abcdef0123456789ABCDEF0123456700"
+cdhash "0123456789abcdef0123456789ABCDEF01234567"
+cdhash /a/b
+platform 1
+platform = 14
+platform 99999999999
+platform x
+platform -1
+anchor apple
+anchor apple generic
+anchor generic apple
+anchor apple iPhoneDistribution
+anchor apple "named one"
+anchor trusted
+certificate trusted
+cert trusted
+certificate leaf trusted
+certificate root trusted
+certificate 1 trusted
+certificate -1 trusted
+cert - 2 trusted
+anchor H"0123456789abcdef0123456789ABCDEF01234567"
+anchor = H"0123456789abcdef0123456789ABCDEF01234567"
+certificate leaf = H"0123456789abcdef0123456789ABCDEF01234567"
+certificate root H"0123456789abcdef0123456789ABCDEF01234567"
+certificate 2 = H"0123456789abcdef0123456789ABCDEF01234567"
+certificate anchor trusted
+certificate x trusted
+certificate leaf
+certificate
+anchor
+certificate leaf = /nonexistent/cert.der
+certificate leaf = "/nonexistent/cert.der"
+certificate leaf = cert.der
+certificate leaf = /tmp/cspcert
+anchor "/tmp/cspcert"
+certificate leaf[subject.CN] = "Apple"
+certificate leaf[subject.OU] = ABCDE12345
+certificate 1[field.1.2.840.113635.100.6.2.6] exists
+certificate leaf[field.1.2.840.113635.100.6.1.13]
+certificate leaf[extension.2.5.29.15] /* */ exists
+certificate leaf[policy.1.2.3] absent
+certificate leaf[timestamp.1.2.840.113635.100.6.1.33] >= timestamp "20190101000000Z"
+certificate leaf[field.] exists
+certificate leaf[field.abc] exists
+certificate leaf[field.1] exists
+certificate leaf[field.3.1] exists
+certificate leaf[bogus] exists
+certificate leaf[] exists
+certificate leaf["subject.CN"] = x
+anchor[subject.CN] = x
+anchor apple[subject.CN]
+info[CFBundleVersion] = "1.0"
+info [CFBundleVersion] >= 2
+info["a key"] ~ abc
+info[x] = *abc
+info[x] = abc*
+info[x] = *abc*
+info[x] = *
+info[x] = **
+info[x] < 1
+info[x] > 1
+info[x] <= 1
+info[x] => 1
+info[x] = 0x0123
+info[x] = 0x012
+info[x] = 0x
+info[x] exists
+info[x] absent
+info[x]
+info[x] == y
+info[x] =
+info exists
+info[x.y.z] = a.b.c
+info[5] = 5
+entitlement["com.apple.security.app-sandbox"] exists
+entitlement[com.apple.security] = *a*
+entitlement["x"] absent
+entitlement["x"] = timestamp "20200101000000Z"
+entitlement["x"] < timestamp "20200101000000Z"
+info[x] > timestamp "20200101000000Z"
+info[x] <= timestamp "20200101000000Z"
+info[x] == timestamp "bad"
+info[x] = timestamp ""
+info[x] >= timestamp 20200101
+info[x] = "timestamp"
+info[x] = timestamp
+(anchor apple)
+((always))
+(always
+always)
+()
+(com.apple.named)
+("named requirement")
+(identifier)
+!always
+! ! never
+!(a)
+not always
+always and never or true and false
+always or never and true or false
+always and (never or true) and false
+always and
+or always
+always or or never
+AND
+Always
+# comment\nalways
+always # comment
+always // comment
+always /* comment */
+always /* comment
+always /* a * b ** c */ and never
+/**/always
+\talways\r\n
+always\nand\n"
+designated => anchor apple
+host => always
+guest => never
+library => true
+plugin => false
+1 => always
+99 => never
+0 => always
+designated => always host => never
+designated => always; designated => never
+designated => always; library => never;
+designated => (always) or never
+designated =>
+=> always
+bogus => always
+designated = always
+host => always extra
+/usr/bin/true
+"always"
+42
+-
+*
+=
+[
+.
+@
+$
+{
+H"
+'a'
+0xab
+identifier a and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = "Q6L2SF6YDW"
+identifier "com.apple.Safari" and anchor apple
+((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((always))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always and always
+identifier "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+library => achor apple "*" or (certificate 1[timestamp.1.2.3] >= 0x0a0b) or anchor trusted
+notarized and true
+legacy
+cdh[ash H"0123456789abcdef0123456789ABCDEF01234567"
+legacy
+library => identifier == "q s"; plugin => (x.1); guest => anchor trusted;
+anchor apple "*" or anchor apple gener)ic
+anchor apple ""
+anchor apple
+anchor ap]ple generic
+plugin => certificate -1[field.1.2.3] exists or info[x] < 0x0a0b designated => certificate 1 H"0123456789abcdef0123456789ABCDEF01234567" or always host => always
+!entitlement[x] > timestamp "x" or entitlement[com.apple.k] > timestamp "x"
+(cdhash H"0123456789abcdef0123456789ABCEF
+platform 11
+platform 7 and notarized
+library => (certificate 0 trusted and anchor apple and anch!or apple generic) or cdhash H"0123456789abcdef01234/56789ABCDEF01234567";
+certificate -1 trusted
+legacy
+certificate leaf =H"0123456789abcdef0123456789ACDEF01234567"
+notarized
+7 => cdhash H"0123456789abcdef0123456789ABCDEF01234567";
+(legacy and (anchor trusted or cdhash H"0123456789abcdef0123456]789ABCDEF01234567") and true) and !certificate 1[field.2.5.29.32.0] absent
+true
+(true)
+(never and ("*") and 
+plugin => notarized 7 => false; library => cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+(certificate -1[subject.CN] )
+entit
+notarized or (never and certificate root[subject.CN] <= x.1*) or (legacy and false and (certificate -1 H"0123456789abcdef0123456789ABCDEF01234567"))
+certificate 2 = H"0123456789abcdef0123456789ABCDEF01234567"
+host => ancho apple com.apple.x 7 => identifier com.apple.x; host => anchor apple x.1 and false;
+identifier == "" or false or !!certificate root[field.2.5.29.32.0] exists
+!(anchor apple "")
+inf[x] <= timestamp "20200101000000Z"
+certificate leaf trusted
+plugin => !entitlement[x] absent; plugin => anchor trusted
+an-chor apple x.1
+certificate 0 trusted
+(!legacy) and platform 2
+(.1)
+plugin => platform 1; guest => always;
+info[CFBundleVersion] 
+certificate -1["subject.O"] exis and ts or certificate 2 H"0123456789abcdef0123456789ABCDEF01234567"
+anchor apple generic
+anchor apple
+guest => neer plugin => certificate 2 H"0123456789abcdef0123456789ABCDEF01234567" and certificate 2 trsted and identifier == "*"; host => never;
+true
+certificate 0 trusted
+an=chor apple a
+anchor apple
+library => false and identifier "q s" and anchor apple;
+n
+certificate 1 = H"0123456789abcdef0123456789ABCDEF01234567" or (never)
+anchor apple generic
+!inf[CFBundlVersion] absent
+library => identifier == ""; 7 => anchor trusted and !anchor trusted guest => anchor trusted and true and entitlement[CFBundleVersion] 
+(anchor apple generic)
+anchor= apple)
+certificate 0 H"0123456789abcdef0123456789ABCDEF01234567" and legacy
+("q s")
+host => notarized plugin => certificate lef = H"0123456789abcdef0123456789ABCDEF01234567" or never or (info[com.apple.k] exists) designated => cdhash H"01 and 23456789abcdef0123456789ABCDEF01234567" and certificate leaf[policy.1.3.6.1]  and platform 29;
+(com.apple.x)
+anchor trusted and certificate 2 trusted and notarized
+(anchor trusted) or l
+info[x] exists
+7 => true or identifier "q s" or !entitlement["k"]  guest => !legacy;
+platorm 26
+always
+identifier == "*" or true
+always
+designated => !legacy;
+true or info["k"]  or identifier = ""
+!neve
+identifier == com.apple.x
+certificate 1 H"0123456789abcdef0123456789ABCDEF01234567" or (!certificate 1 trusted)
+plugin => certificate leaf H"0123456789abcdef0123456789ABCDEF01234567" and notarized and anchor trusted plugi
+(notarized) or anchor apple generic
+false or info[com.apple.k] absent or ("*")
+!certificate root[subject.OU] absent or inf
+true or (anchor trusted or !notarized or legacy)
+7 => certificate -1 H"0123456789abcdef0123456789ABCDEF01234567" and anchor apple "" and platform 18
+(!anchor trusted" or identifier a)
+legacy or legacy or anchor trusted
+!false and notarized
+certificate 0 = H"0123*456789abcdef0123456789ABCDEF01234.567"
+designated => never host => (false); designated => (true)
+!anchor apple
+identifier "" or cdhash H"012=3456789abcdef0123456789ABCDEF01234567"
+!true
+notarized
+designate => true;
+!identifier = "" and identifier == a
+!!certificate root[subject.OU] 
+!(true or leay)
+legacy and !identifier "" and (notarized)
+library => ("q s"); plugin => false host => info["k"] 
+nev/er
+!true
+(anchor trusted and !legacy and info[com.apple.k] >= timestamp "20500101000000Z")
+platform 3 or anchor aple com.a and pple.x
+designated => (certificate 0 trusted) and !anchor apple
+anchor apple ""
+legacy and anchor apple
+anchor trusted
+false
+gues => cdhash H"0123456789abcdef0123456789ABCDEF01234567" guest => entitlement["k"] 
+(never and !cdhash H"0123456789abcdef0123456789ABCDEF01234567" and info[com.apple.k] ) or ((x.1)) or !anchor apple generic
+identifier ""
+alwys
+!cdhash H"0123456789abcdef0123456789ABCDEF01234567" or !anchor apple generic or false
+host => notarized and !certificate root trusted and certificate -1[subject.OU] exists; library => (anchor apple generic);
+false or always or (notarized 
+legacy and certificate 1 trusted and true
+identifier = x.1
+
+library => certificate 0[timestamp.1.2.3] >= "q s"
+anchor apple A1.b2 or true
+
+(entitlement[CFBundleVersion] absent and !("*"))
+never
+designated => c
+!certificate 2 H"0123456789abcdef0123456789ABCDEF01234567" or anchor trusted or false
+info[x] exists and !(x.1) and !true
+(anchor apple 1generc)
+true
+plugin => true; host => true; library => !(a) or ("")
+true or alw and ays
+(A1.b2)
+entitlement[com.apple.k] absent or legacy or entitlement[CFBundleVersion] <= *0x0a0b
+true or anchor 
+designated => true and anchor apple "q s" and !notarized; 7 => legacy;
+true or cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+(legacy or entitlement[x]  or 
+(anchor apple com.apple.x)
+cdhash H"0123456789abcdef0123456789ABCDEF01234567" and anchor apple generic and platform 19
+7 => (anchr trusted); designated => always or (A1.b2)
+entitlement[com.apple.k] absent and never and never
+false
+identifier == a or info[com.apple
+always and anchor apple "" and anchor apple x.1
+plugin => cdhash H"0123456789abcdef0123456789ABCDEF01234567" plugin => !notarized and !certificate leaf[extension.1.2.840.113635.100.6.1.13] exists and notarized designated => !false;
+!never and 
+!false and never and (anchor apple and ("*"))
+("")
+f
+designated => certificate 0 H"0123456789abcdef0123456789ABCDEF01234567" or (true)
+anchor trusted
+eve
+anchor apple generic
+false
+designated = anchor apple generi
+platform 24 or certificate 0 trusted or anchor trusted
+anchor apple com.apple.x
+)true
+!!never
+host => entitlement[x]  library => anchor apple generic or notarized;
+anchorapple generic or (com.apple.x)
+certificate -1 trusted and anchor trusted and certificate 0 trusted
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+entitlement[x] exists 
+host => entitlement[CFBundleVersion] exists host => anchor apple;
+!!info[com.apple.k]  or !cdhash H"0123456789abcdef0123456789ABCDEF01234567" or (certificate -1 trusted and cdhash H"0123456789abcdef0123456789ABCDEF01234567" and !always)
+certificate -1 = H"0123456789abcdef0123456789ABCDEF01234567" 1and !certificate -1 = H"0123456789abcdef0123456789ABCDEF0123467"
+certificate 0[subject.CN] absent
+anchor apple
+host => !anchor apple and p
+false or certificate leaf["subject.O"] exists or !true
+anchor apple and !!certificate 1 H"0123456789abcdef0123456789ABCDEF01234567" and info["k"] exists
+tru0xe and anchor apple "q s
+!notarized
+host => true and always and anchor trusted guest => entitlement["k"] exists; guest => (A1.b2);
+anchor 
+anchor apple "q s"
+true
+legac=>
+library => never; library => !(x.1)
+certificate root = H"0123456789abcdef0123456789ABCDEF01234567" and always and platform 9
+anchor trus"ted an ("")
+!!("*")
+anchor apple generic
+host => anchor ap
+info[CFBundleVersion] exists or (!false or anchor apple A1.b2 or true)
+(info[com.apple.k] exists)
+anchor appl a
+(notarized or platform 19)
+library => entitlement[CFBundleVersion] == *0x0a0b* library => false or identifier = "q s" or false;
+ev
+certificate leaf[subject.OU] >= timestamp "20500101000000Z" and certificate 1[subject.CN] == *0x0a0b* and ("q s")
+anchor trusted
+anchor appl
+designated => true
+false
+certificate -1[timestamp.-1.2.3] exists
+notarized
+!legacy
+plugin => certificate 0[timestamp.1.2.3] absent; guest => notarized and anchor apple x.1 and false designated => notarized o
+!legacy or anchor trusted
+always or certificate -1 trusted
+!legacy
+info["k"] exists and true
+guest => info[x] <= timestamp "x";
+(anchor apple generc)
+anchor trusted
+certificate root[extension.1.2.840.113635.100.6.1.13] < *0x0a0b
+nexvr
+plugin => platform 28 plugin => identifier "";
+anchor trusted and identifier == ""
+entitlement[com.apple.k] abs)ent and anchor apple generic
+certificate leaf[extension.1.2.840.113635.100.6.1.13]  and !anchor apple a and info[CFBundleVersion] absent
+identifier == ""
+plugin => !identifier x.1; library => anchor apple A1.b2 oranchor apple generic;
+(certificate 1 H"0123456789abcdef0123456789ABCDEF01234567")
+!anchor trusted
+(!false) and entitlment["k"] >= timestamp "20500101000000Z"
+anchor apple generic or (a) or (certificate -1 H"0123456789abcdef0123456789ABCDEF01234567" and platform 7)
+7 => anchor apple or anchor trusted or entitlement[com.apple.k] <= timestamp "20500101000000Z"; guest => always;
+(!"*")
+anchor apple generic
+info[x] > timestamp "200101000000Z" or platform 17 or platform 19
+!en
+library => anchor trusted guest => info[x] >= *0x0a0b 7 => false;
+("*")
+anch
+true
+legacy
+host => never or platform 11 or entitlement[x] > timestamp "20500101000000Z" d
+((com.apple.x) or (anchor trusted))
+!!platform 11
+((cdhash H"0123456789abcdef012345678
+anchor trusted
+library => identifier "" library => anchor apple a and (A1.b2); host => (anchor apple) or true
+legacy and anchor apple
+true and !notarized and notarized
+((cdhash H"0123456789abcdef0123456789ABCDEF01234567"))
+)
+guest => true;
+platform 25 and !certificate 1 trusted and !anchor apple generic
+!identifier = x..1
+identifier == A1.b2 and (anchor apple x.1 and notarized and (cdhash H"0123456789abcdef0123456789ABCDEF01234567")) and identifier == A1.b2
+!false or anchor trusted
+ho
+!entitlement[com.apple.k] exists
+certificate root = H"0123456789abcdef0123456789ABCDEF01234567"
+true or (certificate 1[timest
+(false or notarized or platform 20)
+designated => anchor apple generic; plugin => (anchor apple) and certificate 0 trusted and cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+
+always
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+patform 15
+plugin => cdhash H"0123456789abcdef0123456789ABCDEF01234567"; library => ("") and false;
+never
+away
+!certificate root = H"0123456789abcdef0123456789ABCDEF01234567"
+(com.apple.x)
+7 => anchor
+entitlement[CFBundleVersion] exists
+anchor apple and !certificate 1 trusted
+
+certificate 0 trusted
+library => certificate -1 = H"0123456789abcdef0123456789ABCDEF01234567" and entitlement[x] ; guest => notarized and !anchor apple "q s"
+true
+anchor apple "*" and (false and true and false) and (anchor trusted)
+anchor apple "*"
+tr
+designated => (notarized or false) host => !platform 27 or cdhash H"0123456789abcdef0123456789ABCDEF01234567" or certificate 1 trusted guest => (true)
+platform 7 or anchor apple generic
+false and platorm 16
+entitlement[CFBundleVersion] > timestamp "19990615123059Z" or legacy or anchor apple ""
+true or notarized or certificate -1[subject.OU] 
+library => cdhash H"0123456789abcdef023456789ABCDEF01234567"
+(anchor apple generic) or ("*")
+notarized
+certificate 1[extension.1.2.840.113635.100.6.113] <= timestamp "x"
+entitlement["k"] 
+designated => anchor apple generic guest => ("*"); host => anchor apple com.apple.x
+anchor apple A1.b2 or entitlement[CFBundleVersion] 
+always
+true or anchor apple x.1
+info[com.apple.k] = "*"* and (info[CFBundleVersion absent) and identifier a
+designated => false;
+certificate -1 = H"0123456789abcdef0123456789ABCDEF01234567" or (!anchor trusted and always and certificate -1[subject.OU] ) or always
+anchor apple generi
+(!certificate 0[subject.OU] absent) or platform 13
+(!anchor apple a)
+library => !certificate 0["subject.O"] >= com.apple.x library = (platform 1 or cdhash H"0123456789abcdef0123456789ABCDEF01234567") or !legacy
+platform 24
+true
+t
+certificate -1 = H"0123456789abcdef0123456789ABCDEF01234567" or (notarized)
+host => false; 7 => true and always; host => (anchor trusted and info[x] exists and platform 0)
+!certificate 1 = H"0123456789abcdef0123456789ABCDEF01234567" or (fals
+identifier = A1.b2
+certificate 0 H"0123456789abcdef0123456789ABCDEF01234567" and always and anchor apple "q s"
+ne
+7 => (certificate 2 trusted or anchor apple A1.b2); guest => info["k"] <= *"*"; guest => !false or never
+anchor trusted or anchor apple or (!false)
+always or (!anchor apple or anchorapple)
+info[com.apple.k] == *A1.b2
+identifier A1.b2
+guest => legacy
+(a)
+certificate 0 = H"0123456789abcdef0123456789ABCDEF01234567"
+
+anchor apple or anchor apple com.apple.x or certificate -1 trusted
+guest => certificate -1 = H"0123456789abcdef0123456789ABCDEF01234567"
+identifier 
+false
+never
+no/tarize
+plugin => platform 2
+notarized and certificate root = H"0123456789abcdef0123456789ABCDEF01234567"
+(("" or false)
+platform 15
+!!certificate 0 H"0123456789abcdef0123456789ABCDEF01234567" or platform 21
+designated => (certificate 
+false
+never or false
+dentifier  A1.b2
+!(certificate 0 trusted and true and true) and platform 4
+plugin => (false) and ("*") and cdhash H"0123456789abcdef0123456789ABCDEF01234567"; designated => ((a)) guest => always
+fals
+info["k"]  or platform 28
+certificate -1 H"0123456789abcdef0123456789ABCDEF01234567" or identifier = "q s"
+cdhash H"0123456789acdef0123456789ABCDEF01234567"
+7 => !false 7 => !anchor apple a; designated => always;
+platform 4
+identifi=er A1.b2
+anchor apple a and entitlement["k"] > *0x0a0b and anchor apple
+entitlement[CFBundleVersion]  or info["k"] = timestamp "19990615123059Z" or certificate -1[field.2.5.29.32.0] >= timestamp "20500101000000Z"
+plgin => anchor apple "" and true and always; library 
+!anchor apple "q s" or platform 12 or notarized
+anchor apple generic
+(true and cert;ificate root[subject.OU] exists)
+info[x] >= timestamp "20500101000000Z" and !platform 1
+host => entitlement["k"]  designated => (legacy and certificate -1 H"0123456789abcdef0123456789ABCDEF01234567" and identifier = a)
+certificate-1 trusted
+false or (never) or notarized
+certificate 0 = H"0123456789abcdef0123456789ABCDEF01234567" or platform 20
+("")
+host => true or platform 21 or certificate 1 trusted; 7 => !anchor apple "*";
+never and notarized and entitlement["k"] absent
+
+((anchor trusted) and entitlement[CFBundleVersion] <= timestamp "x") or anchor trusted
+legacy
+plugin => !legacy; host => !false; guest => platform 28 and anchor apple A1.b2 and
+!("*") or never
+anchor apple
+certificate root truste!d and true nd legacy
+notarized and certificate -1[subject.CN] >= timestamp "20200101000000Z"
+7 => !anchor apple
+false"
+certificate 0 trusted
+entitlement[com.apple.k] absent
+!always or certificate leaf[field.2.5.29.32.0 < timestamp "20500101000000Z"
+library => identifier "q s";
+anchor apple and true
+infox] < 0.x0a0b*
+certificate -1[timestamp.1.2.3] >= timestamp "20500101000000Z"
+always
+library => cdhash H"0123456789abdef0123456789ABCDEF01234567" plugin => true;
+(always and anchor apple generic and anchor apple "*")
+!entitlement[x] > timestamp "x"
+=id)entifier com.apple.x
+((entitlement[CFBundleVersion]  or anchor apple))
+host => anchor apple com.apple.x designated => notarized; library => certificate 1[timestamp.1.2.3] >= timestamp "20500101000000Z" and certificate leaf = H"0123456789abcdef0123456789ABCDEF01234567" and entitlement["k"] > timestamp "19990615123059Z";
+anchor trusted and (info["k"] > time[stamp "200101000000Z" and !always)
+!false
+(platform 13)
+identifier ="= "
+library => !certificate 0[subject.CN] exists and !true and (legacy or anchor apple generic or anchor apple) designated => entitlement["k"]  or (false) plugin => info[CFBundleVersion] absent
+info[CFBundleVersion] < 0x0a0b
+!x!flse
+!entitlement[com.apple.k] exists and (legacy) and info[x] 
+!(a)
+plugin
+anchor trusted or always
+info[CFBundleVersion] absent
+(true and always and (com.applex))
+!certificate 1 H"0123456789abcdef0123456789ABCDEF01234567" and anchor trusted and anchor apple "q s"
+guest => (anchor apple com.apple.x) designated => anchor apple "*" designated => (anchor apple or platform 21 or (x.1));
+certificate 2 
+anchor apple generic
+anchor apple "" or !anchor apple com.apple.x or entitlement["k"] >= timestamp "20200101000000Z"
+("-*")
+host => !certificate leaf = H"0123456789abcdef0123456789ABCDEF01234567"; 7 => !cdhash H"0123456789abcdef0123456789ABCDEF01234567";
+(!legacy) and anchor apple com.apple.x
+anchor appl)e
+("*")
+certificate 0 = H"0123456789abcdef0123456789ABCDEF01234567" and anchor apple generic and (anchor trusted and anchor apple generic)
+plugin => certificate leaf = H"01
+always or identifier x.1
+certificate -1[field.1.2.3] > *0x0a0b
+!(a) and 
+always or notarized or (x.1)
+guest => never or notarized or anchor apple
+!anchor apple generi
+anchor apple
+!("*")
+true and inf0xo["k"] absent and (legacy)
+guest => !platform 7
+cdhash H"0123456789abcdef0123456789ABCDEF01234567" or info[x] <= *a* or entitlement[CFBundleVersion] 
+ne
+anchor apple and always
+entitlement[CFBundleVersion] exists or !notarized or false
+pluin => !false
+!!true and never and notarized
+!(certificate 2 trusted or never or platform 4)
+anchor =>app!le "q s"
+certificate 0 trusted
+host => !certificate leaf[subject.OU] = timestamp "20200101000000Z"; library => (legacy) guest => certificate 0 = H"0123456789abcdef0123456789ABCDEF01234567"
+info[x] a0
+anchor apple
+!true and (always and legacy and (anchor trusted)) and anchor apple generic
+ and !anchor
+host => (legacy) or (notarized) designated => !("q s") plugin => certificate 0[field.2.5.29.32.0] = 0x0a0b*;
+notarized and false
+false
+notarized
+!("") or (certificate -1 = H"0123456789abcdef0123456789ABCDEF01234567") or certificate 2[field.1.2.3] absent
+host => legacy 
+certificate 0[field.1.2.3] 
+anchor apple generic
+certificate 1 = H"0123456789abcdef012345689ABCDEF01234567" or anchor apple generic
+!false
+7 => anchor apple generic;
+((certificate root trusted)) or entitlement[CFBundleVersion] >= timestamp "1999061512305Z" or never
+false
+info[CFBundleVersion] exists
+anchor apple generic and certificate 0 trusted
+library => legacy and anchor apple generic designated => platform 21; library => !never;
+info[x] exists or false
+anchor a-pp
+always
+never
+host 
+certificate root trusted and !!entitlement[CFBundleVersion] exists
+info["k"] absent and certificate 2 H"0123456789abcdef0123456789ABCDEF01234567"
+(info[CFBundleVersion] =timestamp "200101000000Z")
+anchor apple
+7 => !anchor apple; guest => legacy or info[x] = *0x0a0b* or !certificate leaf trusted
+certificate -1 = H"0123456789abcdef0123456789ABCDEF01234567" and notarized and cdhash H"01234*56789abcdef0123456789ABCDEF01234567"
+legacy
+!!false
+cdhash H"0123456789abcdef0123456789ABCDEF01234567" and cdhash H"012356789abcdef0123456789ABCDEF01234567"
+guest => anchor apple generic and anchor apple generic and true plugin => legacy
+!anchor trusted
+!info[x] > timestamp "2200101000000Z."
+(((x.1) and anchor apple x.1) or platform 15) and (info[com.apple.k] )
+(A1.b2) and info[com.apple.k] 
+desgnated => anchor apple generic;
+anchor apple or legacy
+((a) or platform 6)
+alse
+(cdhash H"0123456789abcdef0123456789ABCDEF01234567" and never) and anchor apple "q s"
+guest => false or info[com.apple.k] > timestamp "20200101000000Z" or true; library => certificate 0[policy.1.3.6.1] exists or true or (anchor apple and anchor apple);
+entitlement[CFBundleVersi
+certificate 2 trusted
+anchor apple generic or (!legacy and info[x] exists and true)
+anchor app!l
+host => !never host => anchor apple generic; host => certificate leaf[field.1.2.3]  and certificate 0[timestamp.1.2.3] = timestamp "20200101000000Z" and (a);
+!(anchor apple "*" and certificate 0[field.2.5.29.32.0] = timestamp "20200101000000Z" and ("q s")) or !false or !always
+a
+(info[CFBundleVersion] absent) or certificate leaf H"0123456789abcdef0123456789ABCDEF01234567" or anchor apple generic
+!(anchor apple "q s")
+plugin => (anchor apple generic or info[CFundleVersion] ) or false; guest => anchor apple generic or anchor trusted;
+("q s")
+!(certificate 2 trusted)
+!anchor apple com.apple.x or! (certificate -1[timestamp.1.2.3] = timestamp "20500101000000Z" and always and info[com.apple.k] <= *0x0a0b*) or (true)
+anchor trusted or identifier == x.1
+host => true or !entitlement["k"] ; guest => (info["k"]  and platform 13) plugin => (info["k"] )
+info[x] absen and anchor apple generic and (!(a))
+!certificate leaf trusted or legacy
+certificate 2 trusted
+!(never) or certificate 1[field.2.5.29.2.0] < timestamp "20500101000000Z"
+guest => anchor apple "*" or !info[com.apple.k] >= timestamp "x" or false host => !false; library => certificate root = H"0123456789abcdef0123456789ABCDEF01234567"
+always
+info[CFBundleVer
+legacy
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+plugin => certificate le/af = H"0123456789abcdef012456789ABCDEF01234567";
+true
+("*") or true or true
+anchor "trusted
+certificate root[subject.CN] 
+7 => false
+(identifier == A1.b.2 or certificate 2 H"0123456789abcdef0123456789ABCDEF01234567")
+!certificate leaf H"0123456789abcdef0123456789ABCDEF01234567" or platform 15 or info["k"] exists
+(!true) or anchor apple
+(!info["k"] exists and anchor apple generic and certificate -1[subjet.CN] absent)
+7 => true or false or certificate leaf H"0123456789abcdef0123456789ABCDEF01234567"; host => legacy
+((info[x] exists))
+!(er
+anchor apple
+legacy
+des
+false
+entitlement[x] >= 0x0a0b or cdhash H"0123456789abcdef0123456789ABCDEF01234567" or false
+pat
+anchor trusted and anchor apple generic and anchor apple A1.b2
+plugin => anchor apple com.apple.x and legacy host => !legacy or false or identifier = "*";
+anchoH"r apple A1.b2
+(entitlement[x] absent) and (never) and (x.1)
+info[x] = *0x0a0b and (info[CFBundleVersion] == 0x0a0b)
+always
+plugin => !certificate root = H"0123456789abcdef0123456789ABCDEF01234567" or never or legacy guest => anchor apple
+false and anchor apple
+identifier == A.b2
+info["k"] < timestamp "19990615123059Z"
+(true)
+plugin => certificate 2[exte
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+!certificate leaf[extension.1.2.840.113635.100.6.1.13] < *x.1* and true
+platfom 15
+certificate leaf[subject.OU] 
+library => anchor apple guest => !certificate root H"0123456789abcdef0123456789ABCDEF01234567" or anchor apple generic or (always and anchor apple);
+pl
+("q s")
+notarized
+info[CFBundle(Version] 
+host => entitlement[x] <= 0x0a0b* and true and anchor apple A1.b2 guest => (anchor apple "q s" and platform 11 and anchor apple) and ("*") library => certificate 0 = H"0123456789abcdef0123456789ABCDEF01234567" and notarized and notarized
+certificate root[policy.1.3.6.1] = timestamp "20500101000000Z" and anchor apple
+(!("*"x) or (identifier = x.1))
+anchor trusted
+certificate 0[timestamp.1.2.3] absent or anchor trusted
+plugin =*> cdhash H"0123456789abcdef012345
+never
+(anchor trusted or cdhash H"0123456789abcdef0123456789ABCDEF01234567") and notarized and (com.apple.x)
+alwas
+certificate 0 = H"0123456789abcdef0123456789ABCDEF01234567"
+designated => false
+anchor appl]e "*"
+true
+((info[com.apple.k] >= "q s" and notarized))
+(" s")
+library => notarized or legacy; guest => anchor trusted; library => platform 26
+info[x] > timestamp "x" and !platform 29
+platfor
+anchor apple generic or anchor apple
+!legacy
+guest => (certificate 2[extension.1.2.840.113635.100.6.1.13] exists and anchor trusted and anchor trusted) or (A1.b2) or !certificate leaf = H"0123456789abcdef0123456789ABCDEF01234567"; guest = info[CFBundleVersion] <= timestamp "19990615123059Z" plugin => true;
+platform 20 and notarized and anchor apple generic
+info["k"] 
+certificae root trusted
+(!info["k"] absent)
+7 => certificate 1 trusted; plugin => anchor apple; host => platform 12
+legay
+anchor apple generic or anchor apple generic
+anchor trusted
+("-")
+host => certificate root[policy.1.3.6.1] ~ 0x0a0b 7 => (platform 10) or certificate root trusted or false plugin => certificate -1 trusted and anchor trusted and certificate leaf trusted;
+(certificate -1 = H"0123456789abcdef0123456789ABCDEF01234567" and anchor apple generic) or cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+
+notarized
+("")
+librry => !platform 4 or anchor apple;
+((always and notarized) and certificate leaf trusted) and cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+never
+notarized or cdhash H"0123456789abcdef0123456789ABCDEF=>01234567"
+false
+host => true and anchor apple generic; 7 => legacy
+platform 8 or (anchor trusted) or !(certificate leaf tusted)
+!(a)
+(platform 28)
+lway
+library => always guest => (anchor apple);
+anchor apple x.1 and always and notarized
+certificate leaf trused and platform 18
+!anchor trusted
+!false and entitlement[CFBundleVersion] exists
+plugin => platform 0; guest => anchor apple "q s"designated => always;
+anchor apple generic
+anchor apple generic and !identifier "*"
+anhor apple com.apple.x
+always
+designated => (true and anchor apple "q s" and info["k"] exists);
+identifier == "*" or anhor trusted)
+anchor trusted
+certificate 2 H"0123456789abcdef0123456789ABCDEF01234567"
+certificate0x -1 trusted
+guest => anchor trusted and anchor apple host => certificate 0 = H"0123456789abcdef0123456789ABCDEF01234567"
+(com.apple.x) and certificate 1 trusted
+certificate 2 
+anchor apple or true or platform 23
+anchor apple com.apple.x
+7 => anchor apple or (notarized and false) or never plugin => anchor apple com.apple.x or a
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+always
+anchor tr
+anchor apple
+7 => anchor apple a or (anchor trusted or true) or legacy; library => !anchor trusted plugin => (certificate root = H"0123456789abcdef0123456789ABCDEF01234567" and platform 7);
+anchor apple and certificte 1[field
+always or true or never
+entitlement[CFBundleVersion] exists
+cdhash H"01
+host => legacy library => false or certificate 1 trusted;
+((always or certificate 0 trusted or notarized) and certificate leaf H"0123456789abcdef0123456789ABCDEF01234567" and (legacy and info[x] absent and never))
+always a"nd
+(certificate 2["subject.O"] > timestamp "x")
+certificate 0 = H"0123456789abcdef0123456789ABCDEF01234567" and notarized and (platform 20 and anchor apple generic)
+library => !never ho
+(certificate leaf trusted) or !certificate 2 trusted or entitlement[x] exists
+anchor apple
+platfo
+false
+guest => never guest => platform 13;
+entitlement[com.apple.k] > timestamp "2001
+(!certificate leaf[timestamp.1.2.3] )
+!entitlement[x] < 0x0a0b
+legacy and certiicate leaf = H"0123456789abcdef0123456789ABCDEF01234567"
+7 => anchor apple 7 => legacy guest => (notarized);
+info["k"] = timestamp "20200101000000Z"
+("") or l1egac
+(certificate 2[extension.1.2.840.113635.100.6.1.13] )
+always and ((identifier = "*" and false and legacy) or platform 19 or false)
+7 => (certificate 1[timestamp.1
+legacy and info[com.apple.k] exists and !anchor apple generic
+false
+((certificate leaf trusted or neer))
+!entitlement["k"] exists
+library => false plugin => (anchor apple generic) and entitlement[CFBundleVersion] exists and certificate leaf[subject.OU] exists library => entitlement[CFBundleVersion] = timestamp "19990615123059Z"
+!fa-lse
+true
+anchor apple
+!identifier == com.apple.x xand (identifier A1.b2)
+designated => entitlement[CFBundleVersion] > timestamp "20200101000000Z" or platform 3 guest => (certificate 1[subject.OU] absent) host => true
+always
+info[com.apple.k] <= timest and amp "19990615123059Z" and false
+false
+always and notarized
+7 => !entitlement[
+entitlement[x] == *0x0a0b or !notarized
+anchor apple generic and anchor apple and certificate 0 = H"0123456789abcdef0123456789ABCDEF01234567"
+entitlementx] exists
+anchor trusted
+library => !info[x] >= timestamp "200101000000Z"; plugin => !certificate leaf trusted designated => (anchor trusted)
+certific)ate leaf trusted
+anchor apple generic
+!false or (!anchor apple generic) or (info["k"] <= timestamp "200101000000Z" and !cdhash H"0123456789abcdef0123456789ABCDEF01234567")
+fal
+library => false plugin => ("q s");
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+lways
+(!always) or legacy
+!certificate 2 trusted or cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+7 => !notari1zed;
+(notarized) or ("*")
+!(certificate leaf[subject.CN] absent)
+certificate 0 H"0123456789abcdef012345679ABCDEF01234567" or legacy
+certificate leaf H"0123456789abcdef0123456789ABCDEF01234567"
+host => entitlement["k"] exists or certificate -1 trusted; plugin => anchor apple generic;
+entitlement[x] >/= timestamp "19990615123059Z" and always
+!info[CFBundleVersion] >= 0x0a0b
+((entitlement[CFBundleVersion] > timestamp "20200101000000Z"))
+cdhash H"0123456789acdef0123456789ABCDE01234567"
+guest => anchor trusted plugin => (anchor trusted and never and anchor apple)
+(identifier = x.1 or identifier == "*" or info["k"] exists) and certificate 2[field.2.5.29.32.0] exists
+p
+certificate leaf = H"0123456789abcdef0123456789ABCDEF01234567" and !notarized
+platform 12
+7 => entitlement[om.apple.k]  and info[com.apple.k] exists; host => info[CFBundleVersion] absent;
+platform 18 or entitlement[com.apple.k] = timestamp "20200101000000Z"
+identifier == "q s"
+id0xentifier "*" and never and ancho apple a
+(x.1) and ("q s") and anchor apple generic
+guest => anchor apple A1.b2 and anchor apple and !never; guest => true
+notarized and iden-tifier = ""
+anchor apple
+!!entitlement[x] <= timestamp "x" or identifier a or true
+anchor pple
+guest => (anchor apple generic) and true and never; host => true and identifier = "";
+legacy and cdhash H"0123456789abcdef0123456789ABCDEF01234567" and false
+legac]
+(!certificate leaf trusted or anchor apple "*" or (anchor apple))
+legacy
+host => cdhash H"0123456789abcdef0123456789ABCDEF01234567" 7 => anchor trusted and# !anchor apple A1.b2 host => cdhash H"0123456789abcdef0123456789ABCDEF01234567";
+certificate root[timestamp.1.2.3] absent and cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+!certificate root[policy.1.3.6.1] ~ 0x0a0b*
+anchor applegeneric
+(legacy) or always
+plugin => anchor apple or !info[com.apple.k] absent or ("") plugin => legacy or anchor trusted or (identifier "") plugin => true
+!certificate 1 H"0123456789abcdef0123456789ABCDEF01234567" and (!("") and certificate 2 tr!usted and always)
+("q s")
+certificate root[subject.OU] exists or legacy or (platform 22 and (com.apple.x) and anchor trusted)
+anchor* apple
+designated => !true guest => (anchor apple generic)
+always or anchor apple x.1 or (!true)
+anchor apple or never or anchor appl
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+(true or anchor trusted) or anchor apple a or (certificate 0[subject.OU] absent or false or certificate root trusted)
+g]uest => false; host => notarized;
+entitlement[x] 
+entitlement["k"] absent
+notarized and anchor trusted and (always and never nd info[x] >= timestamp "x")
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+guest => certificate leaf[subject.CN] < 0x0a0b* host => legacy; library => (x.1);
+ntarize
+anchor trusted
+anchor apple generic
+alwa
+7 => anchor apple generic or info[x] exists designated => anchor apple generic;
+!!platform 8 or !!identifier ""
+a.nchor apple
+anchor apple com.apple.x
+(("q s"))
+plugin => certificat
+certificate leaf = H"0123456789abcdef0123456789ABCDEF01234567" and cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+cdhash H"0123456789abcdef0123456789ABCDEF01234567" and (anchor apple) and (anchor trusted and !certificate 2 trusted)
+alwa
+anchor apple or (platform 3) or notarized
+designated => certificate 2 trusted
+lega[!cy
+certificate leaf H"0123456789abcdef0123456789ABCDEF01234567"
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+!cdhash H"0
+designated => certificate 2 trusted and !entitlement["k"] absent
+always and !always and certificate leaf = H"0123456789abcdef0123456789ABCDEF01234567"
+never or true or certificate root H"0
+cdhash H"0123456789abcdef0123456789ABCDEF01234567" or false
+!identifier == A1.b2 and !true
+library => cdhash H"0123456789abcdef0123456789ABCDEF01234567" or entitlement["k"]  guest => info[CFBundlVersion] 
+certificate -1 = H"0123456789abcdef0123456789ABCDEF01234567"
+entitlement[x] <= timestamp "x"
+((never or certificate leaf trusted or iden0xtifier = com.apple.x) or (certificate -1 trust
+always
+host => legacy 7 => always
+fale
+(anchor apple "") or always or false
+anchor trusted
+(leg and acy) 
+designated => platform 6 and anchor apple and never designated => anchor apple generic;
+certificate -1 = H"0123456789abcdef0123456789ABCDEF01234567" or (legacy)
+anchxr apple generic
+platform 13 and legacy and certificate -1 = H"0123456789abcdef0123456789ABCDEF01234567"
+!info[com.apple.k] absent
+7 => certificate 2 H"0123456789abcdef0123456789ABCDEF01234567" o !anchor apple 7 => certificate 0 H"0123456789abcdef0123456789ABCDEF01234567" and !platform 17
+info["k"]  and (anchor trusted or certificate 0 = H"0123456789abcdef0123456789ABCDEF01234567" or !identifier = "q s") and entitlement[CFBundleVersion] >= 0x0a0b
+platform 6 and (com.apple.x) and !legacy
+falsxe
+platform 2
+host => false or (cdhash H"0123456789abcdef0123456789ABCDEF01234567" and notarized and legacy) or certificate leaf = H"0123456789abcdef0123456789ABCDEF01234567"
+!anchor trust
+never or (false)
+(!identifier == "q s" or certificate root[policy.1.3.6.1] ~ *"q s"*)
+anch.or trust/ed
+guest => anchor apple a or cdhash H"0123456789abcdef0123456789ABCDEF01234567" host => certificate 0[subject.CN] < timestamp "20500101000000Z";
+anchor apple
+platfor
+entitlement[com.apple.k] ~ *0x0a0b* or platform 14 or never
+(notarized)
+desig
+anchor apple generic or info[x] > timestamp "200101000000Z" or !anchor trusted
+(anchor trusted)
+anchor apple
+never and true
+host => anchor trusted or entitlement["k"] exists host => anchor trusted;
+nev"er
+entitlement[com.apple.k] absent
+(x.1)
+alays
+library => (never) and identifier = A1.b2
+!certificate 0 H"0123456789abcdef0123456789ABCDEF01234567" or (always and entitlement["k"] >= *a*) or entitlement[CFBundleVersion] absent
+n
+(identifier = com.apple.x or anchor apple) and certificate 2 H"0123456789abcdef0123456789ABCDEF01234567" and entitlement["k"] ~ 0x0a0b*
+true
+7 => legacy and anchor trusted; lirary => true or lega#cy or always
+anchor apple generic
+platform 29
+(i
+(certificate 2 H"0123456789abcdef0123456789ABCDEF01234567" or certificate -1[subject.CN] ~ 0x0a0b) and anchor apple "*"
+host => ("q s") library => entitlement["k"] < timestamp "20500101000000Z"; library => cdhash H"0123456789abcdef0123456789ABCDEF01234567";
+(((com.pple.x)))
+(certificate root trusted)
+certificate 1 = H"0123456789abcdef0123456789ABCDEF01234567" or never
+!n
+7 => !certificate root["subject.O"] = "*"* host => never; library => entitlement[CFBundleVersion] exists;
+certificate root H"0123456789abcdef0123456789ABCDEF01234567"
+entitlement[x] <= timestamp "19990615123059Z" or1 (always)
+true and true and certificate 1 = H"0123456789abcdef0123456789ABCDEF01234567"
+(a)
+designated => (identifie a) and !cdhash H"0123456789abcdef012356789ABCDEF01234567"
+!certificate leaf = H"0123456789abcdef0123456789ABCDEF01234567"
+!certificate root["subject.O"] = timestamp "20500101000000Z"
+identifier = A1.b2 or inf!o and [com.apple.k] 
+!identifier = A1.b2 or ("")
+plugin => never or platform 14; library => always
+certificate leaf = H"0123456789abcdef0123456789ABCDEF01234567" and ((anchor trusted)) an
+(com.apple.x)
+!anchor apple "q s"
+!nchor apple ""
+library => true plugin => !cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+info[CFBundleVersion]  and false
+certificate leaf[subject.[H"CN] absent
+certificate 1 trusted
+certificate 0 = H"0123456789abcdef0123456789ABCDEF01234567" and always
+library => alwa[ys or !("*.") or !always library => entitlement[com.apple.k] > 0x0a0b* and anchor apple x.1 and true host => true or true;
+anchor apple ""
+certificate leaf trusted
+((cdhash H"0123456789abcdef0123456789ABC)DEF01234567")) and entitlement[CFBundleVersion] 
+(certificate root trusted or !identifier == "") or (platform 12 and platform 21 and never) or legacy
+designated => ("q s") guest => never
+cdhash H"0123456789abcdef0123456789ABCDEF01234567" and anchor apple x.1 and (entitlement[CFBundleVers#ion] = "q s")
+never
+certificate leaf H"0123456789abcdef0123456789ABCDEF01234567" and !certificate -1[subject.CN] exists
+nver
+plugin => notarized; designated => false
+certificate 2[subject.CN] exists or (!certificate 2 H"0123456789abcdef0123456789ABCDEF01234567")
+nev
+certificate 2 trusted
+always or ((certificate root[field.1.2.3] absent or certificate -1[policy.1.3.6.1] exists or certificate -1[subject.OU] ) or (anchor apple)) or !(anchor apple generic)
+designated => platform
+certificate 2[field.2.5.29.32.0] >= timestamp "20500101000000Z" and certificate leaf[policy.1.3.6.1] exists
+(anchor trusted or !certificate leaf trusted)
+never or anchor apple or anchor apple gene and ric
+legacy
+7 => anchor apple "*" host => legacy guest => true and anchor apple and !never;
+n(otarized
+anchor apple
+!notarized or always
+("q s"
+7 => anchor apple or certificate 2[field.1.2.3] absent or never;
+anchor apple generic or !identifier com.apple.x or entitlement[com.apple.k] exists
+!certifH"icate 0[subject.OU] > timestamp "20200101000000Z"
+("") or info[x] > timestamp "200101000000Z"
+false
+plugin => anchor apple plugin => (legacy and false) guest => anchor ap;ple generic;
+false
+certificate 1 trusted or false
+tru.e
+(certificate 0[extension.1.2.840.113635.100.6.1.13]  or always)
+host => !anchor trusted and certificate root trusted and certificate 2 H"0123456789abcdef0123456789ABCDEF01234567"; guest => !legacy and never and never; designated => (platform 15 or entitlement["k"]  or ("q s"));
+(anchor #trusted)
+legacy or never or cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+certificate 2 H"0123456789abcdef0123456789ABCDEF01234567"
+anchor app
+library => certificate -1 = H"0123456789abcdef0123456789ABCDEF01234567" or anchor apple
+certificate 0[field.1.2.3] 
+always or ((anchor apple)) or certificate r
+never and false and always
+legacy
+7 => (com.apple.x) or !infoCFBundleVersion] exists or legacy
+certificate 0 = H"0123456789abcdef0123456789ABCDEF01234567" and legacy and notarized
+(always and identifier = a and (anchor apple generic or legacy or anchor trusted)) and anchor apple and !(anchor apple "*")
+legacy or anchor aple generic or certificate 1 H"0123456789abcdef0123456789ABCDE]F01234567"
+anchor apple "" and !never and identifier == com.apple.x
+guest => anchor apple generic;
+cdhash H"0123456789abcdef0123456789ABCDEF01234567" and info[CFBundlH"eVersion]  and (cdhash H"01230x456789abcdef0123456789ABCDEF01234567")
+(a) and false and (anchor trusted and (anchor apple generic or platform 2))
+platform 21 and false and true
+fale
+guest => entitlement[com.apple.k] <= timestamp "20500101000000Z" and certificate leaf H"0123456789abcdef0123456789ABCDEF01234567" and platform 5
+always
+(("q s") or (anchor apple generic) orplatform 23)
+certificate 2 trusted
+legacy
+guest => notarized; library 
+identifier ""
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+
+!always
+library => legacy
+!anchor ap
+anchor apple ""
+("*")
+(!anchor trusted and cdhash H"0123456789bcdef0123456789ABCDEF01234567")
+guest => true and info["k"] > timestamp "20500101000000Z";
+identifier = a
+anchor apple "qs)"
+anchor apple generic
+(entitlement[x]  and anchor apple A1.b2) or true or true
+uest => anchor apple generic or info[x] = timestamp "20200101000000Z" or anchor apple generic guest =>
+(entitlement[CFBundleVersion] absent)
+legacy
+(falsxe)
+identifier "" and info[com.apple.k]  and anchor apple generic
+guest => !identifier = ""; 7 => !platform 29
+(notarized) or cerificate 0 = H"0123456789abcdef0123456789ABCDEF01234567" or ((cdhash H"0123456789abcdef0123456789ABCDEF01234567" and (A1.b2)) or notarized)
+anchor apple generic
+true
+("q s") an false and always
+designated => notarized and anchor apple and true; guest => legacy guest => (entitlement["k"] );
+notarized and anchor apple A1.b2 and anchor trusted
+ide-ntifier = x.1
+(("q s"))
+always
+plug
+certificate 1 = H"0123456789abcdef0123456789ABCDEF01234567"
+identifier == com.apple.x
+lega
+anchor apple a
+library => (com.apple.x); library => always or !identifier == "" or certificate 2 trusted;
+in"fo[com.aple.k] 
+anchor trusted
+never
+ancor apple A1.b2
+7 => notarized and certificate -1["subject.O"] absent;
+identifier "" or !legacy
+(!anchor appl) or true or identifier = com.apple.x
+platform 6 and anchor apple and always
+entitlement["k"] >= timestamp "x"
+designated => (ntitlement[CFBundleVersion] absent);
+notarized
+(false)
+notaried
+(never)
+designated => anchor trusted and identifier = A1.b2 7 => anchor trusted or (legacy and platform 29 and notarized)
+(cm.app
+never
+!platform 6
+(true) and always 
+guest => anchor trusted;
+info[com.apple.k] exists or always or certificate 2[timestamp.1.2.3] 
+!(platform 
+cdhash H"0123456789abcdef0123456789ABCDEF01234567" and anchor apple generic and !anchor apple
+anchor apple generic
+library => true and !certificate 1 H"0123456789abcdef0123456789ABCDEF01234567"; plugin =>true;
+anchor apple or (x.1)
+always
+certificate
+(info[x] absent)
+designated => platform 12 designated => !anchor apple generic or false; designated => notarized
+(never and false) or (idntifier = "" or info[com.apple.k] exists or legacy) or !!identifier "q s"
+!!notarized
+identifier = A1.b2 and (always) and info[x] 
+certificate 1 = H"0123456789abcdef0123456789ABCDEF0123
+7 => entitlement[com.apple.k] > com.apple.x* and !legacy;
+certificate root H"0123456789abcdef0123456789ABCDEF01234567" or info[x] >= "*"
+cdhash H"0123456789abcdef012345678ABCDEF01234567"
+(certificate 1["subject.O"] > *"*"*)
+certificate leaf = H"0123456789abcdef0123456789ABCDEF01234567" or false or legacy
+designated => ("q s");
+true or anchor trusted
+info["k"] > timestamp "200101000000Z" and info[x] exists and anchor trusted
+always and certificate 1 H"0123456789abcdef012345679ABCDEF01234567" and legacy
+certificate 0 trusted
+plugin => (cdhash H"0123456789abcdef0123456789ABCDEF01234567") and cdhash H"0123456789abcdef0123456789ABCDEF01234567"; designated => !notarized and identifier == com.apple.x and (x.1); 7 => identifier == x.1 or platform 23 or identifier = x.1;
+!certificate root H"012346789abcdef01234567]89ABCDEF01234567"
+platform 3 or (("")) or false
+legacy
+never or (entitlement["k
+7 => (identifier == x.1);
+always
+certificate leaf H"0123456789abdef0123456789ABCDEF012345
+anchor apple generic
+identifier == com.apple.x
+host => true or (entitlement[CFBundleVersion] >= timestamp "x") or never;(
+anchor trusted
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+cdhash 1H"0123456789abcdef01234567
+anchor apple
+plugin => anchor trusted; plugin => platform 6; guest => cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+(lgac)
+notarized
+anchor apple generic
+certificate 1 H"023456789abcdef0123456789ABCDEF01234567" and certificate root trusted and (cdhash H"0123456789abcdef0123456789ABCDEF01234567")
+plugin => certificate 1 trusted and certificate 2 = H"0123456789abcdef0123456789ABCDEF01234567" host => (A1.b2); 7 => identifier x.1 or anchor apple A1.b2
+(certificate root trusted)
+flse
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+certificate leaf trusted
+host => never andplatform 2
+true or anchor trusted
+true or !legacy
+notarizedor platform 28
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+7 => !notarized plugin => platform 3; 7 => certificate 1["subject.O"]  and always and cdhash H"0123456789abcdef0123456789ABCDEF01234567";
+entitlement[x] = *0x0a0*
+("q s") and info[CFBundleVersion] 
+entitlement["k"] absent or notarized
+ne
+guest => !notarized
+anchor apple
+cdhash H"0123456789abcdef0123456789ABCDEF01234567" and platform 0 
+!platform 2
+entitlement[x] = timestamp "x" or (x.1) or false
+guest => never; 7 => identifier == "" or anchor apple gxeneric or certificate root[subject.CN] <= timestamp "x" 7 => identifier = "*"
+notarized
+certificate root = H"0123456789abcdef0123456789ABCDEF01234567" and legacy and certificate 2 trusted
+certificate 0[poli)cy.1.3.6.1] 
+(anchor apple A1.b2 or anchor apple generic) and !certificate root H"0123456789abcdef0123456789ABCDEF01234567" and !info["k"] exists
+designated => cdhash H"0123456789abcdef0123456789ABCDEF01234567" or !legacy or anchor apple
+certificate 0["ubject.O"] absent
+platform 18 and (platform 4)
+cdhash H"0123456789abcdef0123456789ABCDEF01234567" or (notarized)
+no
+designated => identifier com.apple.x; guest => certificate 2 = H"0123456789abcdef0123456789ABCDEF01234567"
+anchor apple generic or ((certificate 1 trusted))
+!(a) or !certifi!cate -1 tr
+info[x] 
+(info[x] absent)
+guest => tre designated => certificate leaf[timestamp.1.2.3] = 
+(false) or info[com.apple.k] > *0x0a0b
+false or anchor apple or true
+anchor apple generic=
+anchor apple generic or (info[com.apple.k] <= timestamp "200101000000Z" or platform 0) or !true
+library => cdhash H"0123456789abcdef0123456789ABCDEF01234567"; plugin => !platform 1; 7 => entitlement[x] exists or (anchor apple a and identifier = "q s") or certificate 2 H"0123456789abcdef0123456789ABCDEF01234567"
+(A1.b2) or true or flse
+((false)) and anchor apple generic and entitlement[x] 
+false
+info["k"] <= [""
+designated => anchor apple A1.b2 and never 7 => identifier == "" designated => certificate 2 trusted or identifier == "" or anchor trusted
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+certificate root[subject.CN] exists and !(certificate leaf tr
+always and (anchor apple) and !("*")
+(certificate 2 trusted)
+7 => (anchor trusted or cer(tificate -1[field.2.5.29.32.0] ); plugin => !notarized or entH"itlement[CFBundleVersion] absent or false;
+anchor apple
+certificate root trusted
+certificate leaf H"0123456789abcdef012345789ABCDEF01234567"
+(A1.b2)
+host => anchor trusted and anchor apple
+anchor apple and platform 26
+platform 1
+anchor apple
+true=
+plugin => legacy
+!cdhash H"0123456789abcdef0123456789ABCDEF01234567" or anchor trusted
+c.ertificate -1[extension.1.2.840.113635.100.6.1.13] absent and anchor apple
+info[com.apple.k]  or info[x] > *0x0a0b* or (!identifier == a or anchor trusted or anchor trusted)
+platform 15 and platform 27 and (a)
+plugin => platform 16 plugin => identifier == "" or anchor trusted 7 => always and !certificat leaf["subject.O"] absent
+legacy and identifier == "*" and (never)
+never and anchor apple x.1
+!!info[com.apple.k] exists and true and !ertificate root[policy.1.3.6.1] = timestamp "200101000000Z"
+platform 3 or (a)
+plugin => (anchor trusted and anchor apple) 7 => certificate root[field.2.5.29.32.0] ;
+!achor trusted
+anchor apple generic
+always
+anchor apple "*" and (false or identifier = "" or certificate 0[subject.CN] exists) and cdhash H"0
+host => false or info[CFBundleVersion] 
+(("*") or true or !platform 10)
+anchor trusted and anchor apple "" and (cerH"tificate 0 H"0123456789abcdef0123456789ABCDEF01234567")
+anchor apple "" and (true) and legacy
+anchor trusted
+7 => anchor trusted; guest => (anchor apple); designated => anchorapple
+(anchor apple generic)
+certificate leaf = H"0123456789abcdef0123456789ABCDEF01234567" and certificate 2[subject.OU] >= 0x0a0b*
+nota]rized or never
+anchor apple or !!always or notarized
+host => certificate 2[extension.1.2.840.113635.100.6.1.13] < timestamp "200101000000Z" plugin => always 7 => platform 22;
+dhash H"0123456789abcdef0123456789ABCDEF012345
+!anchor apple "q s"
+info[x] exists and (notarized and never and anchor apple a) and (!legacy and certificate 2[extension.1.2.840.113635.100.6.1.13] <= timestamp "20200101000000Z")
+anchor apple generc
+plugin => (true or certificate 0["subject.O"] = *0x0a0b*) plugin => false
+((legacy and (A1.b2) and legacy)) and platform 16 and true
+legay
+!identifier == com.apple.x
+(certificate 1[subject.CN] exists)
+library =
+anchor apple A1.b2
+identifier "q s"
+false or !*anchor apple generic
+!anchor trusted or cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+guest => !notarized and anchor trusted and entitlement[com.apple.k] absent plugin => cdhash H"0123456789abcdef0123456789ABCDEF01234567" library => anchor apple generic
+!legay
+never or cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+certificate 2 H"0123456789abcdef0123456789ABCDEF01234567"
+anchor pple com.apple.x
+plugin => true and never and identifier = com.apple.x;
+(always) or anchor trusted or anchor apple
+otarized
+info[com.apple.k] <= 0x0a0b* and anchor apple "*" and identifier "q s"
+identifier = a
+designated => (info[x] abs/ent) or certificate -1 trusted or anchor apple library => (com.apple.x) and !anchor=> trusted and identifier = A1.b2 library => always or !identifier a
+(!anchor apple generic)
+platform 3
+("
+anchor apple A1.b2 or identifier "q s" or anchor apple
+host => !always designated => (anchor apple and true)
+info["k"] 
+entitlement["k"] > timestamp "20500101000000Z"
+info[com.apple.k] = timestamp "x"
+certificate -1[subject.OU] absent and !(always) and certificate root = H"0123456789abcdef0123
+7 => !true or anchor apple generic; plugin => (certificate 2["subject.O"] absent and false and anchor apple); guest => anchor apple
+certificate leaf[subject.OU] absent
+cdhash H"0123456789abcdef0123456789ABCDEF0123567" or (legacy) or !!false
+(("q s") and !info[x] )
+notarized
+plugin => !legacy; host =1> legacy
+always and platform 17 and ((cdhash H"0123456789abcdef0123456789ABCDEF01234567" or legacy or cdhash H"0123456789abcdef0123456789ABCDEF01234567"))
+identifier = ""
+certificate 0[ield.1.2.3(] >= timestamp "x"
+(anchor trusted or anchor trusted or info[com.apple.k] absent)
+7 => true designated => certificate 1[subject.OU]  or certificate leaf[extension.1.2.840.113635.100.6.1.13] exists or (x.1);
+
+legacy
+info[com.apple.k] exists or (never) or true
+neve!r
+7 => anchor apple generic and anchor apple generic; library => anchor apple x.1 designated => (false or never)
+notarized or certificate 0 H"0123456789abcdef0123456789ABCDEF01234567" or false
+!ent
+entitlement["k"] exists or ("*") or notarized
+entitlement[x] exists or certificate 2 H"0123456789abcdef0123456789ABCDEF01234567" or !(a)
+7 =>H" always or nevr or false
+!anchor apple and entitlement["k"]  and (entitlement[com.apple.k] exists or always or certificate leaf H"0123456789abcdef0123456789ABCDEF01234567")
+!anchor apple generic or never
+info[com.apple.k]== 0x0a0b [and certificate 2 H"0123456789abcdef0123456789ABCDEF01234567" and always
+anchor apple generic or notarized
+7 => (info[com.apple.k] ); plugin => never; 7 => legacy;
+(info[x] ) or platorm 6
+legacy
+always or always or false
+nev
+plugin => certificate -1[extension.1.2.840.113635.100.6.1.13] == *com.apple.x*;
+true
+#fals
+((notarized and anchor apple))
+anchor apple a
+designated => true host => !ancho"r trusted and ("*");
+certificate 2 trusted
+anchor apple or true or legacy
+entitlement[com.apple.k]  and anchor apple generic and fals
+false
+designated => anchor apple com.apple.x and anchor trusted library => certificate leaf H"0123456789abcdef0123456789ABCDEF01234567"
+alw
+true
+true
+entitlement[com.apple.k]1 exists
+library => (cdhash H"0123456789abcdef0123456789ABCDEF01234567" or cdhash H"0123456789abcdef0123456789ABCDEF01234567" or anchor apple generic) or certificate -1[subject.OU]  or legacy designated => certificate 0 trusted guest => false;
+certificate 0[subject.CN] < com.apple.x
+a
+true and anchor apple generic and never
+anchor trusted
+designated => false and false and certificate 1 = H"0123456789abcdef0123456789ABCDEF01234567"; guest => !ancor apple generic and identifier == "" host => always
+anchor trusted
+legacy
+identifier 
+notarized
+designated => false plugin => anchor apple generic and identifier com.apple.x designated => entitlement[CFBundleVersion] <= *0x0a0b*;
+"certificate 1[subject.OU] absent
+false and never
+!certificate root trusted
+tru
+host => anchor apple generic or !legacy;
+legacy
+n"ever
+cdhash H"0123456789abcdef0123456789ABCDEF01234567" or anchor apple generic
+anchor apple generic
+designated => certificate 2 = H"0123456789abcdef0123456789ABCDEF01234567"; library=> certificate root["subject.O"] >= timestamp "20200101000000Z";
+legacy
+legacy and identifier == "q s"
+!(anchor] apple A1.b2 or cdhash H"0123456789abcde
+notarized
+library => entitlement[x] exists or never designated => certificate 2 H"0123456789abcdef0123456789ABCDEF01234567" designated => (legacy);
+(info[CFBundleVersi
+!legacy
+((never or true or always) or anchor apple "") or true
+entitlement[CFBundleVersion]
+plugin => (anchor apple generic); plugin => info[com.apple.k] > 0x0a0b*
+platform 20 or anchor apple or (anchor apple a)
+alays
+always and (anchor apple com.apple.x)
+certificate 1 = H"0123456789abcdef0123456789ABCDEF01234567" or anchor apple A1.b2 or certificate leaf = H"0123456789abcdef0123456789ABCDEF01234567"
+7 => ("") oranchor apple or platf
+(always or certificate leaf = H"0123456789abcdef0123456789ABCDEF01234567" or platform 6) and never
+(!identifier == A1.b2 or cdhash H"0123456789abcdef0123456789ABCDEF01234567" or legacy) and cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+!in
+notarized
+host => entitlement["k"] >= timestamp "x" and (com.apple.x) and entitlement[x] exists plugin => never and anchor trusted and (info[com.apple.k] exists)
+!infok"] 
+never
+cdhash H"0123456789abcdef0123456789ABCDEF01234567" or entitlement["k"] > *"q s"*
+anchor apple ge-neric and certificate root[extension.1.2.840.113635.100.6.1.13] >= timestamp "2020010-1000000Z"
+plugin => always; designated => anchor apple and platform 7 and certificate root = H"0123456789abcdef0123456789ABCDEF01234567"; host => !notarized or cdhash H"0123456789abcdef0123456789ABCDEF01234567" or (cdhash H"0123456789abcdef0123456789ABCDEF01234567" and true and identifier == "q s")
+always
+pla#tform12
+!true
+true
+guest => anchor apple designated => cdhash H"0123456789abcdef0123456789ABCDEF0123456
+anchor apple and false and info[com.apple.k] = 0x0a0b*
+((notarized) or !false or certificate 0 trusted) or anchor apple generic or cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+certficate root[policy.1.3.6.1] 
+anchor trusted
+guest => certificate 1 trusted or platform 24 or (A1.b2)
+info["k" 
+!("q s") and certificate root = H"0123456789abcdef0123456789ABCDEF01234567"
+anchor apple and anchor apple a
+entitlement["k"
+host => certificate -1 H"0123456789abcdef0123456789ABCDEF01234567" and legacy; guest => cdhash H"0123456789abcdef0123456789ABCDEF01234567" and anchor apple generic;
+entitlement[x] exists
+anchor trusted
+!(notarized)
+info[x] 
+library => (notarized); librar
+(identifier "q s" and legacy)
+anchor apple and !("*") and never
+ce
+true
+library => anchor trusted
+platform 190x
+certificate 2 trusted or never or cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+always
+(false) or certificate -1 = H"0123456789abcdef012345678ABCDEF01234567"
+library => (x.1) or !entitlement[CFBundleVersion] exists or certificate root[policy.1.3.6.1] == *""* 7 => (entitlement[CFBundleVersion]  or entitlement[com.apple.k] )
+!false and !anchor trusted and ((platform 23 or never))
+((true or anc
+(!certificate 1[field.1.2.3]  and identifier com.apple.x and never) or anchor trusted or always
+platform 23
+library => anchor apple a; designated => !never; plugin => ancor trusted;
+((cdhash H"0123456789abcdef0123456789ABCDEF01234567") and anchor trusted)
+anchor apple "*" or legacy
+e=ntitlement[CFBundleVersion] < timestamp "20500101000000Z"
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+plugin => anchor apple generic designated => !false or anchor trusted or platform 20
+identif
+!certificate 0[subject.CN] absent
+anchor apple "q s"
+a
+designated => true or cdhash H"0123456789abcdef0123456789ABCDEF01234567" or true library => anchor apple generic library => notarized;
+always
+(A1.b2)=>
+!("") and certificate 1 trusted
+info[com.apple.k] 
+guest => info[com.apple.k]  or certificate 0 trusted; plugin => entitlement["k"] absent or anchor applegeneric designated => certificate root trusted and anchor apple com.apple.x;
+certificate 1[field.1.2.3] >= *0x0a0b
+always
+false and cdhash H"0123456789abcdef
+anchor trusted and anchor apple "*"
+guest => !anchor apple;
+entitlement["k"] = x0a0b*
+!legacy and notarized and (identifier A1.b2)
+anchor apple a
+anchor trusted or (x.1
+host => info[x] >= *"*"*
+certificate -1 = H"0123456789abcdef0123456789ABCDEF01234567" and anchor apple
+(info[CFBundleVersion] ) or (!platform 3) or info[CFBundleVersion] = timestamp "20200101000000Z"
+certificate root[policy.1.3.6.1] < *0x0a0b or anchor apple
+notarized or always
+h*ost => !false;
+(x.1)
+certificate 0[timestamp.1.2.3] 
+!(a"nchor app
+(x.1)
+guest => info["k"] >= timestamp "20200101000000Z" library => !entitlement[x] absent;
+always and info[com.appl
+anchor trusted
+(never) or anchor apple or info["k"] >= timestamp "20200101000000Z"
+
+library => cdhash H"0123456789abcdef0123456789ABCDEF01234567";
+identifier A1.b2 or anchor apple generic or entitlement["k"] = 0x0a0b
+("*") or true or cetificate -1 = H"0123456789abcdef0123456789ABCDEF01234567"
+(never)
+anchor trusted
+7 => al]ways
+never or anchor apple or certificate 0 trusted
+certificate -1[timestamp.1.2.3] exists
+identifier = x.
+(platform 19 or anchor apple "q s")
+7 => certificate 2 = H"0123456789abcdef0123456789ABCDEF01234567" designated => entitlement[x] exists and legacy host => certificate root trusted or anchor apple generic
+anchorapple ;generic
+certificate -1 trusted and anchor apple generic
+platform 13
+never
+plugin => (identifier = com.apple.x) or false;
+never or notarized
+achor 
+(!anchor apple generic) or legacy or legacy
+always or identifier a or !(entitlement[x] < timestamp "x" or never or entitlement[CFBundleVersion] absent)
+plugin => anchor apple gene
+never or certificate -1 H"0123456789abcdef0123456789ABCDEF01234567"
+(!notarized) or always
+(anc"hor apple) and anchor apple and anchor apple
+notarized and !anchor trusted
+designated => info[com.apple.k] exists
+!legacy
+never or (certificate root = H"0123456789abcdef0123456789ABCDEF01234567")
+certificate 2 H"0123456789abcdef0123456789ABCDEF01234567"
+certificate 1= H"0123456789abcdef0123456789AB
+library => certificate 1[field.2.5.29.32.0] < timestamp "19990615123059Z" library => entitlement[com.apple.k] absent; plugin => always and certificate leaf[field.2.5.29.32.0] exists;
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+(anchor apple generic and crtificate 2 = H"0123456789abcdef0123456789ABCDEF01234567")
+always and entitlement["k"] = *a
+!certificate -1[field.1.2.3] < *0x0a0b
+host => legacy or info["k"] >= tim.estamp "20500101000000Z"; library => platform 0 or notarized;
+legacy
+never and !entitlement[com.apple.k] 
+!fxalse
+certificate leaf trusted
+library => !info[com.apple.k]  and cdhash H"0123456789abcdef0123456789ABCDEF01234567" and platform 10 host => false and (identifier = "q s") and anchor trusted; designated => certificate 0[timestamp.1.2.3] > timestamp "20500101000000Z"
+fle
+true
+anchor apple generic or notarized
+false and false and certificate 0[subject.CN
+library => notarized and always; plugin => !anchor apple ""; designated => (notarized)
+anchor apple com.apple.x
+anchor apple eneric and certificate 1 H"0123456789abcdef0123456.789ABCDEF01234567"
+anchor apple ""
+anchor apple "q s" and always
+designat
+legacy and certificate root trusted
+!anchor apple
+
+(true and entitlement["k"] < 0x0a0b) or certificate 2["subject.O"] < timestamp "x"
+plugin => false; library => legacy; library => platform 15;
+(com.apple.x) and certificate 0[field.2.5.29.32.0] < time[stamp "20500101000000Z" and !!identifier = com.apple.x
+anchor apple generic and ((anchor apple) or !info[x] exists or anchor apple generic)
+true
+inf
+7 => anchor apple; host => legacy; 7 => anchor apple generic and entitlement[com.apple.k] absent and never
+anchor trusted or always or cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+notariz/ed
+anchor apple generic
+((true or certificate leaf trusted) or (anchor trusted) or certificate 1 trusted)
+esignated => (never or anchor apple generic or platfor and m 7); 7 => always;
+info[x] 
+(anchor apple x.1)
+achor apple generic
+(anchor trusted and anchor apple and cdhash H"0123456789abcdef0123456789ABCDEF01234567") and certificate leaf trusted and anchor apple
+designated => anchor trusted and identifier = ""; plugin => identifier a; library => (certificate 0 = H"0123456789abcdef0123456789ABCDEF01234567" or anchor trusted) and certificate root trusted and anchor apple a
+certific
+always
+entitlement[com.apple.k] >= a*
+p0xlatform 18 and nev.er
+guest => true or (anchor apple generic or always) or info[CFBundleVersion] = timestamp "x" host => (false)
+anchor apple generic
+noarized
+(certificate -1 H"0123456789abcdef0123456789ABCDEF01234567" or entitlement[com.apple.k] ~ a)
+anchor apple com.apple.x and ((com.apple.x))
+host => (certifi-cate ;1[subject.CN] ~ "q s"*); guest => (true and platform 5) and identifier "q s";
+info[CFBundleVersion] exists
+!(("*") and (A1.b2) and anchor apple a)
+anchor app
+entitlement[CFBundleVersion] exists
+designated => platform 11 and never and never
+identixfier == "*"
+anchor apple
+never
+never or cH"ertificate 0[timestamp.1.2.3]  or anchor trust)ed
+7 => identifier == com.apple.x
+anchor apple com.apple.x and anchor apple "" and true
+tru;;e
+notarized
+(anchor apple generic)
+7 => always ad identifier == "q s" and certificate root = H"0123456789abcdef0123456789ABCDEF01234567"; host => crtificate root H"0123456789abcdef0123456789ABCDEF01234567" and anchor apple generic;
+false or anchor apple or certificate 0[extension.1.2.840.113635.100.6.1.13] < timestamp "x"
+info[CFBundleVersion] <= timestamp "200101000000Z" and certificate leaf = H"0123456789abcdef0123456789ABCDEF01234567" and anchor apple "*"
+!cer)tifi0xcate 1 trusted and !entitlement[com.apple.k] absent and entitlement[x] 
+(!certificate -1["subject.O"] absent) or identifier x.1
+library => (certificate leaf = H"0123456789abcdef0123456789ABCDEF01234567") guest => identifier = A1.b2 or !anchor apple or never
+anchor app
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+info["k"] absent
+!cdhash H"0123456789abcdef0123456
+library => never; plugin => certificate -1 H"0123456789abcdef0123456789ABCDEF01234567"; designated => (anchor apple) and (platform 21 and anchor apple generic and legacy) and certificate 0[policy.1.3.6.1] exists
+!cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+anc
+!(anchor apple or (com.apple.x)) and never and (false)
+always and !anchor trusted and anchor trusted
+lirary => notarized;
+anchor apple generic
+never and legacy and platform 15
+certificate *leaf trusted or !info[com.apple.k] exists or identifier "q s"
+(identifier == "q s")
+7 => certificate leaf trusted designated => !certificate 1[timestamp.1.2.3] absent host => legacy
+leg
+true
+anchor apple ""
+certificate 1 = H"0123456789abcdef0123456789ABCDEF01234567" or anchor apple generic or
+guest => !certificate -1 = H"0123456789abcdef0123456789ABCDEF01234567"
+cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+!(certificate -1[ti
+always
+anchor apple generic and certificate root H"0123456789abcdef0123456789ABCDEF01234567"
+7 => false; designated => !certificate leaf = H"0123456789abcdef012345689ABCDEF01234
+certificate leaf[field.2.5.29.32.0] <= *A1.b2
+!legacy
+cdhash H"0123456789acdef0123456789ABCDEF01234567" or platform 10
+!platform 11
+7 => info[x] exists or platform 25;
+anchor trsted
+anchor apple or entitlement[x] > timestamp "200101000000Z" or !certificate 1 = H"0123456789abcdef0123456789ABCDEF01234567"
+never
+anchor apple com.app
+7 => notarized host => notarized or (notarized)
+anchor trusted
+certificate leaf = "0123456789abcdef0123456789ABCDEF01234567" and a
+!anchor trusted or cdhash H"0123456789abcdef0123456789ABCDEF01234567" or entitlement[CFBundleVersion] >= timestamp "x"
+certificate 2[policy.1.3.6.1] absent
+library => platform 25 or (anchor trusted) or ("q s"); library => !true; host => (entitlement[com.apple.k]  or certificate leaf[subject.O"] > x.1* or certificate 2 trusted) or !alw
+true
+anchor apple "*"
+!an*chor apple generic
+entitlement["k"] = *0x0a0b*
+host => platform 29
+(!never or 
+(legacy or (legacy)) and legacy and false
+((false or info["k"] <= timestamp "20200101000000Z") and false and never) or false or !always
+
+7 => !notarized
+certificate leaf trusted
+a!lways
+(true)
+anchor trusted
+7 =>1 certificate 2 H"0123456789
+certificate root[field.1.2.3] exists
+never
+(never or !certificate 0 H"0123456789abcdef0123456789ABDEF01234567")
+platform 0 and legacy and !never
+7 => entitlement["k"] exists and notarized and anchor apple designated => legacy;
+info[CFBundleVersion]  andnotarized and anc
+info[CFBundleVersion] absent
+anchor apple "*" or certificate leaf H"0123456789abcdef0123456789ABCDEF01234567"
+certficate 0 = H"01
+7 => (never and anchor trusted and identifier = "*") or certificate leaf[subject.OU] exists
+notarized or anchor trusted or never
+t=>rue
+!never
+info[com.apple.k] < 0x0a0b
+library => entitlement[c
+anchor apple or identifier = A1.b2
+!identifier "*"
+nota
+anchor apple a or legacy or anchor apple a
+host => cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+alw
+!certificate root["subject.O"] > timestamp "19990615123059Z" and entitlement["k"] <= timestamp "20500101000000Z"
+certificate 0[field.2.5.29.32.0] <= timestamp "x"
+ident
+guest => (true)
+anchor trusted and true and never
+!(id[
+certificate -1 = H"0123456789abcdef0123456789ABCDEF01234567" or true
+false or always or cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+7 => !never and !entitlement[com.apple.k] absent and certificate leaf = H"0123456789abcdef01#23456789ABCDEF01234567"
+identifier = x.1
+certificate 1[field.1.2.3] 
+certifcate 1 = H"0123456789abcdef0123456789ABCDEF01234567" or anchor apple generic
+platform 1 and (anchor apple) and (cdhash H"0123456789abcdef0123456789ABCDEF01234567" or certificate 2 = H"0123456789abcdef0123456789ABCDEF01234567" or (certificate root[extension.1.2.840.113635.100.6.1.13] absent))
+designated => anchor apple and (identifier A1.b2 or anchor apple "" or identifier = a) and legacy host => anchor apple generic;
+ancor* apple
+(certificate 0[timestamp.1.2.3] exists and ((A1.b2)) and anchor apple)
+notarized and certificate 1[policy.1.3.6.1] absent and certificate 1 trusted
+anch
+guest => notarized or (false) or (anchor apple generic);
+false
+identi
+platform 10
+never
+host => anchor trusted or cdhash H"0123456789abcdef0123456789ABCDEF01234567" or notarized 7 => cdhash H"0123456789abcdef0123456789ABCDEF00x12340x567" or never; designated => cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+info["k"] >= *com.apple.x*
+!true
+notarized
+anchor apple generic
+library => certificate 0[subject.OU] < timestamp "20200101000000Z" designated => true;
+anchoxr app/le
+always
+false or true or platform 5
+ancor apple generic
+host => platform 18 designated => never or info[CFBundleVersion]  library => certificate 1 trusted
+info[x] 
+cdhash H"0123456789abcdef012345679ABCDEF01234567"
+notarized
+!legacy
+7 => anchor apple a and always; plugin => anchor apple com.apple.x or !certificate 0 
+certificate root[timestamp.1.2.3] = timestamp "20200101000000Z"
+entitlement[x] <= 0x0a0b* and platform 1
+tru(e or false or ("*")
+!(cdhash H"0123456789abcdef0123456789ABCDEF01234567" or true or notarized)
+designated => anchor apple "";
+notarized
+always and anchor trusted
+info["k"] < *""* and certificate 1 trusted
+anchor apple or anchor trusted o.r certificate -1 trusted
+plugin => platform 10 and info[com.apple.k] >= *A1.b2* and anchor apple x.1; plugin => true;
+("q s")
+alse and never
+anchor apple
+anchor apple "*"
+host => entitlemen[com.apple.k] 
+certificate 2 H"0123456789abcdef0123456789ABCDEF01234567"
+!cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+nH"o
+anchor apple generic
+guest => anchor apple generic designated => (entitlement[x] absent) and true and !certificate 0 = H"0123456789abcdef0123456789ABCDEF01234567"; library => false
+never or 
+false
+info[com.apple.k] ~ *""* and ((info[com.apple.k] absent) and true and (certificate leaf = H"0123456789abcdef0123456789ABCDEF01234567" or certificate leaf = H"0123456789abcdef0123456789ABCDEF01234567"))
+true and anchor 
+host => always
+true
+certifiate leaf
+(entitlement["k"]  or entitlement[CFBundleVersion] absent or platform 22) or anchor apple x.1 or anchor trusted
+certificate 0 H"0123456789abcdef0123456789ABCDEF01234567" or (certificate root trusted or never) or legacy
+host => false; host => !certificate[ 2 H"0123456789abcdef0123456789ABCDEF01234567" designated => notarized and certificate 2[subject.OU]  and anchor apple;
+!always and always and true
+info[com.apple.k]  and !("q s") and true
+(certificate root = "0123456789abcdef0123456789ABCDEF0124567")
+platform 10 or !("*") or (never or (anchor apple generic) or (certificate leaf[policy.1.3.6.1] absent or anchor apple "*"))
+designated => platform 22; library => (legacy or platform 12) and legacy;
+legacy or =certificate -1 truste
+false and anchor apple x.1 and certificate root trusted
+always
+!(false and always) an-d identifier == "*"
+guest => never designated => never;
+entitlement[com.apple.k] 
+!notarized or cert0xificate 1 trusted or anchor apple generic
+never or !notarized or !cdhash H"0123456789abcdef0123456789ABCDEF01234567"
+certificate 2[extension.1.2.840.113635.100.6.1.13] absent or !anchor apple or always
