@@ -12,7 +12,7 @@
  */
 typedef void *xpc_object_t;
 typedef unsigned long size_t;
-struct passwd { char *pw_name, *pw_passwd; unsigned int pw_uid; };	/* only the first fields are read */
+struct passwd { char *pw_name, *pw_passwd; unsigned int pw_uid, pw_gid; };	/* only the first fields are read */
 
 extern xpc_object_t xpc_connection_create_mach_service(const char *name, void *q, unsigned long long flags);
 extern void xpc_connection_set_event_handler(xpc_object_t c, void (^h)(xpc_object_t));
@@ -43,6 +43,7 @@ extern int strncmp(const char *, const char *, size_t);
 
 enum { ALLOW = 0, DENY = 1, UNDEFINED = 2 };	/* AuthorizationResult */
 enum { AI_TYPE_UINT = 4 };			/* authd's authitems.h */
+enum { AI_FLAG_EXTRACTABLE = 1 };		/* AuthorizationContextFlags */
 enum { M_AUTHENTICATE = 1, M_RESET_PASSWORD };
 
 /* the value of the item NAME of an item array, as a string (bounded and terminated); 0 when it is not there */
@@ -67,6 +68,21 @@ item_string(xpc_object_t a, const char *name, char *out, size_t n)
 	return (0);
 }
 
+/* uid and gid are extractable, as the Mac's authorizationhost sets them (_write_credential: setContext:flags:value: with 1): authd keeps only
+ * the extractable and volatile items of an evaluation, and looks there for the uid of who authenticated */
+static void
+set_uint(xpc_object_t out, const char *name, unsigned int v)
+{
+	xpc_object_t d = xpc_dictionary_create(0, 0, 0);
+
+	xpc_dictionary_set_string(d, "_item_name", name);
+	xpc_dictionary_set_data(d, "_item_value", &v, sizeof(v));
+	xpc_dictionary_set_uint64(d, "_item_flags", AI_FLAG_EXTRACTABLE);
+	xpc_dictionary_set_uint64(d, "_item_type", AI_TYPE_UINT);
+	xpc_array_append_value(out, d);
+	xpc_release(d);
+}
+
 static void
 invoke(xpc_object_t m, xpc_object_t r)
 {
@@ -77,15 +93,8 @@ invoke(xpc_object_t m, xpc_object_t r)
 	size_t i;
 
 	if (item_string(context, "username", user, sizeof(user)) && item_string(context, "password", pw, sizeof(pw)) && checkpw(user, pw) == 0 && (p = getpwnam(user)) != 0) {
-		xpc_object_t d = xpc_dictionary_create(0, 0, 0);
-		unsigned int uid = p->pw_uid;
-
-		xpc_dictionary_set_string(d, "_item_name", "uid");
-		xpc_dictionary_set_data(d, "_item_value", &uid, sizeof(uid));
-		xpc_dictionary_set_uint64(d, "_item_flags", 0);
-		xpc_dictionary_set_uint64(d, "_item_type", AI_TYPE_UINT);
-		xpc_array_append_value(out, d);
-		xpc_release(d);
+		set_uint(out, "uid", p->pw_uid);
+		set_uint(out, "gid", p->pw_gid);
 		result = ALLOW;
 	}
 	for (i = 0; i < sizeof(pw); i++) ((volatile char *)pw)[i] = 0;
