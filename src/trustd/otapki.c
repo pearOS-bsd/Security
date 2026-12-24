@@ -363,7 +363,6 @@ uint64_t SecOTAPKIGetSystemTrustStoreVersion(CFErrorRef *e) {
 }
 uint64_t SecOTAPKIGetCurrentTrustStoreVersion(CFErrorRef *e) { (void)e; return systemVersion(kContentVersionKey); }
 uint64_t SecOTATrustSupplementalsGetCurrentAssetVersion(CFErrorRef *e) { (void)e; return supplementalsVersion(); }
-uint64_t SecOTASecExperimentGetCurrentAssetVersion(CFErrorRef *e) { (void)e; return 0; }
 /* Apple: the version of a Certificates.bundle-like folder (the asset); path/AssetVersion.plist */
 uint64_t SecOTAPKIGetAvailableTrustStoreVersion(CFStringRef path, CFErrorRef *e) {
 	if (!path) { SecError(errSecInternal, e, CFSTR("Unable to get trust store version (empty path)")); return 0; }

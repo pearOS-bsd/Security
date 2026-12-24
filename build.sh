@@ -13,6 +13,8 @@ cp "$W"/xnu/bsd/bsm/*.h "$I"/bsm/*.h "$H/compat/libbsm.h" "$O/hdr/bsm/"
 cp "$W"/xnu/osfmk/kern/cs_blobs.h "$O/hdr/kern/"	# sys/codesign.h includes it
 cp "$S/trust/headers/SecAppleCorporateAnchors.h" "$S/keychain/headers/SecItemFetchOutOfBandPriv.h" "$O/hdr/Security/"
 cp "$H"/upstream/apple-libDER/libDER/*.h "$O/hdr/libDER/"
+# the intermediate that signs the asset-catalog certificates (src/trustd/asset.m), as C bytes
+od -An -v -tx1 "$H/upstream/ravynos-Security/OSX/shared_regressions/si-20-sectrust-policies-data/AppleiPhoneCA.cer" | sed 's/\([0-9a-f][0-9a-f]\)/0x\1,/g' > "$O/hdr/iphoneca.inc"
 [ -f "$O/hdr/libDER/DERItem.h" ] || printf "#pragma once\n#include <libDER/libDER.h>\n" > "$O/hdr/libDER/DERItem.h"	# the header tree has a newer DERItem.h: one definition
 . "$H/flags.sh"
 cc_one() {	# source -> object
