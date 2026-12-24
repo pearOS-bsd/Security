@@ -5,7 +5,7 @@ name: securityd
 # The extra source trees (libc++ headers, cctools, Libinfo, Libnotify, launchd, IOStorageFamily) come from securityd/fetch-sources.sh.
 on:
   push:
-    paths: ['securityd/**', 'src/securityd/**', 'tests/kclegacy.c', 'tests/securityd-run.sh', 'tests/build-kclegacy.sh', 'upstream/apple-Security/**', 'upstream/openbsm/**', 'install.sh', 'build.sh', 'build-secd.sh', 'src/secd/**', 'build-authd.sh', 'src/authd/**', 'flags.sh', 'launchd/**', 'tests/install-check.sh', 'build-stasher.sh', 'src/stasher/**', 'compat/**', 'tests/keybag-test.*', 'tests/kcfull.c', 'tests/build-kcfull.sh', 'tests/jobs-run.sh', 'tests/keychain-jobs-e2e.sh', 'tests/kclegacy.expected', 'tests/syskc.c', 'upstream/apple-security_systemkeychain/**', '.github/workflows/securityd.yml']
+    paths: ['securityd/**', 'src/securityd/**', 'tests/kclegacy.c', 'tests/securityd-run.sh', 'tests/build-kclegacy.sh', 'upstream/apple-Security/**', 'upstream/openbsm/**', 'install.sh', 'build.sh', 'build-secd.sh', 'src/secd/**', 'build-authd.sh', 'build-pam.sh', 'pam.d/**', 'src/authorizationhost/**', 'src/authd/**', 'flags.sh', 'launchd/**', 'tests/install-check.sh', 'build-stasher.sh', 'src/stasher/**', 'compat/**', 'tests/keybag-test.*', 'tests/kcfull.c', 'tests/build-kcfull.sh', 'tests/jobs-run.sh', 'tests/keychain-jobs-e2e.sh', 'tests/kclegacy.expected', 'tests/syskc.c', 'upstream/apple-security_systemkeychain/**', '.github/workflows/securityd.yml']
   pull_request:
   workflow_dispatch:
 jobs:
@@ -46,6 +46,7 @@ jobs:
             sh Security/build-secd.sh "$PWD/img"
             SYSTEM=1 sh Security/build-secd.sh "$PWD/img"
             sh Security/build-authd.sh "$PWD/img"            # install-check.sh KEYCHAIN=1 requires authd too
+            sh Security/build-pam.sh "$PWD/img"              # and its password check
             sh Security/build-stasher.sh "$PWD/img"          # the keychain stasher agent and Apple's client side (stasher-iface.o)
             IOKITUSER=$PWD/IOKit/upstream/IOKitUser STASHER_OBJ="$PWD/img/stasher-iface.o" sh Security/securityd/build.sh "$PWD/out"   # relinked with the stasher client
             file img/KeychainStasher

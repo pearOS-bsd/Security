@@ -29,7 +29,17 @@ if [ -x "$O/authd" ]; then
 	install -m 755 "$O/authd" "$R/usr/libexec/authd"
 	install -m 644 "$H/upstream/apple-Security/OSX/authd/authorization.plist" "$R/System/Library/Security/authorization.plist"
 	mkdir -p "$R/private/var/db" "$R/private/var/log"
+	install -m 755 "$O/authorizationhost" "$R/usr/libexec/authorizationhost"
+	install -m 644 "$H/launchd/com.apple.security.authhost.plist" "$R/usr/libexec/pearos/jobs/com.apple.security.authhost.plist"
 else rm -f "$R/usr/libexec/pearos/jobs/com.apple.authd.plist"; fi
+
+# pam_opendirectory (build-pam.sh) and the Mac's PAM stack "checkpw": how checkpw(), so authd, verifies a password (Apple's libpam loads /usr/lib/pam/<module>.2)
+if [ -f "$O/pam_opendirectory.so.2" ]; then
+	mkdir -p "$R/usr/lib/pam" "$R/private/etc/pam.d" "$R/etc/pam.d"
+	for m in pam_opendirectory pam_permit; do install -m 555 "$O/$m.so.2" "$R/usr/lib/pam/$m.so.2"; done
+	install -m 644 "$H/pam.d/checkpw" "$R/private/etc/pam.d/checkpw"
+	[ "$R/etc/pam.d" -ef "$R/private/etc/pam.d" ] || install -m 644 "$H/pam.d/checkpw" "$R/etc/pam.d/checkpw"
+fi
 
 # secd (build-secd.sh), when it was built: the keychain daemon and its job.  On the Mac it is a LaunchAgent (launchd runs it in the user's session, as that user: its database and
 # key bag are in the user's ~/Library/Keychains); pearOS' launchd runs a job as the UserName, so the image fills @USER@ with the console user, as for the trustd agent
