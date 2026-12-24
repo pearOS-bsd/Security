@@ -27,5 +27,13 @@ int main(void) {
 	printf("find: %d %.*s\n", (int)st, (int)len, data ? (char *)data : "");
 	if (data) SecKeychainItemFreeContent(NULL, data);
 	if (item) printf("delete: %d\n", (int)SecKeychainItemDelete(item));
+	/* a locked system keychain is unlocked by securityd with /var/db/SystemKey when it is needed: no SecKeychainUnlock first */
+	printf("lock: %d\n", (int)SecKeychainLock(kc));
+	item = NULL;
+	st = SecKeychainAddGenericPassword(kc, sizeof svc - 1, svc, sizeof acct - 1, acct, 6, "secret", &item);
+	printf("add after lock: %d\n", (int)st);
+	st = SecKeychainGetStatus(kc, &ks);
+	printf("status: %d unlocked %d\n", (int)st, !!(ks & kSecUnlockStateStatus));
+	if (item) printf("delete: %d\n", (int)SecKeychainItemDelete(item));
 	return 0;
 }

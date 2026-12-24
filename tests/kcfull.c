@@ -131,7 +131,9 @@ static int run_concurrent(const char *path, const char *self) {
 	return 0;
 }
 static int run_login(const char *pw) {	/* what loginwindow does at the first login of an account without a login keychain: SecKeychainLogin(password); then the default and login keychains exist */
-	OSStatus st = SecKeychainLogin((UInt32)strlen(pw), pw); step("SecKeychainLogin", st);
+	extern OSStatus SecKeychainLogin(UInt32, const void *, UInt32, const void *);	/* SPI: user name, password */
+	const char *user = getenv("KCUSER") ? getenv("KCUSER") : "root";
+	OSStatus st = SecKeychainLogin((UInt32)strlen(user), user, (UInt32)strlen(pw), pw); step("SecKeychainLogin", st);
 	SecKeychainRef kc = NULL;
 	st = SecKeychainCopyLogin(&kc); pathof("login", kc, st);
 	if (kc) { SecKeychainStatus ks = 0; st = SecKeychainGetStatus(kc, &ks); printf("login status: %d, unlocked bit %d\n", (int)st, !!(ks & kSecUnlockStateStatus)); }

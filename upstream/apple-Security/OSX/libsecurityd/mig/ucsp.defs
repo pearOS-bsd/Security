@@ -359,7 +359,8 @@ routine queryServerVersion(UCSP_PORTS; out version: uint32_t);
 routine unlockKeybagWithPassphrase(UCSP_PORTS; in db: IPCDbHandle; in passphrase: Data);
 routine pushForLaterUnlock(UCSP_PORTS; out indirectKeyHandle: IPCKeyHandle; in passphrase: Data);
 routine unlockDbWithHandle(UCSP_PORTS; in db: IPCDbHandle; in indirectKeyHandle: IPCKeyHandle);
-routine changeDbPassphraseWithHandle(UCSP_PORTS; in db: IPCDbHandle; in indirectKeyHandle: IPCKeyHandle);
+/* Modified for pearOS: routine 1106 as securityd-61901.160.44 (macOS 26.7.2) has it, in place of changeDbPassphraseWithHandle */
+routine changeDbPassphraseAndReturnHandle(UCSP_PORTS; in db: IPCDbHandle; in salt: Data; in passphrase: Data; out indirectKeyHandle: IPCKeyHandle);
 routine changeKeybagPassphrase(UCSP_PORTS; in db: IPCDbHandle; in oldPassPhrase: Data; in newPassPhrase: Data);
 routine generateDerivedEntropy(UCSP_PORTS; out indirectKeyHandle: IPCKeyHandle; in db: IPCDbHandle; in salt: Data; in passphrase: Data);
 routine releaseHandle(UCSP_PORTS; in indirectKeyHandle: IPCKeyHandle);

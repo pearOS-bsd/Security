@@ -844,12 +844,20 @@ kern_return_t ucsp_server_unlockDbWithHandle(UCSP_ARGS, DbHandle db, KeyHandle k
     END_IPC(DL)
 }
 
-kern_return_t ucsp_server_changeDbPassphraseWithHandle(UCSP_ARGS, DbHandle db, KeyHandle kh)
+// Modified for pearOS: routine 1106 as securityd-61901.160.44 (macOS 26.7.2, decompiled) has it: derived entropy of salt and passphrase (checked against the keybag),
+// the keychain is rekeyed to it, and its handle goes back to the client (which used to call generateDerivedEntropy and then changeDbPassphraseWithHandle)
+kern_return_t ucsp_server_changeDbPassphraseAndReturnHandle(UCSP_ARGS, DbHandle db, DATA_IN(salt), DATA_IN(passphrase), KeyHandle *kh)
 {
-    BEGIN_IPC(changeDbPassphraseWithHandle)
-    secnotice("dp_login", "changing passphrase with handle %u", kh);
+    BEGIN_IPC(changeDbPassphraseAndReturnHandle)
+    CssmData cssmSalt = DATA(salt);
+    CssmData cssmPassphrase = DATA(passphrase);
+    if (!Server::keychain(db)->validatePassphraseAgainstKeybag(cssmPassphrase)) {
+        CssmError::throwMe(CSSMERR_CSP_OPERATION_AUTH_DENIED);
+    }
+    *kh = generateDerivedEntropy(cssmSalt, cssmPassphrase);
+    secnotice("dp_login", "changing passphrase with handle %u", *kh);
     CssmDataContainer handleData;
-    if (!retrieveHandleData(kh, handleData)) {
+    if (!retrieveHandleData(*kh, handleData)) {
         CssmError::throwMe(CSSMERR_CSP_INVALID_KEY_REFERENCE);
     }
     Server::keychain(db)->changePassphraseTo(handleData);

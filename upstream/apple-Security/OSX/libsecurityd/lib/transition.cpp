@@ -359,7 +359,8 @@ void ClientSession::changePassphrase(DbHandle db, const AccessCredentials *cred)
 
 void ClientSession::changePassphrase(DbHandle db, const KeyHandle kh)
 {
-	UCSP_CLIENT_IPC(changeDbPassphraseWithHandle, db, kh);
+	// Modified for pearOS: macOS 26.7.2 has no such routine any more (1106 is changeDbPassphraseAndReturnHandle); the daemon does not call it
+	CssmError::throwMe(CSSM_ERRCODE_FUNCTION_NOT_IMPLEMENTED);
 }
 
 void ClientSession::changeKeybagPassphrase(DbHandle db, const CssmData &oldPassphrase, const CssmData &newPassphrase)

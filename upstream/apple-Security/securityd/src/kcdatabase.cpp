@@ -1752,9 +1752,7 @@ bool KeychainDatabase::derivePassphraseIfNecessary(const CssmData &passphraseIn,
 // This is to prevent using any other passphrase when protecting a login.keychain.
 bool KeychainDatabase::validatePassphraseAgainstKeybag(const CssmData &passphrase) const
 {
-    // rdar://170642778
-    return true;
-#if 0
+    // Modified for pearOS: securityd-61901.160.44 (macOS 26.7.2, decompiled) checks the keybag again (this tag returns true, rdar://170642778)
     // recovery os doesn't load keybags before login keychain unlock, so we can't check against the keybag here
     if (os_variant_is_recovery("securityd")) {
         secnotice("dp_login", "unlocking keybag recovery");
@@ -1769,7 +1767,6 @@ bool KeychainDatabase::validatePassphraseAgainstKeybag(const CssmData &passphras
         secnotice("dp_login", "unlocking keybag threw");
         throw;
     }
-#endif
 }
 
 //
