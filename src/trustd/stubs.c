@@ -93,8 +93,6 @@ dispatch_queue_t SecTrustServerGetWorkloop(void) {
 	dispatch_once(&once, ^{ q = dispatch_queue_create("trust server", DISPATCH_QUEUE_SERIAL); });
 	return q;
 }
-uint64_t SecOTASecExperimentGetNewAsset(CFErrorRef *e) { (void)e; return 0; }
-CFDictionaryRef SecOTASecExperimentCopyAsset(CFErrorRef *e) { (void)e; return NULL; }
 
 /* -- pinning: pinning.m -- */
 
@@ -124,6 +122,8 @@ bool _SecTrustRemoveOldSystemAnchorSource(void) { return true; }	/* FeatureFlags
 bool _SecTrustRemoveOldAppleAnchorSource(void) { return false; }
 bool _SecTrustUseCRLite(void) { return false; }
 bool _SecTrustUseCRLiteEnforcement(void) { return false; }
+/* early anchor expiry: trustd of macOS 26.7.2 applies it only when the feature flag (on) AND SecIsInternalRelease() (FUN_1000390f6 of trustd); that is false on every
+ * customer Mac, so a Mac never expires an anchor early.  A pearOS is not an Apple-internal system either.  (tests/e2e/early-expiry-pki.sh) */
 bool _SecTrustEarlyAnchorExpirationEnabled(void) { return false; }
 bool _SecDebVerboseDatabaseLoggingIsEnabled(void) { return false; }
 void TrustdHealthAnalyticsLogSuccess(int ev) { (void)ev; }
