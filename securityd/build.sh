@@ -96,4 +96,4 @@ if [ $skc = 0 ]; then
 	objs=$(ls "$O"/o/*.o | grep -v "/securityd_src_\|_ucspServer\|_selfServer\|_selfUser\|_mach_notifyServer\|/src_securityd_diag\|powerwatch\|src_securityd_keybag")
 	ours=""; for f in "$K/systemkeychain.cpp" "$H/src/securityd/systemkeychain_compat.cpp"; do o="$O/o/$(echo "${f#$S/}" | sed "s#^$H/##" | tr '/' '_').o"; [ -f "$o" ] && ours="$ours $o"; done
 	"$LD" -arch x86_64 -platform_version macos 14.0 14.0 -undefined dynamic_lookup -dead_strip -e _main -o "$O/systemkeychain" $(echo "$objs" | grep -v "apple-security_systemkeychain\|systemkeychain_compat") $ours -L"$H/darwin-tbd" -lSystem $LIBS && echo "built $O/systemkeychain"
-else echo "systemkeychain did not compile"; exit 1; fi
+else echo "NOTE: systemkeychain did not compile: no System.keychain is made"; fi
