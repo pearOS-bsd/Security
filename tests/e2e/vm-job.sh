@@ -3,7 +3,7 @@
 # no other launchd is killed or waited for.  trustd and its helper are copied to a folder every user can enter (the job runs as _trustd, which cannot enter /root).
 #   sh vm-job.sh OUTDIR RESOURCES PKIDIR REALDIR  > out.txt     (OUTDIR: build.sh + tests/build.sh output; RESOURCES: a Certificates.bundle Resources folder, or none;
 #                                                              env: LAUNCHD (default /root/trustd/launchd/launchd), CUSER (default pearuser), WORK (default /var/tmp/trustd-full/run),
-#                                                              REAL_ONLY=1, VALID=a valid.sqlite3 to put in the vault, WAIT=seconds for the whole run (default 600), CASES="shell command"
+#                                                              EXTRAJOBS=more job plists (authd), REAL_ONLY=1, VALID=a valid.sqlite3 to put in the vault, WAIT=seconds for the whole run (default 600), CASES="shell command"
 #                                                              instead of the cases of cases.sh, KEEP=1 to leave the vault as it is)
 H="$(cd "$(dirname "$0")/../.." && pwd)"; O="$1"; R="$2"; P="$3"; REAL="$4"
 L="${LAUNCHD:-/root/trustd/launchd/launchd}"; U="${CUSER:-pearuser}"; W="${WORK:-/var/tmp/trustd-full/run}"; T="$W/bin"
@@ -46,7 +46,7 @@ for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
 	rm -f "$W/client.done" "$W/cases.txt"
 	# a launchd that is already running keeps the bootstrap port (observed: a client of ours then asks that one and gets -26276): wait for a quiet moment, never kill one
 	i=0; while pgrep -x launchd >/dev/null 2>&1 && [ $i -lt "${QUIET:-900}" ]; do sleep 1; i=$((i+1)); done
-	( cd /tmp; exec "$L" "$W/jobs/com.apple.trustd.plist" "$W/jobs/com.apple.trustd.agent.plist" "$W/jobs/com.apple.trustdFileHelper.plist" $( [ -f "$W/jobs/com.apple.mDNSResponder.plist" ] && echo "$W/jobs/com.apple.mDNSResponder.plist" ) "$W/jobs/test.client.plist" ) > "$W/launchd.log" 2>&1 &
+	( cd /tmp; exec "$L" "$W/jobs/com.apple.trustd.plist" "$W/jobs/com.apple.trustd.agent.plist" "$W/jobs/com.apple.trustdFileHelper.plist" $( [ -f "$W/jobs/com.apple.mDNSResponder.plist" ] && echo "$W/jobs/com.apple.mDNSResponder.plist" ) $EXTRAJOBS "$W/jobs/test.client.plist" ) > "$W/launchd.log" 2>&1 &
 	LP=$!
 	i=0; while [ ! -f "$W/client.done" ] && [ $i -lt "${WAIT:-600}" ]; do sleep 1; i=$((i+1)); done
 	kill $LP 2>/dev/null; sleep 1; kill -9 $LP 2>/dev/null

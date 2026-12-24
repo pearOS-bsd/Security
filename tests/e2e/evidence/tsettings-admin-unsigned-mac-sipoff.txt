@@ -1,0 +1,9 @@
+# the same with an unsigned tsettings as root.  macOS with SIP off takes the right config.modify.trust-settings for add (root); pearOS reports SIP on and answers -60007, as a Mac with SIP on.
+before: evaluate: not trusted, result 5, chain 2
+before: error -67843: “pearOS trust settings test CA” certificate is not trusted
+add: set: status 0
+add: copy: status 0, settings present (0 entries)
+after: evaluate: TRUSTED, result 1, chain 2
+remove: remove: status -60007
+remove: copy: status 0, settings present (0 entries)
+gone: evaluate: TRUSTED, result 1, chain 2
