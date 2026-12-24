@@ -86,7 +86,11 @@ K="$H/upstream/apple-security_systemkeychain/src"
 skc=0
 # the CDSA schemas (KeySchema, Schema::DBInfo), from m4 as Apple's project generates them; only systemkeychain links them
 mkdir -p "$O/gensc"; for n in KeySchema Schema; do m4 "$X/libsecurity_cdsa_utilities/lib/$n.m4" > "$O/gensc/$n.cpp" && cxx_one "$O/gensc/$n.cpp" || skc=1; done
-INC="-I$H/securityd/compat/systemkeychain -I$K $INC"
+# systemkeychain.cpp includes "CoreServices/../Frameworks/CarbonCore.framework/Headers/MacErrors.h" for one classic error code: written here at build time
+# (a tracked path with ".framework" looks like an Apple file to the hygiene check)
+FK="$O/sk-inc"; mkdir -p "$FK/CoreServices" "$FK/Frameworks/CarbonCore.framework/Headers"
+printf '#pragma once\n#include <MacTypes.h>\nenum { paramErr = -50 };\n' > "$FK/Frameworks/CarbonCore.framework/Headers/MacErrors.h"
+INC="-I$FK/CoreServices -I$FK -I$H/securityd/compat/systemkeychain -I$K $INC"
 for f in "$K/systemkeychain.cpp" "$H/src/securityd/systemkeychain_compat.cpp"; do cxx_one "$f" || skc=1; done
 if [ $skc = 0 ]; then
 	objs=$(ls "$O"/o/*.o | grep -v "/securityd_src_\|_ucspServer\|_selfServer\|_selfUser\|_mach_notifyServer\|/src_securityd_diag\|powerwatch\|src_securityd_keybag")
