@@ -3,7 +3,7 @@ name: authd
 # Running it needs darwinator, the shared cache and Apple's Security.framework as the client (tests/authd/run.sh and fileop-run.sh on a pearOS VM; the output of authtest is compared with the Mac's, docs development/AUTHD.md).
 on:
   push:
-    paths: ['build.sh', 'build-authd.sh', 'flags.sh', 'src/authd/**', 'tests/authd/**', 'tests/install-check.sh', 'compat/**', 'upstream/apple-Security/OSX/authd/**', 'launchd/com.apple.authd.plist', 'install.sh', '.github/workflows/authd.yml']
+    paths: ['build.sh', 'build-authd.sh', 'build-pam.sh', 'pam.d/**', 'upstream/apple-pam_modules/**', 'upstream/apple-OpenPAM/**', 'flags.sh', 'src/authd/**', 'src/authorizationhost/**', 'launchd/com.apple.security.authhost.plist', 'tests/authd/**', 'tests/install-check.sh', 'compat/**', 'upstream/apple-Security/OSX/authd/**', 'launchd/com.apple.authd.plist', 'install.sh', '.github/workflows/authd.yml']
   pull_request:
   workflow_dispatch:
 jobs:
@@ -32,6 +32,8 @@ jobs:
             sh $H/try-appkit.sh /root/oss /nonexistent 0 || true
             sh Security/build.sh "$PWD/out"
             sh Security/build-authd.sh "$PWD/out"
+            sh Security/build-pam.sh "$PWD/out"
+            /usr/local/llvm21/bin/llvm-objdump --macho --exports-trie out/pam_opendirectory.so.2 | grep -q _pam_sm_authenticate
             sh Security/tests/authd/build.sh "$PWD/out"
             file out/authd
             /usr/local/llvm21/bin/llvm-objdump --macho --private-header out/authd | grep -q EXECUTE
@@ -46,6 +48,10 @@ jobs:
           name: authd-x86_64
           path: |
             out/authd
+            out/authorizationhost
+            out/pam_opendirectory.so.2
+            out/pam_permit.so.2
+            out/tests/pamtest
             out/tests/authtest
             out/tests/authcred
             out/tests/fileop

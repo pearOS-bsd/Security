@@ -9,4 +9,7 @@ for t in authtest fileop authcred; do
 		-I"$H/compat" -I"$O/hdr" -I"$S/header_symlinks/macOS" -I"$S/header_symlinks" -I"$S/base" -c "$H/tests/authd/$t.c" -o "$O/tests/$t.o"
 	"$LD" -arch x86_64 -platform_version macos 14.0 14.0 -undefined dynamic_lookup -o "$O/tests/$t" "$O/tests/$t.o" -L"$H/darwin-tbd" -lSystem "$O/fw/CoreFoundation.tbd" "$O/fw/Security.tbd"
 done
-echo "built $O/tests/{authtest,fileop,authcred}"
+clang --target=x86_64-apple-macosx14.0 -nostdinc -isystem "$RES" -isystem "$W/sdk/usr/include" -Wno-everything -O1 -c "$H/tests/authd/pamtest.c" -o "$O/tests/pamtest.o"
+printf -- "--- !tapi-tbd\ntbd-version:     4\ntargets:         [ x86_64-macos ]\ninstall-name:    '/usr/lib/libpam.2.dylib'\ncurrent-version: 1\nexports:\n  - targets:         [ x86_64-macos ]\n    symbols:         [ _openpam_nullconv, _pam_start, _pam_set_item, _pam_authenticate, _pam_acct_mgmt, _pam_end ]\n...\n" > "$O/tests/libpam.tbd"
+"$LD" -arch x86_64 -platform_version macos 14.0 14.0 -undefined dynamic_lookup -o "$O/tests/pamtest" "$O/tests/pamtest.o" -L"$H/darwin-tbd" -lSystem "$O/tests/libpam.tbd"
+echo "built $O/tests/{authtest,fileop,authcred,pamtest}"

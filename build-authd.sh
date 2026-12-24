@@ -28,3 +28,7 @@ stub libbsm /usr/lib/libbsm.0.dylib
 "$LD" -arch x86_64 -platform_version macos 14.0 14.0 -undefined "${UNDEF:-dynamic_lookup}" -dead_strip -e _main -o "$O/authd" "$AO"/*.o \
 	-L"$H/darwin-tbd" -lSystem "$O/fw/CoreFoundation.tbd" "$O/fw/Foundation.tbd" "$O/fw/Security.tbd" "$O/fw/libsqlite3.tbd" "$O/fw/libobjc.tbd" "$O/fw/OpenDirectory.tbd" "$O/fw/IOKit.tbd" "$O/fw/CoreAnalytics.tbd" "$O/fw/libbsm.tbd"
 echo "built $O/authd"
+# authorizationhost (ours, src/authorizationhost): the host of the privileged mechanism builtin:authenticate that authd asks when the password of a request is not good enough
+$CC --target=x86_64-apple-macosx14.0 -fblocks -O1 -ffreestanding -fno-builtin -fno-stack-protector -Wall -c "$H/src/authorizationhost/authorizationhost.c" -o "$O/authorizationhost.o"
+"$LD" -arch x86_64 -platform_version macos 14.0 14.0 -undefined dynamic_lookup -e _main -o "$O/authorizationhost" "$O/authorizationhost.o" -L"$H/darwin-tbd" -lSystem "$O/fw/Security.tbd"
+echo "built $O/authorizationhost"

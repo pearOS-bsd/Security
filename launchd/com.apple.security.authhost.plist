@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- authorizationhost: on the Mac an XPC service of Security.framework (com.apple.security.authhost), which authd asks to run a privileged mechanism; pearOS' launchd
+     needs a job for the name.  Ours (src/authorizationhost) hosts builtin:authenticate only.  Root, started on demand. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.apple.security.authhost</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/libexec/authorizationhost</string>
+	</array>
+	<key>MachServices</key>
+	<dict>
+		<key>com.apple.security.authhost</key>
+		<true/>
+	</dict>
+</dict>
+</plist>
