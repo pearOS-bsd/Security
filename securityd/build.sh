@@ -60,7 +60,7 @@ c_one() { [ -z "$FORCE" ] && [ -f "$O/o/$(echo "${1#$S/}" | sed "s#^$H/##" | tr 
 LIBSRC=" $(ls $X/utilities/*.c | grep -v SecAKSWrappers) $H/src/trustd/log.c $H/src/securityd/support.c $H/src/securityd/powerwatch.cpp $H/src/securityd/diag.cpp $H/src/securityd/keybag.c $X/libsecurity_transform/lib/c++utils.cpp"; for d in libsecurity_utilities libsecurity_cdsa_utilities libsecurity_cdsa_client libsecurityd; do LIBSRC="$LIBSRC $(ls $X/$d/lib/*.cpp $X/$d/lib/*.c 2>/dev/null | grep -v "muscle++.cpp\|powerwatch.cpp" || true)"; done
 wrap_mig
 fail=0
-for f in ${SOURCES:-$(ls $S/securityd/src/*.cpp | grep -v pcscmonitor.cpp) $O/mig/ucspServer.cpp $O/mig/selfServer.c $O/mig/selfUser.c $O/mig/mach_notifyServer.c $H/src/securityd/*.cpp $LIBSRC}; do cxx_one "$f" || fail=$((fail+1)); done
+for f in ${SOURCES:-$(ls $S/securityd/src/*.cpp | grep -v pcscmonitor.cpp) $O/mig/ucspServer.cpp $O/mig/selfServer.c $O/mig/selfUser.c $O/mig/mach_notifyServer.c $(ls $H/src/securityd/*.cpp | grep -v systemkeychain_compat) $LIBSRC}; do cxx_one "$f" || fail=$((fail+1)); done
 echo "failed: $fail"
 [ -z "$SOURCES" ] || exit 0
 [ "$fail" = 0 ] || { echo "not linked: $fail files failed"; exit 1; }
@@ -77,5 +77,19 @@ stub libc++ /usr/lib/libc++.1.dylib
 stub libbsm /usr/lib/libbsm.0.dylib
 LIBS=""; for n in CoreFoundation Security Foundation IOKit libsqlite3 libz libobjc libc++ libbsm; do LIBS="$LIBS $O/fw/$n.tbd"; done
 STASHER_OBJ="${STASHER_OBJ:-$O/../stasher-iface.o}"; [ -f "$STASHER_OBJ" ] || STASHER_OBJ=""
-"$LD" -arch x86_64 -platform_version macos 14.0 14.0 -undefined dynamic_lookup -dead_strip -e _main -o "$O/securityd" "$O"/o/*.o $STASHER_OBJ -L"$H/darwin-tbd" -lSystem $LIBS
+"$LD" -arch x86_64 -platform_version macos 14.0 14.0 -undefined dynamic_lookup -dead_strip -e _main -o "$O/securityd" $(ls "$O"/o/*.o | grep -v "security_systemkeychain\|systemkeychain_compat\|gensc") $STASHER_OBJ -L"$H/darwin-tbd" -lSystem $LIBS
 echo "built $O/securityd"
+
+# systemkeychain (/usr/sbin/systemkeychain: makes /Library/Keychains/System.keychain and /var/db/SystemKey), Apple's security_systemkeychain.  It links the same
+# static libraries as securityd, without securityd's own objects and MIG servers.
+K="$H/upstream/apple-security_systemkeychain/src"
+skc=0
+# the CDSA schemas (KeySchema, Schema::DBInfo), from m4 as Apple's project generates them; only systemkeychain links them
+mkdir -p "$O/gensc"; for n in KeySchema Schema; do m4 "$X/libsecurity_cdsa_utilities/lib/$n.m4" > "$O/gensc/$n.cpp" && cxx_one "$O/gensc/$n.cpp" || skc=1; done
+INC="-I$H/securityd/compat/systemkeychain -I$K $INC"
+for f in "$K/systemkeychain.cpp" "$H/src/securityd/systemkeychain_compat.cpp"; do cxx_one "$f" || skc=1; done
+if [ $skc = 0 ]; then
+	objs=$(ls "$O"/o/*.o | grep -v "/securityd_src_\|_ucspServer\|_selfServer\|_selfUser\|_mach_notifyServer\|/src_securityd_diag\|powerwatch\|src_securityd_keybag")
+	ours=""; for f in "$K/systemkeychain.cpp" "$H/src/securityd/systemkeychain_compat.cpp"; do o="$O/o/$(echo "${f#$S/}" | sed "s#^$H/##" | tr '/' '_').o"; [ -f "$o" ] && ours="$ours $o"; done
+	"$LD" -arch x86_64 -platform_version macos 14.0 14.0 -undefined dynamic_lookup -dead_strip -e _main -o "$O/systemkeychain" $(echo "$objs" | grep -v "apple-security_systemkeychain\|systemkeychain_compat") $ours -L"$H/darwin-tbd" -lSystem $LIBS && echo "built $O/systemkeychain"
+else echo "systemkeychain did not compile"; exit 1; fi

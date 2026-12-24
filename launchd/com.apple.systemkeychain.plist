@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The Mac runs `systemkeychain -d` from a socket (/var/run/systemkeychaincheck.socket) and its script security-checksystem makes a missing keychain with
+     `systemkeychain -C`.  launchd of d has no socket activation and pearOS has no security(1), so the same command runs once at load when the keychain is missing. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.apple.systemkeychain</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/sh</string>
+		<string>-c</string>
+		<string>[ -f /Library/Keychains/System.keychain ] || exec /usr/sbin/systemkeychain -C</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+</dict>
+</plist>

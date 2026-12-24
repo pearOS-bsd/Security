@@ -67,6 +67,8 @@ if [ -x "$R/usr/sbin/securityd" ] || [ -n "$KEYCHAIN" ]; then
 	grep -q "<string>/usr/sbin/securityd</string>" "$f" 2>/dev/null && grep -q "<string>-i</string>" "$f" 2>/dev/null && ok "securityd runs as /usr/sbin/securityd -i" || bad "securityd job: ProgramArguments"
 	grep -q "<key>UserName</key>" "$f" 2>/dev/null && bad "securityd job has a UserName (root on the Mac)" || ok "the securityd job runs as root"
 	grep -q "<key>RunAtLoad</key>" "$f" 2>/dev/null && ok "securityd job has RunAtLoad (as the Mac's)" || bad "securityd job: no RunAtLoad"
+	[ -x "$R/usr/sbin/systemkeychain" ] && ok "/usr/sbin/systemkeychain" || bad "/usr/sbin/systemkeychain missing"
+	[ -f "$J/com.apple.systemkeychain.plist" ] && ok "job com.apple.systemkeychain" || bad "job com.apple.systemkeychain"
 	[ -d "$R/private/var/db" ] && ok "/private/var/db" || bad "/private/var/db missing"
 	case "$(st $R/private/var/db/mds)" in "0:0 777"|"0:0 1777") [ -k "$R/private/var/db/mds" ] && ok "/private/var/db/mds root 1777 (sticky)" || bad "/private/var/db/mds: not sticky";; *) bad "/private/var/db/mds: $(st $R/private/var/db/mds)";; esac
 	[ ! -e "$R/private/var/db/mds/system" ] && ok "no /private/var/db/mds/system (the Mac has none: MDS reads the databases of the framework)" || bad "/private/var/db/mds/system exists (the Mac has none)"

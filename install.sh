@@ -69,3 +69,8 @@ if [ -x "$SD/securityd" ]; then
 	chown 0:0 "$R/private/var/db/keybags" "$R/private/var/db/SystemKeys" 2>/dev/null || true
 	chmod 755 "$R/private/var/db/keybags"; chmod 700 "$R/private/var/db/SystemKeys"
 else rm -f "$R/usr/libexec/pearos/jobs/com.apple.securityd.plist"; fi
+# systemkeychain (Apple's security_systemkeychain, built by securityd/build.sh): makes /Library/Keychains/System.keychain and its key /var/db/SystemKey when they are missing
+if [ -x "$SD/systemkeychain" ] && [ -x "$SD/securityd" ]; then
+	install -m 755 "$SD/systemkeychain" "$R/usr/sbin/systemkeychain"
+	mkdir -p "$R/var/db"
+else rm -f "$R/usr/libexec/pearos/jobs/com.apple.systemkeychain.plist"; fi

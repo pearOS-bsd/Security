@@ -15,6 +15,7 @@ Everything under `upstream/` is unmodified source of other open projects, copied
 | `upstream/apple-coreTLS` | apple-oss-distributions/coreTLS, tag `coreTLS-167` | `0e31699d` | APSL 2.0 (file headers) | headers only (`lib`, `coretls_cfhelpers`, `kext`, `tls_client`), for SecureTransport |
 | `upstream/apple-xar` | apple-oss-distributions/xar, tag `xar-503` | see tag | BSD-3-Clause (`LICENSE`) | `xar.h.in`, for code signing of flat packages |
 | `upstream/security_certificates` | apple-oss-distributions/security_certificates, tag `security_certificates-55349.120.10` | `b313971b` | certificates of their CAs; the README is Apple's | `certificates/` (roots, custom, platform, test-*, `EVRoots.json`, `constraints.json`), `certificate_transparency/log_list.json`, `Pinning/CertificatePinning.plist`, `TrustSupplementalsAsset/*.plist`, `config/{AssetVersion,Info-Certificates}.plist`; `tools/certbundle.py` makes `Certificates.bundle` from them |
+| `upstream/apple-security_systemkeychain` | apple-oss-distributions/security_systemkeychain, tag `security_systemkeychain-55214.100.2` (the version of the Mac's binary) | `332c221f` | APSL 2.0 | `src/` without `cs_utils` (not used by systemkeychain) |
 | `upstream/openbsm` | apple-oss-distributions/OpenBSM, `openbsm/bsm/{libbsm,audit_uevents}.h` | `bb068142` | BSD-3-Clause (Apple, file headers) | 2 headers, 1445 lines: the audit API that the legacy securityd compiles against (`au_get_state`, `au_open`, `AUE_ssauth*`); added 2026-12-23 |
 
 ## The anchors are all open (corrected 2026-12-24)

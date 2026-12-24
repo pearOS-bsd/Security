@@ -1,0 +1,21 @@
+# tests/syskc.c on macOS 26.7.2 (sudo), 2026-12-24
+system default: 0
+path: 0 /Library/Keychains/System.keychain
+status: 0 unlocked 0 readable 1 writable 0
+unlock: 0
+add: 0
+find: 0 secret
+delete: 0
+# pearOS, keychain just made by `systemkeychain -C` (status is "unlocked" then); after that the lines are the Mac's (keychain locked, unlock 0, add/find/delete 0).
+# Difference: without the explicit SecKeychainUnlock pearOS answers add -25291 on a locked keychain, the Mac adds (not solved).
+mk 0
+system default: 0
+path: 0 /Library/Keychains/System.keychain
+status: 0 unlocked 1 readable 1 writable 1
+unlock: 0
+add: 0
+find: 0 secret
+delete: 0
+-r--------  1 root wheel 48 Dec 24 07:11 /var/db/SystemKey
+-r--r--r--  1 root wheel     0 Dec 24 07:11 .fl947E1BDB
+-rw-r--r--  1 root wheel 20460 Dec 24 07:11 System.keychain
