@@ -36,11 +36,9 @@ The "busy" sqlite files were a darwinator gap (`fcntl F_OFD_SETLKWTIMEOUT`), fix
 a kernel without it.  Details, numbers and open points: `docs/development/TRUSTD-SECD.md` in the docs repository.
 
 ### Not there
-* CRLite (the Mac's trustd 26.7.2 has it, newer than the open sources; flag off), the SecExperiment asset, early anchor expiration, the PKITrustStore (AutoAsset)
-  asset, the signature check of the asset catalog, user / admin trust settings can be read but not set (the set path needs an Authorization dialog: authd is not on pearOS).
-  Full list with evidence: `docs/development/TRUSTD-SECD.md` section 13.
-* The agent job answers when it runs as root; run as a user it receives no message (open, see the doc).
-* The open anchor set is Apple's `security_certificates` (158 roots) and is exactly the Mac's "system" set; macOS 26.7.2 has 290 anchors in all, the other 132 are `custom` (Apple policies only) or `test-*` (never used): they come from the owner's Mac with `Anchors.plist` (macdeps, see below).  EV roots (`EVRoots.plist`) likewise.  What Apple distributes over the air (the Valid database, the CT lists, the pinning rules) trustd fetches itself (next section).
+* CRLite (newer than the open sources; its feature flag is off on macOS 26.7.2, so a Mac does not use it either) and the PKITrustStore AutoAsset (the Mac's copy is older than the bundle and is never used).
+* Early anchor expiry is not "missing": trustd of macOS 26.7.2 applies it only on an Apple-internal system (`SecIsInternalRelease()`), so no customer Mac does (`tests/e2e/early-expiry-pki.sh`).
+* The signature of the asset catalogs is verified as MobileAsset does it, and the SecExperiment asset is fetched and served as on a Mac (`src/trustd/asset.m`, `tests/secexperiment.c`).
 
 ## Complete trustd (round 2026-12-23, `feat/trustd-full`)
 Apple's own Objective-C files of `trust/trustd` are compiled as they are where the open Foundation headers plus `compat/foundation_additions.h` / `compat/nsurlsession_decl.h` / `compat/Foundation/NSXPCConnection*.h`

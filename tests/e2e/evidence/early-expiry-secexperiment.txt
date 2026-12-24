@@ -1,0 +1,5 @@
+# trusteval of a leaf under a CA that expires in 30 days (early-expiry-pki.sh), and tests/secexperiment as root: macOS 26.7.2 = pearOS, 2026-12-25
+# /usr/bin/security verify-cert (a platform binary) accepts the same chain on the Mac; SecIsInternalRelease() is 0 there
+soon: evaluate: TRUSTED, result 4, chain 2
+secexperiment version: 2
+secexperiment asset: 1 keys, TLSProbeExperiment yes, 771 bytes of XML
