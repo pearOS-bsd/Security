@@ -7,7 +7,7 @@
  * Served, the privileged mechanisms of the "authenticate" rules of authorization.plist:
  *   builtin:authenticate   the user name and password of the context are checked with checkpw() (PAM, opendirectoryd); allow gives the uid back in the context,
  *                          anything else is deny, so authd answers errAuthorizationDenied to a wrong password as the Mac does
- *   builtin:reset-password allows and does nothing: a reset is offered by SecurityAgent's window, which pearOS does not have, so none is ever asked for
+ *   builtin:reset-password allows and does nothing: a reset is offered by SecurityAgent's window, which pearOS' SecurityAgent does not do, so none is ever asked for
  * No other mechanism and no plug-in is hosted: their creation is refused.  Nothing is granted here: authd decides with the rule of the right.
  */
 typedef void *xpc_object_t;
