@@ -3,7 +3,7 @@ name: trustd
 # the shared cache of an owner's Mac, so that is not done here (tests/e2e/vm.sh does it on a pearOS VM, tests/e2e/mac.sh on the Mac, then the two outputs are compared).
 on:
   push:
-    paths: ['build.sh', 'install.sh', 'launchd/**', 'src/**', 'tests/**', 'compat/**', 'upstream/apple-*/**', 'upstream/security_certificates/**', '.github/workflows/trustd.yml']
+    paths: ['build.sh', 'install.sh', 'tools/**', 'launchd/**', 'src/**', 'tests/**', 'compat/**', 'upstream/apple-*/**', 'upstream/security_certificates/**', '.github/workflows/trustd.yml']
   pull_request:
   workflow_dispatch:
 jobs:
@@ -45,6 +45,8 @@ jobs:
             sh Security/tests/build.sh out && sh Security/tests/build-objc.sh out
             /usr/local/llvm21/bin/llvm-objdump --macho --private-header out/trustd | grep -q EXECUTE
             test "$(ls out/Certificates.bundle/Contents/Resources/Anchors | wc -l)" -gt 100
+            test "$(ls out/Certificates.bundle/Contents/Resources/Anchors | wc -l)" -eq 290
+            test -s out/Certificates.bundle/Contents/Resources/EVRoots.plist
             # what the image gets: the account _trustd (282), the data vault with the Mac's owners and modes, the two jobs of Apple
             mkdir -p r/etc && cp /etc/master.passwd /etc/group /etc/passwd /etc/pwd.db /etc/spwd.db r/etc/
             sh Security/install.sh out "$PWD/r"

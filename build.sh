@@ -62,10 +62,5 @@ echo "built $O/trustd"
 # trustdFileHelper: the same objects without trustd's own main, dead-stripped
 "$LD" -arch x86_64 -platform_version macos 14.0 14.0 -undefined dynamic_lookup -dead_strip -e _main -o "$O/trustdFileHelper" "$O"/fh-*.o $(ls "$O"/o/*.o | grep -v "trust_trustd_trustd.c.o") \
 	-L"$H/../d/darwin/tccd" -L"$H/darwin-tbd" -lSystem "$O/fw/CoreFoundation.tbd" "$O/fw/Security.tbd" "$O/fw/libsqlite3.tbd" "$O/fw/libz.tbd" "$O/fw/libobjc.tbd" "$O/fw/Foundation.tbd" && echo "built $O/trustdFileHelper"
-# the system anchors: Apple's open-source security_certificates, one DER file per root, named by its SHA-256 (the naming of Certificates.bundle)
-A="$O/Certificates.bundle/Contents/Resources/Anchors"; rm -rf "$O/Certificates.bundle"; mkdir -p "$A"
-for f in "$H"/upstream/security_certificates/roots/*; do
-	if head -c 27 "$f" | grep -q -- "-----BEGIN"; then openssl x509 -in "$f" -outform der -out "$O/o/a.der"; else cp "$f" "$O/o/a.der"; fi
-	cp "$O/o/a.der" "$A/$( (sha256 -q "$O/o/a.der" 2>/dev/null || sha256sum "$O/o/a.der" | cut -d' ' -f1) | tr a-f A-F).cer"
-done
-echo "anchors: $(ls "$A" | wc -l | tr -d ' ')"
+# the system trust store (Certificates.bundle: anchors and their table, EV, CT logs, pinning) from Apple's open-source security_certificates
+python3 "$H/tools/certbundle.py" "$H/upstream/security_certificates" "$O/Certificates.bundle"

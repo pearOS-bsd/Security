@@ -14,15 +14,12 @@ Everything under `upstream/` is unmodified source of other open projects, copied
 | `upstream/apple-CommonCrypto` | apple-oss-distributions/CommonCrypto, tag `CommonCrypto-600035` | `a0ac082c` | APSL 2.0 (file headers) | `include/` only: the public and private headers that Security.framework compiles against |
 | `upstream/apple-coreTLS` | apple-oss-distributions/coreTLS, tag `coreTLS-167` | `0e31699d` | APSL 2.0 (file headers) | headers only (`lib`, `coretls_cfhelpers`, `kext`, `tls_client`), for SecureTransport |
 | `upstream/apple-xar` | apple-oss-distributions/xar, tag `xar-503` | see tag | BSD-3-Clause (`LICENSE`) | `xar.h.in`, for code signing of flat packages |
-| `upstream/security_certificates` | apple-oss-distributions/security_certificates, tag `security_certificates-55349.120.10` | `b313971b` | certificates of their CAs; the README is Apple's | `certificates/roots` |
+| `upstream/security_certificates` | apple-oss-distributions/security_certificates, tag `security_certificates-55349.120.10` | `b313971b` | certificates of their CAs; the README is Apple's | `certificates/` (roots, custom, platform, test-*, `EVRoots.json`, `constraints.json`), `certificate_transparency/log_list.json`, `Pinning/CertificatePinning.plist`, `TrustSupplementalsAsset/*.plist`, `config/{AssetVersion,Info-Certificates}.plist`; `tools/certbundle.py` makes `Certificates.bundle` from them |
 | `upstream/openbsm` | apple-oss-distributions/OpenBSM, `openbsm/bsm/{libbsm,audit_uevents}.h` | `bb068142` | BSD-3-Clause (Apple, file headers) | 2 headers, 1445 lines: the audit API that the legacy securityd compiles against (`au_get_state`, `au_open`, `AUE_ssauth*`); added 2026-12-23 |
 
-## Public sources of the anchors, checked 2026-12-23 (nothing imported)
-The Mac's 290 anchors were compared by SHA-256 with public lists (`tests/e2e/evidence/anchors-mac-26.7.2.txt`): Mozilla's included roots and public intermediates as the CCADB publishes them
-(PEM reports, Mozilla data MPL-2.0), the NSS bundle of curl.se (MPL-2.0 data), and crt.sh by fingerprint (public CT data).  All 158 of Apple's open `security_certificates` are in the Mac's set (no root
-is only ours).  Of the 132 anchors that are only on the Mac, 51 can be had publicly (22 from the CCADB intermediate report, 34 from crt.sh, 5 in both), 28 are listed in the CCADB without a
-certificate we fetched, 53 are not public (Apple's own: the 11 `Test Apple Platform ...` and 2 test roots, Apple RCS / Sensor Provenance / Bootstrap roots, others).  They are NOT imported: their role (type
-`custom`, limited to Apple policy OIDs, or `test-*`) comes only from Apple's `Anchors.plist`; a plain copy would be trusted for TLS, which is wider than Apple.  They come from the owner's Mac (macdeps).
+## The anchors are all open (corrected 2026-12-24)
+The note of 2026-12-23 compared only `certificates/roots` with the Mac and counted 132 anchors as Mac-only.  That was wrong: Apple's repository also publishes `certificates/{custom,platform,test-*}`, `constraints.json` and `EVRoots.json`.
+`tools/certbundle.py` gives the same 290 files and the same 314 records of `Anchors.plist` as macOS 26.7.2 (`tests/certbundle-compare.py`).  The open tag (2026040100) is older than the Mac's store (2026062400): 2 EV pairs and 2 pinning entries differ.
 
 ## Files of ours that follow Apple's open Objective-C (2026-12-23)
 `src/trustd/{otapki.c,pinning.m,validupdate.m,asset.m}` (this round) and `src/trustd/{anchors.c,ocspfetch.c,caissuer.c}` (earlier rounds) re-implement the behaviour of Apple's `trust/trustd` files named in their headers

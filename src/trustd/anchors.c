@@ -6,12 +6,12 @@
  *   .../Resources/Anchors.plist   the anchor table: key = hex SHA-1 of the normalized subject, value = array of records
  *                                 { type: system | custom | platform | test-system | test-custom | test-platform,
  *                                   oids: [policy OIDs the anchor is limited to, empty = not limited], sha2: SHA-256 of the cert, spki-sha2: of its key }
- * The 158 certificates of Apple's open security_certificates are exactly the Mac's "system" ones; the other 132 are "custom" (limited to Apple
- * policies, 119) or "test-*" (13, ignored on a production system).  So a folder alone cannot say which anchor is good for what.
+ * Apple's open security_certificates has all of them (roots, custom, platform, test-*) with their constraints; tools/certbundle.py makes the
+ * folder and the table of the image from it.  A folder alone cannot say which anchor is good for what.
  *
- * Here: the same table.  With Anchors.plist (taken from the owner's Mac by macdeps onto the cache disk) the records are Apple's and are used as
- * Apple's SecAnchorCache.m uses them (type and policy filter of anchorRecordsPermitttedForPolicy, test types refused).  Without it (the open
- * 158 roots only) each certificate gets one record {type: system, oids: []}, as before.  The hard-coded Apple roots (SecCopyBuiltInAppleTrustAnchors) are added as
+ * Here: the same table.  With Anchors.plist (ours from certbundle.py, or a newer one from the owner's Mac) the records are used as
+ * Apple's SecAnchorCache.m uses them (type and policy filter of anchorRecordsPermitttedForPolicy, test types refused).  Without it
+ * each certificate gets one record {type: system, oids: []}, as before.  The hard-coded Apple roots (SecCopyBuiltInAppleTrustAnchors) are added as
  * Apple does (platform + system record, overriding the table).  Not done: the PKITrustStore over-the-air asset (AutoAsset; older than the bundle on the Mac).
  * SPDX-License-Identifier: BSD-2-Clause
  */

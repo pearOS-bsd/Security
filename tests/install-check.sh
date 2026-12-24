@@ -7,6 +7,9 @@ ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; fail=1; }
 [ -x "$R/usr/libexec/trustd" ] && ok "/usr/libexec/trustd" || bad "/usr/libexec/trustd missing"
 n=$(ls "$R/System/Library/Security/Certificates.bundle/Contents/Resources/Anchors" 2>/dev/null | wc -l | tr -d ' ')
 [ "$n" -gt 100 ] && ok "$n system anchors" || bad "anchors: $n"
+for f in Anchors.plist EVRoots.plist TrustedCTLogs.plist CertificatePinning.plist; do
+	[ -s "$R/System/Library/Security/Certificates.bundle/Contents/Resources/$f" ] && ok "$f" || bad "no $f"
+done
 J="$R/usr/libexec/pearos/jobs"
 [ -x "$R/usr/libexec/trustdFileHelper" ] && ok "/usr/libexec/trustdFileHelper" || bad "/usr/libexec/trustdFileHelper missing"
 for l in com.apple.trustd com.apple.trustd.agent com.apple.trustdFileHelper; do
