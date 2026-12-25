@@ -90,3 +90,6 @@ User keybag (`src/securityd/keybag.c` over libaks; host test `tests/keybag-test.
 
 ## csparser.bundle (code requirement parser)
 `Security.framework` loads the parser of code requirements from `PlugIns/csparser.bundle`; without it `SecRequirementCreateWithString` answers -50 and securityd aborts on the first new keychain item.  It is built here from Apple's open source (`sh csparser/build.sh OUT`, after `build.sh`'s header tree and `securityd/fetch-sources.sh`), installed at Apple's path by `install.sh`, and compared with Apple's own bundle (`tests/csparser/`): same requirement blobs and same error strings on 1690 strings.  Same export (`_findAntlrPlugin`) and same four libraries as Apple's; x86_64 only.
+
+## SecTask for the no-cache root
+`sectask-only/`: `SecTaskCreateFromSelf` and `SecTaskCopyValueForEntitlement` at the path of `Security.framework`, for iso's system root (libarchive, so bsdtar and cpio, call only these two). `framework/` cannot serve there yet: it loads Foundation and other libraries that root does not have. `sh sectask-only/test.sh DIR` on a Mac compares the two calls with Apple's.

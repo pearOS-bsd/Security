@@ -1,0 +1,14 @@
+name: sectask-only
+on:
+  push:
+    paths: ['sectask-only/**', '.github/workflows/sectask-only.yml']
+  pull_request:
+    paths: ['sectask-only/**', '.github/workflows/sectask-only.yml']
+jobs:
+  mac:
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: The two SecTask calls against Apple's
+        run: sh sectask-only/test.sh "$RUNNER_TEMP/st"
