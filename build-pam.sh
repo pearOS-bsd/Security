@@ -15,8 +15,10 @@ $CC $PCF -x objective-c -fobjc-runtime=macosx-14.0 -fobjc-arc -include stdlib.h 
 stub() { printf -- "--- !tapi-tbd\ntbd-version:     4\ntargets:         [ x86_64-macos ]\ninstall-name:    '%s'\ncurrent-version: 1\nexports:\n  - targets:         [ x86_64-macos ]\n    symbols:         []\n...\n" "$2" > "$O/fw/$1.tbd"; }
 stub OpenDirectory /System/Library/Frameworks/OpenDirectory.framework/Versions/A/OpenDirectory
 stub libpam /usr/lib/libpam.2.dylib
+# NOFOUNDATION=1: for a root without the dyld cache, which has no Foundation.framework (the NSNumber the module asks is in our CoreFoundation)
+FOUNDATION="$O/fw/Foundation.tbd"; [ -z "$NOFOUNDATION" ] || FOUNDATION=""
 "$LD" -arch x86_64 -platform_version macos 14.0 14.0 -dylib -undefined dynamic_lookup -install_name /usr/lib/pam/pam_opendirectory.so.2 -compatibility_version 1.0 -current_version 1.0 \
-	-o "$O/pam_opendirectory.so.2" "$PO"/*.o -L"$H/darwin-tbd" -lSystem "$O/fw/CoreFoundation.tbd" "$O/fw/OpenDirectory.tbd" "$O/fw/libpam.tbd" "$O/fw/Foundation.tbd" "$O/fw/libobjc.tbd"
+	-o "$O/pam_opendirectory.so.2" "$PO"/*.o -L"$H/darwin-tbd" -lSystem "$O/fw/CoreFoundation.tbd" "$O/fw/OpenDirectory.tbd" "$O/fw/libpam.tbd" $FOUNDATION "$O/fw/libobjc.tbd"
 # pam_permit (Apple's OpenPAM): libpam completes a stack from /etc/pam.d/other; FreeBSD's file names pam_permit for session and password, and without the module pam_start fails
 $CC $PCF -std=gnu11 -c "$H/upstream/apple-OpenPAM/modules/pam_permit/pam_permit.c" -o "$O/pam_permit.o"
 "$LD" -arch x86_64 -platform_version macos 14.0 14.0 -dylib -undefined dynamic_lookup -install_name /usr/lib/pam/pam_permit.so.2 -compatibility_version 1.0 -current_version 1.0 \
