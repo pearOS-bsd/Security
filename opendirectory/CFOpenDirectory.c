@@ -289,6 +289,20 @@ truth(CFTypeRef v)		/* takes the reference */
 	return r;
 }
 
+/* a call that does something: it succeeded when the answer carries no error.  "boolean" is not always there (the answer to a right
+ * ODRecordVerifyPassword of the Mac has only "funcname"); when it is, it counts. */
+static _Bool
+did(const unsigned char *node, const char *fn, CFDictionaryRef args, CFErrorRef *error)
+{
+	__block _Bool no = 0;
+
+	if (error) *error = 0;
+	return request(node, fn, args, ^(CFDictionaryRef d) {
+		CFTypeRef v = CFDictionaryGetValue(d, CFSTR("boolean"));
+		if (v && CFGetTypeID(v) == CFBooleanGetTypeID() && !CFBooleanGetValue(v)) no = 1;
+	}, error) == 0 && !no;
+}
+
 /* arguments: pairs of key and value, the key list ends with 0; a 0 value leaves its key out */
 static CFMutableDictionaryRef
 args_new(void)
@@ -405,7 +419,7 @@ ODNodeSetAccountPolicies(ODNodeRef n, CFDictionaryRef policies, CFErrorRef *erro
 	_Bool r;
 
 	arg(a, CFSTR("policies"), policies);
-	r = truth(ask(n->uuid, "ODNodeSetAccountPolicies", a, CFSTR("boolean"), error));
+	r = did(n->uuid, "ODNodeSetAccountPolicies", a, error);
 	CFRelease(a);
 	return r;
 }
@@ -416,7 +430,7 @@ ODNodeSetPolicies(ODNodeRef n, CFDictionaryRef policies, CFErrorRef *error)
 	_Bool r;
 
 	arg(a, CFSTR("policies"), policies);
-	r = truth(ask(n->uuid, "ODNodeSetPolicies", a, CFSTR("boolean"), error));
+	r = did(n->uuid, "ODNodeSetPolicies", a, error);
 	CFRelease(a);
 	return r;
 }
@@ -428,7 +442,7 @@ ODNodeSetCredentials(ODNodeRef n, CFStringRef type, CFStringRef name, CFStringRe
 
 	arg(a, CFSTR("recordtype"), type ? type : CFSTR("dsRecTypeStandard:Users"));
 	arg(a, CFSTR("recordname"), name); arg(a, CFSTR("password"), password);
-	r = truth(ask(n->uuid, "ODNodeSetCredentials", a, CFSTR("boolean"), error));
+	r = did(n->uuid, "ODNodeSetCredentials", a, error);
 	CFRelease(a);
 	return r;
 }
@@ -649,8 +663,24 @@ record_ask(struct __ODRecord *r, const char *fn, CFStringRef k1, CFTypeRef v1, C
 	return x;
 }
 
+static _Bool
+record_did(struct __ODRecord *r, const char *fn, CFStringRef k1, CFTypeRef v1, CFStringRef k2, CFTypeRef v2, CFErrorRef *error)
+{
+	CFMutableDictionaryRef a;
+	_Bool x;
+
+	if (error) *error = 0;
+	if (!r) { set_error(error, E_PARAM, 0); return 0; }
+	a = record_args(r);
+	if (k1) arg(a, k1, v1);
+	if (k2) arg(a, k2, v2);
+	x = did(r->node->uuid, fn, a, error);
+	CFRelease(a);
+	return x;
+}
+
 EXPORT _Bool ODRecordVerifyPassword(ODRecordRef r, CFStringRef password, CFErrorRef *error)
-{ return truth(record_ask(r, "ODRecordVerifyPassword", CFSTR("password"), password, 0, 0, CFSTR("boolean"), error)); }
+{ return record_did(r, "ODRecordVerifyPassword", CFSTR("password"), password, 0, 0, error); }
 EXPORT _Bool ODRecordAuthenticationAllowed(ODRecordRef r, CFErrorRef *error)
 { return truth(record_ask(r, "ODRecordAuthenticationAllowed", 0, 0, 0, 0, CFSTR("boolean"), error)); }
 EXPORT _Bool
@@ -665,7 +695,7 @@ ODRecordChangePassword(ODRecordRef r, CFStringRef old, CFStringRef new, CFErrorR
 	if (!r || !new) { set_error(error, E_PARAM, 0); CFRelease(l); return 0; }
 	a = record_args(r);
 	arg(a, CFSTR("oldpassword"), old); arg(a, CFSTR("newpassword"), new); arg(a, CFSTR("language"), l);
-	x = truth(ask(r->node->uuid, "ODRecordChangePassword", a, CFSTR("boolean"), error));
+	x = did(r->node->uuid, "ODRecordChangePassword", a, error);
 	CFRelease(a); CFRelease(l);
 	return x;
 }
@@ -697,7 +727,7 @@ EXPORT _Bool
 ODRecordSetValue(ODRecordRef r, CFStringRef attribute, CFTypeRef values, CFErrorRef *error)
 {
 	CFArrayRef v = as_array(values);
-	_Bool x = truth(record_ask(r, "ODRecordSetValue", CFSTR("attribute"), attribute, CFSTR("values"), v, CFSTR("boolean"), error));
+	_Bool x = record_did(r, "ODRecordSetValue", CFSTR("attribute"), attribute, CFSTR("values"), v, error);
 
 	if (v) CFRelease(v);
 	if (x) changed(r, attribute);
@@ -706,7 +736,7 @@ ODRecordSetValue(ODRecordRef r, CFStringRef attribute, CFTypeRef values, CFError
 EXPORT _Bool
 ODRecordAddValue(ODRecordRef r, CFStringRef attribute, CFTypeRef value, CFErrorRef *error)
 {
-	_Bool x = truth(record_ask(r, "ODRecordAddValue", CFSTR("attribute"), attribute, CFSTR("value"), value, CFSTR("boolean"), error));
+	_Bool x = record_did(r, "ODRecordAddValue", CFSTR("attribute"), attribute, CFSTR("value"), value, error);
 
 	if (x) changed(r, attribute);
 	return x;
@@ -714,12 +744,12 @@ ODRecordAddValue(ODRecordRef r, CFStringRef attribute, CFTypeRef value, CFErrorR
 EXPORT _Bool
 ODRecordRemoveValue(ODRecordRef r, CFStringRef attribute, CFTypeRef value, CFErrorRef *error)
 {
-	_Bool x = truth(record_ask(r, "ODRecordRemoveValue", CFSTR("attribute"), attribute, CFSTR("value"), value, CFSTR("boolean"), error));
+	_Bool x = record_did(r, "ODRecordRemoveValue", CFSTR("attribute"), attribute, CFSTR("value"), value, error);
 
 	if (x) changed(r, attribute);
 	return x;
 }
-EXPORT _Bool ODRecordDelete(ODRecordRef r, CFErrorRef *error) { return truth(record_ask(r, "ODRecordDelete", 0, 0, 0, 0, CFSTR("boolean"), error)); }
+EXPORT _Bool ODRecordDelete(ODRecordRef r, CFErrorRef *error) { return record_did(r, "ODRecordDelete", 0, 0, 0, 0, error); }
 
 EXPORT ODRecordRef
 ODNodeCreateRecord(ODNodeRef n, CFStringRef type, CFStringRef name, CFDictionaryRef attributes, CFErrorRef *error)
@@ -774,9 +804,9 @@ EXPORT CFDictionaryRef ODRecordCopyEffectivePolicies(ODRecordRef r, CFErrorRef *
 EXPORT CFDictionaryRef ODRecordCopyAccountPolicies(ODRecordRef r, CFErrorRef *error) { return record_ask(r, "ODRecordCopyAccountPolicies", 0, 0, 0, 0, CFSTR("policies"), error); }
 EXPORT CFDictionaryRef ODRecordCopyPasswordPolicy(CFAllocatorRef al, ODRecordRef r, CFErrorRef *error) { return record_ask(r, "ODRecordCopyPasswordPolicy", 0, 0, 0, 0, CFSTR("dictionary"), error); }
 EXPORT _Bool ODRecordSetPolicies(ODRecordRef r, CFDictionaryRef p, CFErrorRef *error)
-{ return truth(record_ask(r, "ODRecordSetPolicies", CFSTR("policies"), p, 0, 0, CFSTR("boolean"), error)); }
+{ return record_did(r, "ODRecordSetPolicies", CFSTR("policies"), p, 0, 0, error); }
 EXPORT _Bool ODRecordSetAccountPolicies(ODRecordRef r, CFDictionaryRef p, CFErrorRef *error)
-{ return truth(record_ask(r, "ODRecordSetAccountPolicies", CFSTR("policies"), p, 0, 0, CFSTR("boolean"), error)); }
+{ return record_did(r, "ODRecordSetAccountPolicies", CFSTR("policies"), p, 0, 0, error); }
 
 static long long
 number(CFTypeRef v, long long def)		/* takes the reference */
