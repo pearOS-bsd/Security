@@ -93,3 +93,6 @@ User keybag (`src/securityd/keybag.c` over libaks; host test `tests/keybag-test.
 
 ## SecTask for the no-cache root
 `sectask-only/`: `SecTaskCreateFromSelf` and `SecTaskCopyValueForEntitlement` at the path of `Security.framework`, for iso's system root (libarchive, so bsdtar and cpio, call only these two). `framework/` cannot serve there yet: it loads Foundation and other libraries that root does not have. `sh sectask-only/test.sh DIR` on a Mac compares the two calls with Apple's.
+
+## OpenDirectory.framework (`opendirectory/`)
+The C interface of OpenDirectory (CFOpenDirectory: session, node, record, query, passwords, policies) for a root without the dyld cache, written from the recorded protocol of `com.apple.system.opendirectoryd.api`; `pam_opendirectory`, so `su`, and `pwpolicy` load it. `sh opendirectory/build.sh ROOT` installs it in a root; `sh opendirectory/tests/test.sh` (Mac, CI `opendirectory`) compares it with Apple's framework against Apple's `opendirectoryd`. Not there: the Objective-C classes, run loop queries, triggers, contexts, custom calls, proxy sessions, and `DirectoryService.framework` (which `dscl` uses).

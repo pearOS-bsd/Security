@@ -1,0 +1,15 @@
+name: opendirectory
+on:
+  push:
+    paths: ['opendirectory/**', '.github/workflows/opendirectory.yml']
+  pull_request:
+    paths: ['opendirectory/**', '.github/workflows/opendirectory.yml']
+  workflow_dispatch:
+jobs:
+  mac:
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Our framework against Apple's (Apple's opendirectoryd)
+        run: sh opendirectory/tests/test.sh "$RUNNER_TEMP/od"
