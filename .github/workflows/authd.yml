@@ -34,6 +34,7 @@ jobs:
             sh Security/build-authd.sh "$PWD/out"
             sh Security/build-pam.sh "$PWD/out"
             /usr/local/llvm21/bin/llvm-objdump --macho --exports-trie out/pam_opendirectory.so.2 | grep -q _pam_sm_authenticate
+            for m in group launchd nologin rootok uwtmp; do /usr/local/llvm21/bin/llvm-objdump --macho --exports-trie out/pam_$m.so.2 | grep -q _pam_sm_ ; done
             sh Security/tests/authd/build.sh "$PWD/out"
             file out/authd
             /usr/local/llvm21/bin/llvm-objdump --macho --private-header out/authd | grep -q EXECUTE
@@ -51,6 +52,11 @@ jobs:
             out/authorizationhost
             out/pam_opendirectory.so.2
             out/pam_permit.so.2
+            out/pam_group.so.2
+            out/pam_launchd.so.2
+            out/pam_nologin.so.2
+            out/pam_rootok.so.2
+            out/pam_uwtmp.so.2
             out/tests/pamtest
             out/tests/authtest
             out/tests/authcred

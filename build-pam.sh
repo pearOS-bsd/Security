@@ -21,4 +21,11 @@ stub libpam /usr/lib/libpam.2.dylib
 $CC $PCF -std=gnu11 -c "$H/upstream/apple-OpenPAM/modules/pam_permit/pam_permit.c" -o "$O/pam_permit.o"
 "$LD" -arch x86_64 -platform_version macos 14.0 14.0 -dylib -undefined dynamic_lookup -install_name /usr/lib/pam/pam_permit.so.2 -compatibility_version 1.0 -current_version 1.0 \
 	-o "$O/pam_permit.so.2" "$O/pam_permit.o" -L"$H/darwin-tbd" -lSystem "$O/fw/libpam.tbd"
-echo "built $O/pam_opendirectory.so.2 $O/pam_permit.so.2"
+# the other modules of the Mac's su and login stacks (/etc/pam.d/su, login): root passes su, the admin group, pam_nologin, the utmpx records and launchd's session
+for m in pam_group pam_launchd pam_nologin pam_rootok pam_uwtmp; do
+	x=; [ $m = pam_launchd ] && x="-Wno-error=implicit-function-declaration -include mach/mach.h -include $W/launchd/liblaunch/vproc_priv.h"
+	$CC $PCF -std=gnu11 -include stdlib.h -include string.h -idirafter "$W/launchd/liblaunch" -idirafter "$W/Libc/include" $x -c "$P/modules/$m/$m.c" -o "$PO/$m.one" || exit 1
+	"$LD" -arch x86_64 -platform_version macos 14.0 14.0 -dylib -undefined dynamic_lookup -install_name /usr/lib/pam/$m.so.2 -compatibility_version 1.0 -current_version 1.0 \
+		-o "$O/$m.so.2" "$PO/$m.one" -L"$H/darwin-tbd" -lSystem "$O/fw/libpam.tbd"
+done
+echo "built $O/pam_opendirectory.so.2 $O/pam_permit.so.2 and pam_{group,launchd,nologin,rootok,uwtmp}.so.2"

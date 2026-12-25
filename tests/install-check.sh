@@ -31,7 +31,7 @@ if [ -d "${P%/Contents}" ] || [ -n "$CSPARSER" ]; then
 fi
 # checkpw: the password check of authd
 if [ -x "$R/usr/libexec/authd" ]; then
-	for m in pam_opendirectory pam_permit; do [ -f "$R/usr/lib/pam/$m.so.2" ] && ok "/usr/lib/pam/$m.so.2" || bad "/usr/lib/pam/$m.so.2 missing"; done
+	for m in pam_opendirectory pam_permit pam_group pam_launchd pam_nologin pam_rootok pam_uwtmp; do [ -f "$R/usr/lib/pam/$m.so.2" ] && ok "/usr/lib/pam/$m.so.2" || bad "/usr/lib/pam/$m.so.2 missing"; done
 	[ -x "$R/usr/libexec/authorizationhost" ] && [ -f "$R/usr/libexec/pearos/jobs/com.apple.security.authhost.plist" ] && ok "authd: authorizationhost and its job" || bad "authd: authorizationhost missing"
 	grep -q "pam_opendirectory.so" "$R/etc/pam.d/checkpw" 2>/dev/null && ok "authd: /etc/pam.d/checkpw" || bad "authd: /etc/pam.d/checkpw missing"
 fi

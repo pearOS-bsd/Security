@@ -43,7 +43,7 @@ else rm -f "$R/usr/libexec/pearos/jobs/com.apple.authd.plist"; fi
 # pam_opendirectory (build-pam.sh) and the Mac's PAM stack "checkpw": how checkpw(), so authd, verifies a password (Apple's libpam loads /usr/lib/pam/<module>.2)
 if [ -f "$O/pam_opendirectory.so.2" ]; then
 	mkdir -p "$R/usr/lib/pam" "$R/private/etc/pam.d" "$R/etc/pam.d"
-	for m in pam_opendirectory pam_permit; do install -m 555 "$O/$m.so.2" "$R/usr/lib/pam/$m.so.2"; done
+	for m in pam_opendirectory pam_permit pam_group pam_launchd pam_nologin pam_rootok pam_uwtmp; do install -m 555 "$O/$m.so.2" "$R/usr/lib/pam/$m.so.2"; done
 	install -m 644 "$H/pam.d/checkpw" "$R/private/etc/pam.d/checkpw"
 	[ "$R/etc/pam.d" -ef "$R/private/etc/pam.d" ] || install -m 644 "$H/pam.d/checkpw" "$R/etc/pam.d/checkpw"
 fi
