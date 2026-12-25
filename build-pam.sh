@@ -23,6 +23,10 @@ FOUNDATION="$O/fw/Foundation.tbd"; [ -z "$NOFOUNDATION" ] || FOUNDATION=""
 $CC $PCF -std=gnu11 -c "$H/upstream/apple-OpenPAM/modules/pam_permit/pam_permit.c" -o "$O/pam_permit.o"
 "$LD" -arch x86_64 -platform_version macos 14.0 14.0 -dylib -undefined dynamic_lookup -install_name /usr/lib/pam/pam_permit.so.2 -compatibility_version 1.0 -current_version 1.0 \
 	-o "$O/pam_permit.so.2" "$O/pam_permit.o" -L"$H/darwin-tbd" -lSystem "$O/fw/libpam.tbd"
+# pam_deny (Apple's OpenPAM): /etc/pam.d/other of the Mac (Security/pam.d/other) names it
+$CC $PCF -std=gnu11 -c "$H/upstream/apple-OpenPAM/modules/pam_deny/pam_deny.c" -o "$O/pam_deny.o"
+"$LD" -arch x86_64 -platform_version macos 14.0 14.0 -dylib -undefined dynamic_lookup -install_name /usr/lib/pam/pam_deny.so.2 -compatibility_version 1.0 -current_version 1.0 \
+	-o "$O/pam_deny.so.2" "$O/pam_deny.o" -L"$H/darwin-tbd" -lSystem "$O/fw/libpam.tbd"
 # the other modules of the Mac's su and login stacks (/etc/pam.d/su, login): root passes su, the admin group, pam_nologin, the utmpx records and launchd's session
 for m in pam_group pam_launchd pam_nologin pam_rootok pam_uwtmp; do
 	x=; [ $m = pam_launchd ] && x="-Wno-error=implicit-function-declaration -include mach/mach.h -include $W/launchd/liblaunch/vproc_priv.h"
@@ -30,4 +34,4 @@ for m in pam_group pam_launchd pam_nologin pam_rootok pam_uwtmp; do
 	"$LD" -arch x86_64 -platform_version macos 14.0 14.0 -dylib -undefined dynamic_lookup -install_name /usr/lib/pam/$m.so.2 -compatibility_version 1.0 -current_version 1.0 \
 		-o "$O/$m.so.2" "$PO/$m.one" -L"$H/darwin-tbd" -lSystem "$O/fw/libpam.tbd"
 done
-echo "built $O/pam_opendirectory.so.2 $O/pam_permit.so.2 and pam_{group,launchd,nologin,rootok,uwtmp}.so.2"
+echo "built $O/pam_opendirectory.so.2 $O/pam_permit.so.2, pam_deny.so.2 and pam_{group,launchd,nologin,rootok,uwtmp}.so.2"
