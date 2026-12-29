@@ -8,6 +8,8 @@
 #include <Security/CMSEncoder.h>
 #include <Security/CMSDecoder.h>
 #include <arpa/inet.h>
+#include <execinfo.h>
+#include <signal.h>
 #include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -508,8 +510,19 @@ static void t_tls(void)
 	}
 }
 
+/* where a crash was, for runs on a system without crash reports */
+static void crashed(int sig)
+{
+	void *frames[64];
+	int n = backtrace(frames, 64);
+	backtrace_symbols_fd(frames, n, 2);
+	_exit(128 + sig);
+}
+
 int main(int argc, char **argv)
 {
+	signal(SIGSEGV, crashed);
+	signal(SIGBUS, crashed);
 	if (argc < 4) { fprintf(stderr, "usage: diff DATADIR WORKDIR group...\n"); return 2; }
 	data_dir = argv[1];
 	work_dir = argv[2];

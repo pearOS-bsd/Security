@@ -78,3 +78,10 @@ __END_DECLS
 #define ccec_ctx_bitlen(key)			(ccec_ctx_cp(key)->bitlen)
 #define ccec_compact_export_size(fullkey, key)	(ccec_ctx_size(key) * ((fullkey) ? 2 : 1))
 #define ccec_full_ctx_clear_cp(cp, key)		cc_clear(ccec_full_ctx_size(ccec_ccn_size(cp)), key)
+/* Exported by libcorecrypto; without a declaration a call would be compiled as returning int. */
+#include <corecrypto/ccrng.h>
+int ccec_compact_export(const int fullkey, void *out, ccec_full_ctx_t key);
+int ccec_compact_generate_key(ccec_const_cp_t cp, struct ccrng_state *rng, ccec_full_ctx_t key);
+int ccec_compact_import_pub(ccec_const_cp_t cp, size_t in_len, const uint8_t *in, ccec_pub_ctx_t key);
+int ccec_compute_key(ccec_full_ctx_t private_key, ccec_pub_ctx_t public_key, size_t *computed_key_len, uint8_t *computed_key);
+int ccec_generate_key_deterministic(ccec_const_cp_t cp, size_t entropy_len, const uint8_t *entropy, struct ccrng_state *rng, uint32_t flags, ccec_full_ctx_t key);

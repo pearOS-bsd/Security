@@ -75,7 +75,7 @@ gen_mig() {
 for d in "$X"/libsecurityd/mig/ucsp.defs "$X"/libsecurityd/mig/ucsp_old.defs $(ls "$X"/libsecurity_ocspd/mig/*.defs); do gen_mig "$d"; done
 
 T="--target=x86_64-apple-macosx14.0 -D__DARWIN_UNIX03=1 -D__DARWIN_64_BIT_INO_T=1 -D__DARWIN_VERS_1050=1 -D__DARWIN_ONLY_UNIX_CONFORMANCE=1 -D__DARWIN_ONLY_64_BIT_INO_T=1 -D__DARWIN_ONLY_VERS_1050=1 -DXNU_PLATFORM_MacOSX -fblocks -O1 -g0 -Wno-everything -fvisibility=default"
-DEFS="-DCK_SECURITY_BUILD=1 -DCRYPTKIT_CSP_ENABLE=1 -DNDEBUG=1 -DDYLD_DRIVERKIT_UNAVAILABLE= -DDYLD_EXCLAVEKIT_UNAVAILABLE= $EXTRA_DEFS"
+DEFS="-Werror=implicit-function-declaration -DCK_SECURITY_BUILD=1 -DCRYPTKIT_CSP_ENABLE=1 -DNDEBUG=1 -DDYLD_DRIVERKIT_UNAVAILABLE= -DDYLD_EXCLAVEKIT_UNAVAILABLE= $EXTRA_DEFS"
 INC="-I$O -I$O/mach_pub -I$F/compat -I$H/securityd/compat -I$HD -I$H/compat -I$S/header_symlinks/macOS -I$S/header_symlinks -I$S -I$X -I$X/sec -I$X/utilities -I$X/sec/Security -I$X/sec/ipc -I$S/base -I$S/trust -I$S/trust/headers -I$S/keychain/headers -I$S/sectask -I$X/libsecurity_asn1 -I$X/libsecurity_utilities/lib -I$X/libsecurity_cdsa_utilities/lib -I$X/libsecurity_cssm/lib -I$X/libsecurityd/lib -I$X/libsecurity_codesigning/lib -I$X/libsecurity_keychain/lib -I$X/libsecurity_transform/lib -I$S/keychain/securityd -I$S/OSX/sec/SharedWebCredential -I$O/mig -I$W/launchd/liblaunch -I$X/libsecurity_apple_csp/open_ssl -I$X/libsecurity_codesigning/antlr2 -I$HM -isystem $W/sdk/stubs"
 C_INC="-nostdinc -isystem $RES -isystem $I"
 CXX_INC="-nostdinc -nostdinc++ -isystem $W/llvm-libcxx/libcxx/include -isystem $W/libcxx-cfg -isystem $W/llvm-libcxx/libcxxabi/include -isystem $RES -isystem $I"
