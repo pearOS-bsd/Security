@@ -24,7 +24,7 @@ for f in $K/SecDbKeychainItem.m $K/SecDbKeychainItemV7.m $K/SecDbKeychainMetadat
 	$H/src/secd/server_security_helpers.m $S/OSX/sec/ipc/util.m $S/OSX/sec/ipc/SecdWatchdog.m; do [ -f "$f" ] && cc_m "$f"; done
 [ $fail = 0 ] || exit 1
 # the objects of the shared utilities (build.sh): everything but trustd's own files
-SHARED=$(ls "$O"/o/*.o | grep -v -e "trust_trustd_" -e "src_trustd_\(anchors\|caissuer\|http\|ocspfetch\|stubs\|validupdate\)" -e policygraph)
+SHARED=$(ls "$O"/o/*.o | grep -v -e "trust_trustd_" -e "src_trustd_\(anchors\|caissuer\|http\|ocspfetch\|stubs\)" -e "/validupdate\.o" -e policygraph)
 "$LD" -arch x86_64 -platform_version macos 14.0 14.0 -undefined "${UNDEF:-dynamic_lookup}" -dead_strip -e _main -o "$O/$NAME" "$SO"/*.o $SHARED \
 	-L"$H/darwin-tbd" -lSystem "$O/fw/CoreFoundation.tbd" "$O/fw/Security.tbd" "$O/fw/libsqlite3.tbd" "$O/fw/libz.tbd" "$O/fw/libobjc.tbd" "$O/fw/Foundation.tbd"
 echo "built $O/$NAME"
