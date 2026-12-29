@@ -9,6 +9,12 @@ typedef bool DERBool;
 #ifdef __cplusplus
 extern "C" {
 #endif
+extern const DERItem oidUserId;
+extern const DERItem oidStreetAddress;
+extern const DERItem oidCollectiveStreetAddress;
+extern const DERItem oidCollectiveStateOrProvinceName;
+extern const DERItem oidCollectiveOrganizationName;
+extern const DERItem oidCollectiveOrganizationalUnitName;
 extern const DERItem oidAppleCertExtApplePPQSigningProd;
 extern const DERItem oidAppleCertExtApplePPQSigningProdQA;
 extern const DERItem oidAppleCertExtAppleServerAuthentication;

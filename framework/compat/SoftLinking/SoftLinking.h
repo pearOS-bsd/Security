@@ -21,3 +21,8 @@
 	static inline type get##name(void) { void *p = PEAR_SOFT_SYMBOL(fw, name); return p ? *(__unsafe_unretained type *)p : nil; }
 #define SOFT_LINK_NONOBJECT_CONSTANT(fw, name, type) \
 	static inline type get##name(void) { void *p = PEAR_SOFT_SYMBOL(fw, name); return p ? *(type *)p : (type)0; }
+/* the short forms: a framework under /System/Library/<dir> and a class of it, both static to the file */
+#define SOFT_LINK_FRAMEWORK(dir, fw) \
+	__attribute__((unused)) static void *PearLibrary_##fw(void) { static void *l; if (!l) l = dlopen("/System/Library/" #dir "/" #fw ".framework/" #fw, RTLD_LAZY); return l; }
+#define SOFT_LINK_CLASS(fw, cls) \
+	static Class get_##cls##Class(void) { static Class c; if (!c && PearLibrary_##fw()) c = objc_getClass(#cls); return c; }

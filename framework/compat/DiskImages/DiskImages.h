@@ -26,3 +26,4 @@ typedef struct __attribute__((packed)) {
 _Static_assert(sizeof(UDIFFileHeader) == 512, "UDIF trailer");
 #define kUDIFSignature 0x6B6F6C79
 
+typedef uint64_t di_filepos_t;	/* file offsets of DiskImages */

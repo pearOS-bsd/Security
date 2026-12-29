@@ -12,3 +12,10 @@ typedef struct {
 	char error_msg[1024];
 } amfi_interface_constraint_match_result_t;
 bool amfi_launch_constraint_matches_process(audit_token_t token, const uint8_t *requirement, size_t length, amfi_interface_constraint_match_result_t *result);
+#ifdef __cplusplus
+extern "C" {
+#endif
+int amfi_interface_cdhash_in_trustcache(const uint8_t *cdhash, size_t length, uint64_t *result);	/* libmis / libxpc */
+#ifdef __cplusplus
+}
+#endif

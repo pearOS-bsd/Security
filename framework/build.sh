@@ -51,6 +51,9 @@ done
 rm -rf "$HD/security_ocspd"; mkdir -p "$HD/security_ocspd" "$O/derived_src"
 for f in "$X"/libsecurity_ocspd/client/*.h "$X"/libsecurity_ocspd/common/*.h; do ln -sf "$f" "$HD/security_ocspd/${f##*/}"; done
 for n in ocspd ocspdServer; do ln -sf "$O/mig/$n.h" "$HD/security_ocspd/$n.h"; done
+mkdir -p "$HD/KeychainCircle" "$HD/OctagonTrust"; for f in "$S"/KeychainCircle/*.h "$S"/keychain/analytics/*.h; do ln -sf "$f" "$HD/KeychainCircle/${f##*/}"; done
+for f in "$S"/keychain/OctagonTrust/*.h "$S"/keychain/ot/proto/generated_source/*.h; do ln -sf "$f" "$HD/OctagonTrust/${f##*/}"; done
+ln -sf "$S/libsecurity_smime/lib/SecAsn1Item.h" "$HD/SecAsn1Item.h"
 # CSSM's transition and table files, by Apple's generator (cssm-generator.sh)
 perl "$X/libsecurity_cssm/lib/generator.pl" "$X/libsecurity_cssm/lib/" "$X/libsecurity_cssm/lib/generator.cfg" "$O/derived_src" >"$O/derived_src/generator.log" 2>&1 || echo "cssm generator failed"
 # IOKit's power, power source and storage headers (IOKitUser from the IOKit repository, xnu's IOStorageFamily), the Mach notification server
