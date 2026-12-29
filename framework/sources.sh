@@ -5,7 +5,6 @@ S="$1"; O="$2"; X="$S/OSX"; H="$(cd "$(dirname "$0")/.." && pwd)"
 for d in apple_csp apple_cspdl apple_file_dl apple_x509_cl apple_x509_tp asn1 authorization cdsa_client cdsa_plugin cdsa_utilities cdsa_utils cms codesigning comcryption cryptkit cssm filedb keychain manifest mds pkcs12 sd_cspdl smime ssl transform translocate utilities; do
 	find "$X/libsecurity_$d" -name '*.c' -o -name '*.cpp' -o -name '*.m' -o -name '*.mm'
 done
-ls "$S"/libsecurity_smime/lib/SecAsn1Item.c
 find "$X/libsecurity_ocspd/client" "$X/libsecurity_ocspd/common" "$X/libsecurityd/lib" "$X/utilities" "$X/sec/Security" "$S/sectask" -name '*.c' -o -name '*.cpp' -o -name '*.m' -o -name '*.mm'
 ls "$S"/base/*.c 2>/dev/null
 ls "$X"/sec/ipc/client.c

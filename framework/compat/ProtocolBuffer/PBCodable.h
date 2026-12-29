@@ -3,5 +3,6 @@
 #import <Foundation/Foundation.h>
 @class PBDataReader, PBDataWriter;
 @interface PBCodable : NSObject
+- (instancetype)initWithData:(NSData *)data;
 - (NSData *)data;
 @end

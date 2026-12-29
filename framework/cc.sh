@@ -9,7 +9,7 @@ case "$f" in "$S"/OSX/utilities/fileIo.c) per="$per -DwriteFile=utilities_writeF
 case "$f" in
 "$S"/OSX/libsecurity_apple_csp/*) INC="-I$S/OSX/libsecurity_apple_csp/lib $INC";;
 "$S"/protocol/*) INC="-I$HDI $INC";;
-*/SOSCircle.c) per="$per -include $S/keychain/headers/SecKeyPriv.h";;
+*/SOSCircle.c) per="$per -DkSecKeySignatureSize=1";;	# SecKeyPriv.h kSecKeySignatureSize (the iOS key operation sizes)
 */SecImportExport.c) per="$per -include AssertMacros.h";;
 */SecIdentity.cpp) per="$per -include $F/compat/der_from_object.h";;
 */DLDBListCFPref.cpp) per="$per -std=gnu++20";;
@@ -34,6 +34,6 @@ case "$f" in
 *.mm)  set -- $CXX $T $CXX_INC $DEFS $CXXPRE $OBJC -std=gnu++17 -fobjc-arc $INC $per ;;
 esac
 # ARC casts without __bridge that our clang refuses: a generated copy of the one file, upstream stays unmodified
-in="$f"; case "$f" in */SecKeyProxy.m|*/SecKEMKey.m|*/SecMLDSAKey.m|*/SecKyberKey.m) in="$O/gen/SecKeyProxy.m"; sed 's/(SecCertificateRef)certificate\([^A-Za-z]\)/(__bridge SecCertificateRef)certificate\1/g; s/(CFDataRef)certificateData/(__bridge CFDataRef)certificateData/g' "$f" > "$in";; esac
+in="$f"; case "$f" in */SecKeyProxy.m|*/SecKEMKey.m|*/SecMLDSAKey.m|*/SecKyberKey.m) in="$O/gen/SecKeyProxy.m"; LC_ALL=C sed 's/(SecCertificateRef)certificate\([^A-Za-z]\)/(__bridge SecCertificateRef)certificate\1/g; s/(CFDataRef)certificateData/(__bridge CFDataRef)certificateData/g' "$f" > "$in";; esac
 "$@" -c "$in" -o "$o" 2>"$o.log" || { echo "FAILED ${f#$S/}: $(grep -m2 -E 'error:' "$o.log" | sed "s#$O/##g; s#$S/##g" | tr '\n' ' ' | cut -c1-260)"; rm -f "$o"; exit 0; }
 rm -f "$o.log"
