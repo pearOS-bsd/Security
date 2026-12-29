@@ -17,3 +17,23 @@ extern NSString * const NSDebugDescriptionErrorKey;
 @interface NSDate (PearFramework)
 + (instancetype)now;
 @end
+/* classes and methods of the system's Foundation that sec_protocol and the keychain client files use */
+#import <Foundation/NSXPCConnection.h>
+typedef NSUInteger NSJSONReadingOptions;
+typedef NSUInteger NSJSONWritingOptions;
+enum { NSJSONReadingMutableContainers = 1, NSJSONWritingPrettyPrinted = 1, NSJSONWritingSortedKeys = 2 };
+@interface NSJSONSerialization (PearFrameworkJSON)
++ (BOOL)isValidJSONObject:(id)obj;
+@end
+typedef NSInteger NSQualityOfService;
+enum { NSQualityOfServiceUserInteractive = 0x21, NSQualityOfServiceUserInitiated = 0x19, NSQualityOfServiceUtility = 0x11, NSQualityOfServiceBackground = 0x09, NSQualityOfServiceDefault = -1 };
+@interface NSOrderedSet : NSObject
+@end
+@interface NSMutableOrderedSet : NSOrderedSet
+@end
+@interface NSSet (PearFrameworkBlocks)
+- (void)enumerateObjectsUsingBlock:(void (^)(id obj, BOOL *stop))block;
+@end
+@interface NSXPCConnection (PearFramework)
++ (NSXPCConnection *)currentConnection;
+@end

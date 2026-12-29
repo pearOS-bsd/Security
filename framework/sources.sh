@@ -8,6 +8,13 @@ done
 find "$X/libsecurity_ocspd/client" "$X/libsecurity_ocspd/common" "$X/libsecurityd/lib" "$X/utilities" "$X/sec/Security" "$S/sectask" -name '*.c' -o -name '*.cpp' -o -name '*.m' -o -name '*.mm'
 ls "$S"/base/*.c 2>/dev/null
 ls "$X"/sec/ipc/client.c
+# sec_protocol (Network's and boringssl's view of TLS), NTLM, SecExperiment: open in Apple's tree
+ls "$S"/protocol/SecProtocol.c "$S"/protocol/SecProtocol*.m "$S"/ntlm/*.c "$S"/experiment/SecExperiment.m
+# the client half of iCloud Keychain that the framework exports (SOS, Octagon, CKKS, sign posts)
+for n in CloudCircle PeerInfo PeerInfoDER PeerInfoV2 PeerInfoCollections Views Internal KVSKeys GenCount ControlHelper FullPeerInfo RecoveryKeyBag; do ls "$S"/keychain/SecureObjectSync/SOS$n.[cm] 2>/dev/null; done
+for n in OTClique OTConstants OTControl OTControlProtocol OTJoiningConfiguration ErrorUtils Affordance_OTConstants OTDefines; do ls "$S"/keychain/ot/$n.m; done
+for n in CKKSControl CKKSControlProtocol CKKSExternalTLKClient CKKSExternalTLKClient+Categories; do ls "$S"/keychain/ckks/$n.m; done
+ls "$S"/keychain/SigninMetrics/OctagonSignPosts.m
 ls "$H"/src/trustd/log.c
 ls "$H"/upstream/apple-libDER/libDER/*.c | grep -v /DER_CertCrl.c
 ls "$O"/gen/*.c "$O"/gen/*.cpp

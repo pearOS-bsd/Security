@@ -16,12 +16,13 @@ for f in "$X"/libsecurity_utilities/lib/*.h "$X"/utilities/debugging.h "$X"/util
 # <Security/X.h>: the public and private headers, wherever the tree keeps them (first one wins)
 sechdr() { for f in "$@"; do [ -f "$f" ] && [ ! -e "$HD/Security/$(basename "$f")" ] && ln -s "$f" "$HD/Security/$(basename "$f")"; done; }
 sechdr "$S"/header_symlinks/macOS/Security/*.h "$S"/header_symlinks/Security/*.h "$S"/base/*.h "$S"/cssm/*.h "$S"/trust/headers/*.h "$S"/keychain/headers/*.h "$S"/sectask/*.h
+sechdr "$S"/protocol/*.h "$X"/utilities/SecXPCHelper.h "$S"/keychain/ckks/CKKS*.h "$S"/keychain/ot/OT*.h "$S"/experiment/*.h
 sechdr "$X"/libsecurity_*/lib/*.h "$X"/sec/Security/*.h "$X"/utilities/SecCoreAnalytics.h "$S"/keychain/SecureObjectSync/*.h
 for f in "$W"/xnu/iokit/IOKit/*.h; do ln -sf "$f" "$HD/IOKit/$(basename $f)"; done
 # Apple builds the framework from two worlds: OSX/sec (the iOS code, iOS flavour of the headers, SEC_IOS_ON_OSX) and libsecurity_* (macOS headers).
 # <Security/...> of the first world:
 HDI="$O/hdr-sec"; rm -rf "$HDI"; mkdir -p "$HDI/Security"
-for f in "$S"/header_symlinks/iOS/Security/*.h "$S"/header_symlinks/Security/*.h "$S"/base/*.h "$S"/trust/headers/*.h "$S"/keychain/headers/*.h "$X"/sec/Security/*.h "$S"/sectask/*.h; do [ -f "$f" ] && [ ! -e "$HDI/Security/${f##*/}" ] && ln -s "$f" "$HDI/Security/${f##*/}"; done
+for f in "$S"/header_symlinks/iOS/Security/*.h "$S"/header_symlinks/Security/*.h "$S"/base/*.h "$S"/trust/headers/*.h "$S"/keychain/headers/*.h "$X"/sec/Security/*.h "$S"/sectask/*.h "$S"/protocol/*.h "$X"/utilities/SecXPCHelper.h "$S"/keychain/ckks/CKKS*.h "$S"/keychain/ot/OT*.h; do [ -f "$f" ] && [ ! -e "$HDI/Security/${f##*/}" ] && ln -s "$f" "$HDI/Security/${f##*/}"; done
 ln -sf "$S/header_symlinks/macOS/Security/SecCertificateOIDs.h" "$HDI/Security/SecCertificateOIDS.h"
 ln -sf "${IOKITUSER:-/root/securityd/iokituser}/IOCFUnserialize.h" "$HD/IOKit/IOCFUnserialize.h"
 cp "$W"/xnu/bsd/bsm/*.h "$I"/bsm/*.h "$H"/upstream/openbsm/bsm/*.h "$H"/securityd/compat/bsm/*.h "$HD/bsm/" 2>/dev/null
@@ -71,7 +72,7 @@ gen_mig() {
 for d in "$X"/libsecurityd/mig/ucsp.defs "$X"/libsecurityd/mig/ucsp_old.defs $(ls "$X"/libsecurity_ocspd/mig/*.defs); do gen_mig "$d"; done
 
 T="--target=x86_64-apple-macosx14.0 -D__DARWIN_UNIX03=1 -D__DARWIN_64_BIT_INO_T=1 -D__DARWIN_VERS_1050=1 -D__DARWIN_ONLY_UNIX_CONFORMANCE=1 -D__DARWIN_ONLY_64_BIT_INO_T=1 -D__DARWIN_ONLY_VERS_1050=1 -DXNU_PLATFORM_MacOSX -fblocks -O1 -g0 -Wno-everything -fvisibility=default"
-DEFS="-DCK_SECURITY_BUILD=1 $EXTRA_DEFS"
+DEFS="-DCK_SECURITY_BUILD=1 -DDYLD_DRIVERKIT_UNAVAILABLE= -DDYLD_EXCLAVEKIT_UNAVAILABLE= $EXTRA_DEFS"
 INC="-I$O -I$O/mach_pub -I$F/compat -I$H/securityd/compat -I$HD -I$H/compat -I$S/header_symlinks/macOS -I$S/header_symlinks -I$S -I$X -I$X/sec -I$X/utilities -I$X/sec/Security -I$X/sec/ipc -I$S/base -I$S/trust -I$S/trust/headers -I$S/keychain/headers -I$S/sectask -I$X/libsecurity_asn1 -I$X/libsecurity_utilities/lib -I$X/libsecurity_cdsa_utilities/lib -I$X/libsecurity_cssm/lib -I$X/libsecurityd/lib -I$X/libsecurity_codesigning/lib -I$X/libsecurity_keychain/lib -I$X/libsecurity_transform/lib -I$S/keychain/securityd -I$S/OSX/sec/SharedWebCredential -I$O/mig -I$W/launchd/liblaunch -I$X/libsecurity_apple_csp/open_ssl -I$X/libsecurity_codesigning/antlr2 -I$HM -isystem $W/sdk/stubs"
 C_INC="-nostdinc -isystem $RES -isystem $I"
 CXX_INC="-nostdinc -nostdinc++ -isystem $W/llvm-libcxx/libcxx/include -isystem $W/libcxx-cfg -isystem $W/llvm-libcxx/libcxxabi/include -isystem $RES -isystem $I"
