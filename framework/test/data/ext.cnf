@@ -1,0 +1,11 @@
+[ca]
+basicConstraints=critical,CA:TRUE
+keyUsage=critical,keyCertSign,cRLSign
+subjectKeyIdentifier=hash
+[leaf]
+basicConstraints=critical,CA:FALSE
+keyUsage=critical,digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth,emailProtection
+subjectAltName=DNS:localhost,email:test@pear.invalid
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid
