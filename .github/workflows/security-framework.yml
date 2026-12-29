@@ -1,6 +1,6 @@
 name: security-framework
-# Apple's Security.framework (the client library) built on FreeBSD from Apple's sources (framework/build.sh).  Not complete yet: the job checks that
-# the number of the Mac's exported names that compile does not fall and that the dylib links.  The differential tests need darwinator and the shared
+# Apple's Security.framework (the client library) built on FreeBSD from Apple's sources (framework/build.sh).  The job checks that no name bound by the Mac's other libraries is missing, that
+# the number of exported names that compile does not fall and that the dylib links.  The differential tests need darwinator and the shared
 # cache of an owner's Mac (framework/test/run.sh, docs development/SECURITY-FRAMEWORK.md): lab VM.
 on:
   push:
@@ -39,7 +39,8 @@ jobs:
             sed 's/^FAILED [^:]*: //' out/failed.txt | grep -o 'error: .*' | cut -c1-120 | sort | uniq -c | sort -rn | head -30
             COUNT=1 sh Security/framework/link.sh "$PWD/out" | tee count.txt
             # the floor: raise it with every step towards 4594
-            test "$(sed -n 's/.*defined here: \([0-9]*\).*/\1/p' count.txt)" -ge 3100
+            test "$(sed -n 's/.*defined here: \([0-9]*\).*/\1/p' count.txt)" -ge 4450
+            grep -q "imported by the Mac.s other libraries: 0)" count.txt
             sh Security/framework/link.sh "$PWD/out"
             file out/Security
       - uses: actions/upload-artifact@v4
