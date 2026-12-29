@@ -17,6 +17,8 @@ for n in CKKSControl CKKSControlProtocol CKKSExternalTLKClient CKKSExternalTLKCl
 ls "$S"/keychain/SigninMetrics/OctagonSignPosts.m
 # SFAnalytics, which the framework exports
 ls "$S"/Analytics/*.m "$S"/Analytics/SQLite/*.m
+# names that the daemons of this repository import from the framework (keychain analytics, checkpw)
+ls "$S"/Analytics/Clients/LocalKeychainAnalytics.m "$X"/libsecurity_checkpw/lib/checkpw.c
 ls "$X"/sec/ipc/client_endpoint.m "$X"/authd/authutilities.c "$S"/keychain/SecureObjectSync/SOSCircle.c "$S"/keychain/SecureObjectSync/SOSCircleDer.c
 ls "$H"/src/trustd/log.c
 ls "$H"/upstream/apple-libDER/libDER/*.c | grep -v /DER_CertCrl.c

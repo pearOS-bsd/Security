@@ -39,7 +39,7 @@ jobs:
             sed 's/^FAILED [^:]*: //' out/failed.txt | grep -o 'error: .*' | cut -c1-120 | sort | uniq -c | sort -rn | head -30
             COUNT=1 sh Security/framework/link.sh "$PWD/out" | tee count.txt
             # the floor: raise it with every step towards 4594
-            test "$(sed -n 's/.*defined here: \([0-9]*\).*/\1/p' count.txt)" -ge 4450
+            test "$(sed -n 's/.*defined here: \([0-9]*\).*/\1/p' count.txt)" -ge 4500
             grep -q "imported by the Mac.s other libraries: 0)" count.txt
             sh Security/framework/link.sh "$PWD/out"
             file out/Security

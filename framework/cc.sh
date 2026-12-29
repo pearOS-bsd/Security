@@ -28,6 +28,8 @@ esac
 case "$f" in */SOSInternal.m|*/SecProtocolConfiguration.m|*/OTClique.m|*/SecRecoveryKey.m) per="$per -include $F/compat/prelude_fw_sos.h";; */reqinterp.cpp) per="$per -include $F/compat/oids_pear.h -include IOKit/IOCFUnserialize.h";; esac
 case "$f" in */libsecurity_smime/*) per="$per -include sys/param.h";; */src/absent.cpp) INC="-I$X/libsecurity_codesigning/lib $INC";; */policyengine.cpp) per="$per -include $F/compat/ls_risk.h";; */piddiskrep.cpp|*/cskernel.cpp) per="$per -include $F/compat/libproc_pear.h";; */SecCode.cpp) per="$per -include $F/compat/xpc_pear.h";; esac
 case "$f" in */dsa_gen.c|*/SecAsn1TimeUtils.c|*/sslTransport.c|*/sec/ipc/client.c|*/SecProtocolTypes.m|*/SecTask.c|*/SecRSAKey.c) per="$per -include $F/compat/decls_pear.h";; */SecEMCS.m|*/SecKeyProxy.m) per="$per -include Security/SecRandom.h -include Security/SecCertificate.h";; */SOSCircle.c) per="$per -include $F/compat/decls_pear.h -DPEAR_DECL_SECKEY";; */SecTrust.c) per="$per -include $F/compat/decls_pear.h";; esac
+case "$f" in */SecKnownFilePaths.m) per="$per -include $F/compat/homeurl_pear.h";; esac
+case "$f" in */libsecurity_checkpw/*) INC="-I$H/compat/pam -I$H/upstream/apple-OpenPAM/include $INC";; esac
 case "$f" in *.m|*.mm) case "$f" in "$S"/OSX/sec/*|"$S"/OSX/utilities/*|"$S"/protocol/*|"$S"/keychain/*|"$S"/experiment/*|"$S"/Analytics/*|"$S"/OSX/sec/ipc/*|"$S"/OSX/libsecurity_codesigning/*) per="$per -include $H/compat/foundation_additions.h -include $F/compat/prelude_fw_objc.h";; esac;; esac
 case "$f" in
 *.c)   set -- $CC $T $C_INC $DEFS $CPRE -std=gnu11 $INC $per ;;

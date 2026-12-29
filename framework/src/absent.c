@@ -51,13 +51,3 @@ Boolean SecTranslocateURLShouldRunTranslocated(CFURLRef path, bool *should, CFEr
 Boolean SecTranslocateIsTranslocatedURL(CFURLRef path, bool *is, CFErrorRef *error)
 { (void)error; if (!path || !is) return false; *is = false; return true; }
 CFURLRef SecTranslocateCreateOriginalPathForURL(CFURLRef path, CFErrorRef *error) { (void)error; return path ? (CFURLRef)CFRetain(path) : NULL; }
-
-/* Diffie-Hellman (SecDH.c uses corecrypto's inline ccdh layout, not written here) and the server encryption of SecServerEncryptionSupport.c
- * (corecrypto's ccecies layout): both are published source that does not build yet. */
-OSStatus SecDHCreate(uint32_t g, const uint8_t *p, size_t plen, uint32_t l, const uint8_t *r, size_t rlen, void **dh)
-{ (void)g; (void)p; (void)plen; (void)l; (void)r; (void)rlen; if (dh) *dh = NULL; return ABSENT; }
-OSStatus SecDHGenerateKeypair(void *dh, uint8_t *pub, size_t *len) { (void)dh; (void)pub; (void)len; return ABSENT; }
-OSStatus SecDHComputeKey(void *dh, const uint8_t *pub, size_t plen, uint8_t *key, size_t *klen) { (void)dh; (void)pub; (void)plen; (void)key; (void)klen; return ABSENT; }
-void SecDHDestroy(void *dh) { (void)dh; }
-CFDataRef SecCopyEncryptedToServer(void *trust, CFDataRef data, CFErrorRef *error)
-{ (void)trust; (void)data; if (error) *error = CFErrorCreate(NULL, kCFErrorDomainOSStatus, ABSENT, NULL); return NULL; }
