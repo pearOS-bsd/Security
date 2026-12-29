@@ -74,3 +74,7 @@ extern const struct ccrfc6637_curve ccec_rfc6637_dh_curve_p256, ccec_rfc6637_dh_
 extern const struct ccrfc6637_wrap ccec_rfc6637_wrap_sha256_kek_aes128, ccec_rfc6637_wrap_sha512_kek_aes256;
 extern const struct ccrfc6637_wrap ccec_rfc6637_unwrap_sha256_kek_aes128, ccec_rfc6637_unwrap_sha512_kek_aes256;
 __END_DECLS
+/* Inline in corecrypto's own headers (not exported by libcorecrypto). */
+#define ccec_ctx_bitlen(key)			(ccec_ctx_cp(key)->bitlen)
+#define ccec_compact_export_size(fullkey, key)	(ccec_ctx_size(key) * ((fullkey) ? 2 : 1))
+#define ccec_full_ctx_clear_cp(cp, key)		cc_clear(ccec_full_ctx_size(ccec_ccn_size(cp)), key)

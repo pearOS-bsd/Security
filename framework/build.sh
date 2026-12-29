@@ -98,6 +98,10 @@ CXXPRE="-include $H/securityd/compat/prelude++.h -include $W/xnu/osfmk/mach/noti
 mkdir -p "$O/gen"; sed '/DER_OFFSET(DERTBSCert, subjectPubKey)/,/}/ s/DER_DEC_NO_OPTS | DER_DEC_SAVE_DER | DER_ENC_WRITE_DER/DER_DEC_NO_OPTS/' "$H/upstream/apple-libDER/libDER/DER_CertCrl.c" > "$O/gen/DER_CertCrl.c"
 ! cmp -s "$H/upstream/apple-libDER/libDER/DER_CertCrl.c" "$O/gen/DER_CertCrl.c" || { echo "libDER patch did not apply"; exit 1; }
 # the CDSA database schemas, from m4 as Apple's project generates them
+# p12import's PBES2 template: only in libsecurity_asn1's pkcs12Templates.c, whose other names libsecurity_pkcs12 already has
+{ sed -n '/^#include/p' "$X/libsecurity_asn1/lib/pkcs12Templates.c"
+  sed -n '/^const SecAsn1Template NSS_P12_PBEPRF_ParamsTemplate/,/NSS_P12_PBE2_ParamsTemplate\[\]/p' "$X/libsecurity_asn1/lib/pkcs12Templates.c" | sed '/NSS_P12_PBE2_ParamsTemplate\[\]/d; s/^const SecAsn1Template/static const SecAsn1Template/'
+  sed -n '/^const SecAsn1Template NSS_P12_PBE2_ParamsTemplate\[\]/,/{0}};/p' "$X/libsecurity_asn1/lib/pkcs12Templates.c"; } > "$O/gen/p12pbe2.c"
 for n in KeySchema Schema; do m4 "$X/libsecurity_cdsa_utilities/lib/$n.m4" > "$O/gen/$n.cpp" || { echo "m4 $n failed"; exit 1; }; done
 sh "$F/sources.sh" "$S" "$O" > "$O/sources.txt"
 export PEAR_ENV="$O/env.sh"

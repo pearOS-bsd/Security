@@ -26,14 +26,15 @@ case "$f" in
 */SecRecoveryPassword.c) per="$per -DASL_KEY_FACILITY=\"Facility\"";;
 esac
 case "$f" in */SOSInternal.m|*/SecProtocolConfiguration.m|*/OTClique.m|*/SecRecoveryKey.m) per="$per -include $F/compat/prelude_fw_sos.h";; */reqinterp.cpp) per="$per -include $F/compat/oids_pear.h -include IOKit/IOCFUnserialize.h";; esac
+case "$f" in */libsecurity_smime/*) per="$per -include sys/param.h";; */src/absent.cpp) INC="-I$X/libsecurity_codesigning/lib $INC";; */policyengine.cpp) per="$per -include $F/compat/ls_risk.h";; */piddiskrep.cpp|*/cskernel.cpp) per="$per -include $F/compat/libproc_pear.h";; */SecCode.cpp) per="$per -include $F/compat/xpc_pear.h";; esac
 case "$f" in *.m|*.mm) case "$f" in "$S"/OSX/sec/*|"$S"/OSX/utilities/*|"$S"/protocol/*|"$S"/keychain/*|"$S"/experiment/*|"$S"/Analytics/*|"$S"/OSX/sec/ipc/*|"$S"/OSX/libsecurity_codesigning/*) per="$per -include $H/compat/foundation_additions.h -include $F/compat/prelude_fw_objc.h";; esac;; esac
 case "$f" in
 *.c)   set -- $CC $T $C_INC $DEFS $CPRE -std=gnu11 $INC $per ;;
 *.m)   set -- $CC $T $C_INC $DEFS $CPRE $OBJC -std=gnu11 -fobjc-arc $INC $per ;;
-*.cpp) case "$f" in */seccfobject.cpp|*/StaticCode.cpp) per="$per -x objective-c++ $OBJC";; esac; set -- $CXX $T $CXX_INC $DEFS $CXXPRE -std=gnu++17 $INC $per ;;
+*.cpp|*.cp) case "$f" in */seccfobject.cpp|*/StaticCode.cpp) per="$per -x objective-c++ $OBJC";; esac; set -- $CXX $T $CXX_INC $DEFS $CXXPRE -std=gnu++17 $INC $per ;;
 *.mm)  set -- $CXX $T $CXX_INC $DEFS $CXXPRE $OBJC -std=gnu++17 -fobjc-arc $INC $per ;;
 esac
 # ARC casts without __bridge that our clang refuses: a generated copy of the one file, upstream stays unmodified
-in="$f"; case "$f" in */SecKeyProxy.m|*/SecKEMKey.m|*/SecMLDSAKey.m|*/SecKyberKey.m) in="$O/gen/SecKeyProxy.m"; LC_ALL=C sed 's/(SecCertificateRef)certificate\([^A-Za-z]\)/(__bridge SecCertificateRef)certificate\1/g; s/(CFDataRef)certificateData/(__bridge CFDataRef)certificateData/g' "$f" > "$in";; esac
+in="$f"; case "$f" in */SecKeyProxy.m) in="$O/gen/SecKeyProxy.m"; mkdir -p "$O/gen"; LC_ALL=C sed 's/(SecCertificateRef)certificate\([^A-Za-z]\)/(__bridge SecCertificateRef)certificate\1/g; s/(CFDataRef)certificateData/(__bridge CFDataRef)certificateData/g' "$f" > "$in";; esac
 "$@" -c "$in" -o "$o" 2>"$o.log" || { echo "FAILED ${f#$S/}: $(grep -m2 -E 'error:' "$o.log" | sed "s#$O/##g; s#$S/##g" | tr '\n' ' ' | cut -c1-260)"; rm -f "$o"; exit 0; }
 rm -f "$o.log"

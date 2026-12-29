@@ -16,7 +16,17 @@ printf -- "--- !tapi-tbd\ntbd-version:     4\ntargets:         [ x86_64-macos ]\
 for p in CoreFoundation:/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation \
 	Foundation:/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation IOKit:/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit \
 	libsqlite3:/usr/lib/libsqlite3.dylib libz:/usr/lib/libz.1.dylib libobjc:/usr/lib/libobjc.A.dylib libc++:/usr/lib/libc++.1.dylib libbsm:/usr/lib/libbsm.0.dylib \
-	libcoretls:/usr/lib/libcoretls.dylib libcoretls_cfhelpers:/usr/lib/libcoretls_cfhelpers.dylib libpam:/usr/lib/libpam.2.dylib libxar:/usr/lib/libxar.1.dylib; do
+	libcoretls:/usr/lib/libcoretls.dylib libcoretls_cfhelpers:/usr/lib/libcoretls_cfhelpers.dylib libpam:/usr/lib/libpam.2.dylib libxar:/usr/lib/libxar.1.dylib \
+	libCoreEntitlements:/usr/lib/libCoreEntitlements.dylib libMobileGestalt:/usr/lib/libMobileGestalt.dylib libmis:/usr/lib/libmis.dylib \
+	libDiagnosticMessagesClient:/usr/lib/libDiagnosticMessagesClient.dylib libcrypto:/usr/lib/libcrypto.44.dylib libboringssl:/usr/lib/libboringssl.dylib \
+	CoreServices:/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices PCSC:/System/Library/Frameworks/PCSC.framework/Versions/A/PCSC \
+	NetworkExtension:/System/Library/Frameworks/NetworkExtension.framework/Versions/A/NetworkExtension \
+	AppleFSCompression:/System/Library/PrivateFrameworks/AppleFSCompression.framework/Versions/A/AppleFSCompression \
+	CoreAnalytics:/System/Library/PrivateFrameworks/CoreAnalytics.framework/Versions/A/CoreAnalytics \
+	OSAnalytics:/System/Library/PrivateFrameworks/OSAnalytics.framework/Versions/A/OSAnalytics \
+	KeychainCircle:/System/Library/PrivateFrameworks/KeychainCircle.framework/Versions/A/KeychainCircle \
+	KeychainSyncAccountNotification:/System/Library/Accounts/Notification/KeychainSyncAccountNotification.bundle/Contents/MacOS/KeychainSyncAccountNotification \
+	ProtocolBuffer:/System/Library/PrivateFrameworks/ProtocolBuffer.framework/Versions/A/ProtocolBuffer; do
 	n=${p%%:*}; stub "$n" "${p#*:}"; L="$L $O/fw/$n.tbd"
 done
 "$LD" -arch x86_64 -platform_version macos 14.0 26.7 -dylib -install_name "${NAME:-/System/Library/Frameworks/Security.framework/Versions/A/Security}" \

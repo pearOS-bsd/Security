@@ -121,3 +121,30 @@ extern NSString * const NSFileProtectionCompleteUntilFirstUserAuthentication;
 @interface NSXPCInterface (PearFramework)
 - (void)setInterface:(NSXPCInterface *)ifc forSelector:(SEL)sel argumentIndex:(NSUInteger)arg ofReply:(BOOL)ofReply;
 @end
+/* SecTapToRadar */
+@interface NSURLQueryItem : NSObject
++ (instancetype)queryItemWithName:(NSString *)name value:(NSString *)value;
+- (instancetype)initWithName:(NSString *)name value:(NSString *)value;
+@end
+@interface NSURLComponents : NSObject
++ (instancetype)componentsWithString:(NSString *)string;
+- (instancetype)initWithString:(NSString *)string;
+@property (copy) NSString *scheme;
+@property (copy) NSString *host;
+@property (copy) NSString *path;
+@property (copy) NSArray<NSURLQueryItem *> *queryItems;
+@property (readonly) NSURL *URL;
+@end
+/* SecCBOR.m */
+enum { NSPointerFunctionsStrongMemory = 0 };
+@interface NSMapTable (PearFramework)
+- (instancetype)initWithKeyOptions:(NSUInteger)keyOptions valueOptions:(NSUInteger)valueOptions capacity:(NSUInteger)capacity;
+- (NSDictionary *)dictionaryRepresentation;
+@property (readonly) NSUInteger count;
+@end
+@interface NSLocale (PearFramework)
++ (instancetype)localeWithLocaleIdentifier:(NSString *)identifier;
+@end
+@interface NSDateFormatter (PearFrameworkLocale)
+@property (copy) NSLocale *locale;
+@end

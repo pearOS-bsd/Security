@@ -4,5 +4,6 @@
 @class PBDataReader, PBDataWriter;
 @interface PBCodable : NSObject
 - (instancetype)initWithData:(NSData *)data;
+- (NSString *)formattedText;
 - (NSData *)data;
 @end

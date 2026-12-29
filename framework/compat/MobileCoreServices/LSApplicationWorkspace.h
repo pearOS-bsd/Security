@@ -6,4 +6,5 @@ __attribute__((weak_import))
 + (instancetype)defaultWorkspace;
 - (BOOL)openSensitiveURL:(NSURL *)url withOptions:(NSDictionary *)options;
 - (BOOL)openURL:(NSURL *)url;
+- (void)openURL:(NSURL *)url configuration:(id)configuration completionHandler:(void (^)(NSDictionary *, NSError *))handler;
 @end
