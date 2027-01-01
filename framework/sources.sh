@@ -21,12 +21,14 @@ ls "$S"/Analytics/*.m "$S"/Analytics/SQLite/*.m
 ls "$S"/Analytics/Clients/LocalKeychainAnalytics.m "$X"/libsecurity_checkpw/lib/checkpw.c
 ls "$X"/sec/ipc/client_endpoint.m "$X"/authd/authutilities.c "$S"/keychain/SecureObjectSync/SOSCircle.c "$S"/keychain/SecureObjectSync/SOSCircleDer.c
 ls "$H"/src/trustd/log.c
+# calls that the Mac's framework keeps to itself: the login keychain feature flag, the keybag lock assertion
+ls "$H"/src/securityd/features.cpp "$X"/utilities/SecAKSWrappers.c
 ls "$H"/upstream/apple-libDER/libDER/*.c | grep -v /DER_CertCrl.c
 ls "$O"/gen/*.c "$O"/gen/*.cpp
 ls "$X"/libsecurity_keychain/lib/CCallbackMgr.cp
 ls "$O"/mig/*User.cpp "$O"/mig/mach_notifyServer.c
 ls "$H"/framework/src/*.c "$H"/framework/src/*.cpp "$H"/framework/src/*.m 2>/dev/null
-} | grep -v -i -E '[Tt]ests?/|_tests?\.|Tests?\.(c|cpp|m|mm)$|regressions|/open_ssl/.*(test|_app|speed)|SecAKSWrappers|/antlr2/(contrib|src/dll)|CurveParamDocs|/xpc(-tsa)?/|CodeSigningHelper|kc-46-|/(Apple[A-Za-z0-9]*Plugin|AppleDLPlugin)\.cpp|iOSforOSX-|/open_ssl/bn/exp\.c|muscle\+\+\.cpp|sec/Security/SecIdentity\.c|apple_x509_tp/lib/cuEnc64|libsecurity_asn1/.*pkcs(7|12)Templates' | while read -r f; do
+} | grep -v -i -E '[Tt]ests?/|_tests?\.|Tests?\.(c|cpp|m|mm)$|regressions|/open_ssl/.*(test|_app|speed)|/antlr2/(contrib|src/dll)|CurveParamDocs|/xpc(-tsa)?/|CodeSigningHelper|kc-46-|/(Apple[A-Za-z0-9]*Plugin|AppleDLPlugin)\.cpp|iOSforOSX-|/open_ssl/bn/exp\.c|muscle\+\+\.cpp|pcsc\+\+\.cpp|sec/Security/SecIdentity\.c|apple_x509_tp/lib/cuEnc64|libsecurity_asn1/.*pkcs(7|12)Templates' | while read -r f; do
 	# Apple keeps the same file under lib/, Security/, security_*/ of one library: build it once
 	echo "$(cksum < "$f" | tr ' ' -) $(basename "$f") $f"
 done | awk '!seen[$1 $2]++ { print $3 }'
