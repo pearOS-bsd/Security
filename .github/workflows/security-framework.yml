@@ -4,7 +4,7 @@ name: security-framework
 # cache of an owner's Mac (framework/test/run.sh, docs development/SECURITY-FRAMEWORK.md): lab VM.
 on:
   push:
-    paths: ['framework/**', 'upstream/apple-Security/**', 'upstream/apple-libDER/**', 'upstream/apple-CommonCrypto/**', 'upstream/apple-coreTLS/**', 'upstream/apple-xar/**', 'compat/**', 'securityd/compat/**', '.github/workflows/security-framework.yml']
+    paths: ['framework/**', 'libs/**', 'upstream/apple-Security/**', 'upstream/apple-libDER/**', 'upstream/apple-CommonCrypto/**', 'upstream/apple-coreTLS/**', 'upstream/apple-xar/**', 'compat/**', 'securityd/compat/**', '.github/workflows/security-framework.yml']
   pull_request:
   workflow_dispatch:
 jobs:
@@ -43,12 +43,16 @@ jobs:
             grep -q "imported by the Mac.s other libraries: 0)" count.txt
             sh Security/framework/link.sh "$PWD/out"
             file out/Security
+            # the closed libraries it loads (libs/); their test runs under darwinator (libs/test)
+            IOKITUSER=$PWD/IOKit/upstream/IOKitUser sh Security/libs/build.sh "$PWD/out" "$PWD/out-libs"
+            tar -C out-libs --exclude=obj -czf out/security-libs.tar.gz .
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: security-framework-x86_64
           path: |
             out/Security
+            out/security-libs.tar.gz
             out/missing.txt
             out/missing-imported.txt
             out/failed.txt
