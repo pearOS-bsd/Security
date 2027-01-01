@@ -1,0 +1,42 @@
+serialize 0 ok
+der 7005020101b000
+validate ok version 2
+acquire ok accelerated 0
+dictionary ok equal 1
+elements ok 2
+deserialize ok: 7/0 8/0
+xml size ok 184
+xml ok <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict></dict></plist>
+serialize 5 ok
+der 707c020101b077300c0c07422e75707065720c0178300e0c08612e6e756d6265720202008030280c06622e6c697374301e0c036f6e650202ff7fb01330090c04613c263e01010030060c017a0c017630230c1e636f6d2e6170706c652e73656375726974792e6170702d73616e64626f780101ff30080c02c3a90c02c3a9
+validate ok version 2
+acquire ok accelerated 0
+dictionary ok equal 1
+elements ok 35
+deserialize ok: 7/0 5/0 3/7 2/1 6/0 5/0 3/8 4/0 6/0 5/0 3/6 5/0 2/3 4/0 7/0 5/0 3/4 1/0 6/0 5/0 3/1 2/1 6/0 8/0 6/0 6/0 5/0 3/30 1/0 6/0 5/0 3/2 2/2 6/0 8/0
+xml size ok 492
+xml ok <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>B.upper</key><string>x</string><key>a.number</key><integer>128</integer><key>b.list</key><array><string>one</string><integer>-129</integer><dict><key>a&lt;&amp;&gt;</key><false/><key>z</key><string>v</string></dict></array><key>com.apple.security.app-sandbox</key><true/><key>é</key><string>é</string></dict></plist>
+serialize 6 error
+validate empty: error
+validate no version: error
+validate version 2: error
+validate empty dictionary: ok
+validate trailing: ok
+validate bad bool: error
+validate unsorted: error
+ProductVersion 26.7.2
+BuildVersion 25G332
+ProductName macOS
+ReleaseType (null)
+ProductType iMac20,1
+SerialNumber C02H2YYKPN5T
+UniqueDeviceID 1845c9ad9762540eb110a4c7bc9732db00000000
+DeviceName Mac
+DeviceClass Mac
+DeviceClassNumber 9
+HasSEP false
+HasPKA false
+NoSuchQuestion (null)
+compression types key CompressionTypes
+compression of a plain file: 0 type 0
+msgtracer returned
