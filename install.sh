@@ -43,9 +43,12 @@ else rm -f "$R/usr/libexec/pearos/jobs/com.apple.authd.plist"; fi
 # pam_opendirectory (build-pam.sh) and the Mac's PAM stack "checkpw": how checkpw(), so authd, verifies a password (Apple's libpam loads /usr/lib/pam/<module>.2)
 if [ -f "$O/pam_opendirectory.so.2" ]; then
 	mkdir -p "$R/usr/lib/pam" "$R/private/etc/pam.d" "$R/etc/pam.d"
-	for m in pam_opendirectory pam_permit pam_group pam_launchd pam_nologin pam_rootok pam_uwtmp; do install -m 555 "$O/$m.so.2" "$R/usr/lib/pam/$m.so.2"; done
+	for m in pam_opendirectory pam_permit pam_deny pam_group pam_launchd pam_nologin pam_rootok pam_uwtmp; do install -m 555 "$O/$m.so.2" "$R/usr/lib/pam/$m.so.2"; done
 	install -m 644 "$H/pam.d/checkpw" "$R/private/etc/pam.d/checkpw"
 	[ "$R/etc/pam.d" -ef "$R/private/etc/pam.d" ] || install -m 644 "$H/pam.d/checkpw" "$R/etc/pam.d/checkpw"
+	# the Mac's /etc/pam.d/other: libpam completes checkpw (auth and account only) from it, and without an "other" pam_start ends in PAM_SYSTEM_ERR, so authd refuses the right
+	# password.  One that is there stays (a base whose libpam has no folder of its own has FreeBSD's file at this path).
+	for d in private/etc etc; do [ -f "$R/$d/pam.d/other" ] || install -m 644 "$H/pam.d/other" "$R/$d/pam.d/other"; done
 fi
 
 # secd (build-secd.sh), when it was built: the keychain daemon and its job.  On the Mac it is a LaunchAgent (launchd runs it in the user's session, as that user: its database and
