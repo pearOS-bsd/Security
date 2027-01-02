@@ -7,8 +7,8 @@
  *   answers   plain messages on the connection: { data: binary plist, error: uint64 (ODError), client_id, complete: bool }
  * The argument names are those of /System/Library/OpenDirectory/request-schema.plist of the Mac; the requests were recorded from
  * Apple's framework (docs development/AUTHD.md).  No Apple header: the CoreFoundation and XPC declarations needed are below.
- * Not here (no program of ours asks for them; a missing symbol is reported by dyld, nothing pretends to work): the Objective-C
- * classes of OpenDirectory.framework, run loop / dispatch queries, triggers, contexts, custom calls, proxy sessions.
+ * The objects are Objective-C objects (ODSession, ODNode, ODRecord, ODQuery, ODContext), so the C references and the classes are
+ * toll-free as on a Mac.  What is not here is listed in README.md.
  */
 typedef const void *CFTypeRef, *CFAllocatorRef;
 typedef const struct __CFString *CFStringRef;
@@ -86,6 +86,7 @@ extern dispatch_semaphore_t dispatch_semaphore_create(long);
 extern long dispatch_semaphore_signal(dispatch_semaphore_t), dispatch_semaphore_wait(dispatch_semaphore_t, unsigned long long);
 extern unsigned long long dispatch_time(unsigned long long, long long);
 extern void dispatch_release(void *), dispatch_once(dispatch_once_t *, void (^)(void));
+extern void dispatch_sync(dispatch_queue_t, void (^)(void));
 extern int pthread_mutex_lock(void *), pthread_mutex_unlock(void *);
 
 enum { E_SESSION_PROXY = 1100, E_NODE_NAME = 2000, E_NODE_TYPE = 2001, E_PARAM = 4100, E_DAEMON = 10002, E_TIMEOUT = 10003 };
@@ -314,47 +315,24 @@ static void arg_num(CFMutableDictionaryRef a, CFStringRef k, long long v) { CFNu
 
 /* ---- the objects ---- */
 
-struct __ODSession { CFRuntimeBase base; };
-struct __ODNode { CFRuntimeBase base; unsigned char uuid[16]; CFStringRef name; };
-/* node: the node the record lives in (AppleMetaNodeLocation: a record found through /Search is asked for in /Local/Default).
- * wanted: the attributes that were asked for by name; a read of another one asks the daemon again, as the framework does. */
-struct __ODRecord { CFRuntimeBase base; struct __ODNode *node; CFStringRef type, name; CFMutableDictionaryRef attrs; CFMutableArrayRef wanted; };
-struct __ODQuery { CFRuntimeBase base; struct __ODNode *node; CFDictionaryRef args; };
-typedef struct __ODSession *ODSessionRef;
-typedef struct __ODNode *ODNodeRef;
-typedef struct __ODRecord *ODRecordRef;
-typedef struct __ODQuery *ODQueryRef;
+#include "ODObjects.h"
+static CFStringRef random_uuid_string(void);
 
-static void
-node_finalize(CFTypeRef o)
-{
-	struct __ODNode *n = (void *)o;
-
-	request(n->uuid, "ODNodeRelease", 0, 0, 0);
-	if (n->name) CFRelease(n->name);
-}
-static void record_finalize(CFTypeRef o) { struct __ODRecord *r = (void *)o; if (r->node) CFRelease(r->node); if (r->type) CFRelease(r->type); if (r->name) CFRelease(r->name); if (r->attrs) CFRelease(r->attrs); if (r->wanted) CFRelease(r->wanted); }
-static void query_finalize(CFTypeRef o) { struct __ODQuery *q = (void *)o; if (q->node) CFRelease(q->node); if (q->args) CFRelease(q->args); }
-
-static CFTypeID ids[4];
-static const CFRuntimeClass classes[4] = { { 0, "ODSession" }, { 0, "ODNode", 0, 0, node_finalize }, { 0, "ODRecord", 0, 0, record_finalize }, { 0, "ODQuery", 0, 0, query_finalize } };
+static CFTypeID ids[5];
+static const CFRuntimeClass classes[5] = { { 0, "ODSession" }, { 0, "ODNode" }, { 0, "ODRecord" }, { 0, "ODQuery" }, { 0, "ODContext" } };
 static CFTypeID
-type_id(int i)
+type_id(int i)		/* the CFTypeID of a class: a registration of its own, the instances are Objective-C objects */
 {
 	static dispatch_once_t once;
 
-	dispatch_once(&once, ^{ int j; for (j = 0; j < 4; j++) ids[j] = _CFRuntimeRegisterClass(&classes[j]); });
+	dispatch_once(&once, ^{ int j; for (j = 0; j < 5; j++) ids[j] = _CFRuntimeRegisterClass(&classes[j]); });
 	return ids[i];
-}
-static void *
-object_new(CFAllocatorRef alloc, int i, size_t size)
-{
-	return (void *)_CFRuntimeCreateInstance(alloc, type_id(i), (CFIndex)(size - sizeof(CFRuntimeBase)), 0);
 }
 EXPORT CFTypeID ODSessionGetTypeID(void) { return type_id(0); }
 EXPORT CFTypeID ODNodeGetTypeID(void) { return type_id(1); }
 EXPORT CFTypeID ODRecordGetTypeID(void) { return type_id(2); }
 EXPORT CFTypeID ODQueryGetTypeID(void) { return type_id(3); }
+EXPORT CFTypeID ODContextGetTypeID(void) { return type_id(4); }
 
 /* ---- session ---- */
 
@@ -363,28 +341,89 @@ ODSessionCreate(CFAllocatorRef alloc, CFDictionaryRef options, CFErrorRef *error
 {
 	if (error) *error = 0;
 	if (options && CFDictionaryGetCount(options)) { set_error(error, E_SESSION_PROXY, 0); return 0; }	/* proxy sessions: not done */
-	return object_new(alloc, 0, sizeof(struct __ODSession));
+	return [[ODSession alloc] init];
 }
 EXPORT CFArrayRef ODSessionCopyNodeNames(CFAllocatorRef alloc, ODSessionRef s, CFErrorRef *error) { return ask(0, "ODSessionCopyNodeNames", 0, CFSTR("array"), error); }
 
 /* ---- node ---- */
 
-EXPORT ODNodeRef
-ODNodeCreateWithName(CFAllocatorRef alloc, ODSessionRef session, CFStringRef name, CFErrorRef *error)
+/* The framework keeps one daemon node for a node name: a second node of the same name asks nothing.  A node that is given
+ * credentials gets a daemon node of its own first, so that no other node object has them. */
+static dispatch_queue_t node_queue;
+static CFMutableDictionaryRef node_cache;	/* name -> the daemon's node */
+
+static void
+node_cache_init(void)
+{
+	static dispatch_once_t once;
+
+	dispatch_once(&once, ^{
+		node_queue = dispatch_queue_create("com.apple.OpenDirectory.node-cache", 0);
+		node_cache = args_new();
+	});
+}
+static CFDataRef
+node_open(CFStringRef name, CFErrorRef *error)		/* a new node of the daemon */
 {
 	CFMutableDictionaryRef a = args_new();
 	CFDataRef id;
-	struct __ODNode *n = 0;
 
 	arg(a, CFSTR("node name"), name);
 	id = ask(0, "ODNodeCreateWithNameAndOptions", a, CFSTR("node"), error);
 	CFRelease(a);
-	if (id && CFDataGetLength(id) == 16 && (n = object_new(alloc, 1, sizeof(*n))) != 0) {
-		int i;
-		for (i = 0; i < 16; i++) n->uuid[i] = CFDataGetBytePtr(id)[i];
-		n->name = CFRetain(name);
+	if (id && CFDataGetLength(id) != 16) { CFRelease(id); id = 0; }
+	return id;
+}
+static void
+node_set_uuid(ODNode *n, CFDataRef id)
+{
+	int i;
+
+	for (i = 0; i < 16; i++) n->uuid[i] = CFDataGetBytePtr(id)[i];
+}
+static _Bool
+node_try(ODNode *n, _Bool (^call)(const unsigned char *node), CFErrorRef *error)
+{
+	unsigned char old[16];
+	CFDataRef id;
+	_Bool ok;
+	int i;
+
+	if (!n->shared) return call(n->uuid);
+	if (!(id = node_open(n->name, error))) return 0;
+	for (i = 0; i < 16; i++) old[i] = n->uuid[i];
+	node_set_uuid(n, id);
+	CFRelease(id);
+	if ((ok = call(n->uuid))) n->shared = 0;
+	else {
+		request(n->uuid, "ODNodeRelease", 0, 0, 0);
+		for (i = 0; i < 16; i++) n->uuid[i] = old[i];
 	}
-	if (id) CFRelease(id);
+	return ok;
+}
+
+EXPORT ODNodeRef
+ODNodeCreateWithName(CFAllocatorRef alloc, ODSessionRef session, CFStringRef name, CFErrorRef *error)
+{
+	__block CFDataRef id = 0;
+	ODNode *n;
+
+	if (error) *error = 0;
+	if (!name) { set_error(error, E_PARAM, 0); return 0; }
+	node_cache_init();
+	dispatch_sync(node_queue, ^{
+		if ((id = CFDictionaryGetValue(node_cache, name)) != 0) CFRetain(id);
+	});
+	if (!id) {
+		if (!(id = node_open(name, error))) return 0;
+		dispatch_sync(node_queue, ^{ CFDictionarySetValue(node_cache, name, id); });
+	}
+	n = [[ODNode alloc] init];
+	node_set_uuid(n, id);
+	n->name = CFRetain(name);
+	n->session = [session retain];
+	n->shared = 1;
+	CFRelease(id);
 	return n;
 }
 EXPORT ODNodeRef
@@ -442,7 +481,7 @@ ODNodeSetCredentials(ODNodeRef n, CFStringRef type, CFStringRef name, CFStringRe
 
 	arg(a, CFSTR("recordtype"), type ? type : CFSTR("dsRecTypeStandard:Users"));
 	arg(a, CFSTR("recordname"), name); arg(a, CFSTR("password"), password);
-	r = did(n->uuid, "ODNodeSetCredentials", a, error);
+	r = node_try(n, ^_Bool(const unsigned char *node) { return did(node, "ODNodeSetCredentials", a, error); }, error);
 	CFRelease(a);
 	return r;
 }
@@ -493,7 +532,7 @@ first_string(CFDictionaryRef d, CFStringRef key)
 	return CFArrayGetValueAtIndex(a, 0);
 }
 static void
-replace(struct __ODRecord *r, CFDictionaryRef d)
+replace(ODRecord *r, CFDictionaryRef d)
 {
 	CFIndex i, n = CFDictionaryGetCount(d);
 	extern void *malloc(size_t);
@@ -510,7 +549,7 @@ replace(struct __ODRecord *r, CFDictionaryRef d)
 	r->attrs = new;
 }
 static void
-want(struct __ODRecord *r, CFTypeRef asked)
+want(ODRecord *r, CFTypeRef asked)
 {
 	CFArrayRef a = as_array(asked);
 	CFIndex i;
@@ -520,17 +559,17 @@ want(struct __ODRecord *r, CFTypeRef asked)
 		if (!array_has(r->wanted, CFArrayGetValueAtIndex(a, i))) CFArrayAppendValue(r->wanted, CFArrayGetValueAtIndex(a, i));
 	CFRelease(a);
 }
-static struct __ODRecord *
-record_new(CFAllocatorRef alloc, struct __ODNode *node, CFDictionaryRef result, CFStringRef type, CFTypeRef asked)
+static ODRecord *
+record_new(CFAllocatorRef alloc, ODNode *node, CFDictionaryRef result, CFStringRef type, CFTypeRef asked)
 {
-	struct __ODRecord *r = object_new(alloc, 2, sizeof(*r));
+	ODRecord *r = [[ODRecord alloc] init];
 	CFStringRef t = first_string(result, CFSTR("dsAttrTypeStandard:RecordType")), n = first_string(result, CFSTR("dsAttrTypeStandard:RecordName"));
 	CFStringRef where = first_string(result, CFSTR("dsAttrTypeStandard:AppleMetaNodeLocation"));
-	struct __ODNode *own = 0;
+	ODNode *own = 0;
 
 	if (!r) return 0;
 	if (where && node->name && !CFEqual(where, node->name)) own = ODNodeCreateWithName(0, 0, where, 0);
-	r->node = own ? own : (void *)CFRetain(node);
+	r->node = own ? own : [node retain];
 	if (!t) t = type;
 	r->type = t ? CFRetain(t) : 0;
 	r->name = n ? CFRetain(n) : 0;
@@ -542,7 +581,7 @@ record_new(CFAllocatorRef alloc, struct __ODNode *node, CFDictionaryRef result, 
 }
 /* one record query: calls found() for every result */
 static CFIndex
-query(struct __ODNode *node, CFDictionaryRef args, void (^found)(CFDictionaryRef), CFErrorRef *error)
+query(ODNode *node, CFDictionaryRef args, void (^found)(CFDictionaryRef), CFErrorRef *error)
 {
 	return request(node->uuid, "ODQueryCreateWithNode", args, ^(CFDictionaryRef d) {
 		CFDictionaryRef res = CFDictionaryGetValue(d, CFSTR("result"));
@@ -568,7 +607,7 @@ ODNodeCopyRecord(ODNodeRef node, CFStringRef type, CFStringRef name, CFTypeRef a
 {
 	CFArrayRef ret = return_attributes(attributes, 0);
 	CFMutableDictionaryRef a;
-	__block struct __ODRecord *r = 0;
+	__block ODRecord *r = 0;
 
 	if (error) *error = 0;
 	if (!node || !type || !name) { set_error(error, E_PARAM, 0); if (ret) CFRelease(ret); return 0; }
@@ -584,7 +623,7 @@ EXPORT CFStringRef ODRecordGetRecordName(ODRecordRef r) { return r ? r->name : 0
 
 /* ask for `attribute` too (by GeneratedUID, as the framework); the answer replaces what the record holds */
 static void
-fetch(struct __ODRecord *r, CFStringRef attribute, CFErrorRef *error)
+fetch(ODRecord *r, CFStringRef attribute, CFErrorRef *error)
 {
 	CFStringRef uid = first_string(r->attrs, CFSTR("dsAttrTypeStandard:GeneratedUID")), by;
 	CFArrayRef ret;
@@ -592,7 +631,7 @@ fetch(struct __ODRecord *r, CFStringRef attribute, CFErrorRef *error)
 	__block int found = 0;
 
 	want(r, attribute);
-	ret = return_attributes(r->wanted, 0);
+	ret = return_attributes(r->wanted, 1);
 	by = uid ? CFSTR("dsAttrTypeStandard:GeneratedUID") : CFSTR("dsAttrTypeStandard:RecordName");
 	a = query_args(r->type, by, 0x2001, uid ? uid : r->name, ret, 1);
 	query(r->node, a, ^(CFDictionaryRef res) { if (!found++) replace(r, res); }, error);
@@ -601,7 +640,7 @@ fetch(struct __ODRecord *r, CFStringRef attribute, CFErrorRef *error)
 }
 /* whether what the record holds answers for the attribute */
 static int
-has_answer(struct __ODRecord *r, CFStringRef attribute)
+has_answer(ODRecord *r, CFStringRef attribute)
 {
 	extern Boolean CFStringHasPrefix(CFStringRef, CFStringRef);
 
@@ -639,7 +678,7 @@ ODRecordCopyDetails(ODRecordRef r, CFArrayRef attributes, CFErrorRef *error)
 
 /* the arguments that name a record (retained) */
 static CFMutableDictionaryRef
-record_args(struct __ODRecord *r)
+record_args(ODRecord *r)
 {
 	CFMutableDictionaryRef a = args_new();
 
@@ -648,7 +687,7 @@ record_args(struct __ODRecord *r)
 }
 /* a record call that answers `key`; k1/v1, k2/v2 are further arguments (0: none).  Releases nothing of the caller. */
 static CFTypeRef
-record_ask(struct __ODRecord *r, const char *fn, CFStringRef k1, CFTypeRef v1, CFStringRef k2, CFTypeRef v2, CFStringRef key, CFErrorRef *error)
+record_ask(ODRecord *r, const char *fn, CFStringRef k1, CFTypeRef v1, CFStringRef k2, CFTypeRef v2, CFStringRef key, CFErrorRef *error)
 {
 	CFMutableDictionaryRef a;
 	CFTypeRef x;
@@ -664,7 +703,7 @@ record_ask(struct __ODRecord *r, const char *fn, CFStringRef k1, CFTypeRef v1, C
 }
 
 static _Bool
-record_did(struct __ODRecord *r, const char *fn, CFStringRef k1, CFTypeRef v1, CFStringRef k2, CFTypeRef v2, CFErrorRef *error)
+record_did(ODRecord *r, const char *fn, CFStringRef k1, CFTypeRef v1, CFStringRef k2, CFTypeRef v2, CFErrorRef *error)
 {
 	CFMutableDictionaryRef a;
 	_Bool x;
@@ -706,11 +745,8 @@ ODRecordSetNodeCredentials(ODRecordRef r, CFStringRef name, CFStringRef password
 	if (!r) { set_error(error, E_PARAM, 0); return 0; }
 	return ODNodeSetCredentials(r->node, CFSTR("dsRecTypeStandard:Users"), name, password, error);
 }
-/* the bootstrap token of MDM: there is none without APFS secure tokens */
-EXPORT _Bool ODRecordSetNodeCredentialsWithBootstrapToken(ODRecordRef r, CFStringRef token, CFErrorRef *error) { set_error(error, 5100, 0); return 0; }
-
 static void
-changed(struct __ODRecord *r, CFStringRef attribute)		/* the next read asks the daemon again */
+changed(ODRecord *r, CFStringRef attribute)		/* the next read asks the daemon again */
 {
 	CFIndex i;
 	CFMutableArrayRef w = CFArrayCreateMutable(0, 0, &kCFTypeArrayCallBacks);
@@ -754,21 +790,67 @@ EXPORT _Bool ODRecordDelete(ODRecordRef r, CFErrorRef *error) { return record_di
 EXPORT ODRecordRef
 ODNodeCreateRecord(ODNodeRef n, CFStringRef type, CFStringRef name, CFDictionaryRef attributes, CFErrorRef *error)
 {
-	CFMutableDictionaryRef a = args_new(), res = args_new();
-	struct __ODRecord *r = 0;
-	CFArrayRef names = as_array(name);
+	CFMutableDictionaryRef a, res, attr = 0;
+	CFTypeRef password = 0;
+	__block int has_uid = 0;
+	ODRecord *r = 0;
+	CFArrayRef names;
 	CFErrorRef e = 0;
 
-	arg(a, CFSTR("recordtype"), type); arg(a, CFSTR("recordname"), name); arg(a, CFSTR("attributes"), attributes);
+	if (error) *error = 0;
+	if (!n || !type || !name) { set_error(error, E_PARAM, 0); return 0; }
+	a = args_new(); res = args_new(); names = as_array(name);
+	if (attributes) {
+		CFIndex i, count = CFDictionaryGetCount(attributes);
+		extern void *malloc(size_t);
+		extern void free(void *);
+		const void **k = malloc(2 * (size_t)(count + 1) * sizeof(*k));
+
+		attr = args_new();
+		CFDictionaryGetKeysAndValues(attributes, k, k + count);
+		for (i = 0; i < count; i++) CFDictionarySetValue(attr, k[i], k[count + i]);
+		free(k);
+		CFDictionaryRemoveValue(attr, CFSTR("dsAttrTypeStandard:RecordType"));
+		CFDictionaryRemoveValue(attr, CFSTR("dsAttrTypeStandard:AppleMetaNodeLocation"));
+		if ((password = CFDictionaryGetValue(attr, CFSTR("dsAttrTypeStandard:Password"))) != 0) {
+			CFRetain(password);
+			CFDictionaryRemoveValue(attr, CFSTR("dsAttrTypeStandard:Password"));
+		}
+	}
+	arg(a, CFSTR("recordtype"), type); arg(a, CFSTR("recordname"), name); arg(a, CFSTR("attributes"), attr);
 	request(n->uuid, "ODNodeCreateRecord", a, ^(CFDictionaryRef d) {
 		CFDictionaryRef at = CFDictionaryGetValue(d, CFSTR("attributes"));
 		if (at && CFGetTypeID(at) == CFDictionaryGetTypeID()) {
 			CFArrayRef v = CFDictionaryGetValue(at, CFSTR("dsAttrTypeStandard:GeneratedUID"));
-			if (v) CFDictionarySetValue(res, CFSTR("dsAttrTypeStandard:GeneratedUID"), v);
+			if (v) { CFDictionarySetValue(res, CFSTR("dsAttrTypeStandard:GeneratedUID"), v); has_uid = 1; }
 		}
 	}, &e);
-	if (!e) { CFDictionarySetValue(res, CFSTR("dsAttrTypeStandard:RecordName"), names); r = record_new(0, n, res, type, 0); }
+	if (!e) {
+		CFDictionarySetValue(res, CFSTR("dsAttrTypeStandard:RecordName"), names);
+		r = record_new(0, n, res, type, 0);
+		if (r && attr) {
+			CFIndex i, count = CFDictionaryGetCount(attr);
+			extern void *malloc(size_t);
+			extern void free(void *);
+			const void **k = malloc((size_t)(count + 1) * sizeof(*k));
+
+			CFDictionaryGetKeysAndValues(attr, k, 0);
+			for (i = 0; i < count; i++) want(r, k[i]);
+			free(k);
+		}
+		if (r && !has_uid) {
+			CFStringRef u = random_uuid_string();
+			ODRecordSetValue(r, CFSTR("dsAttrTypeStandard:GeneratedUID"), u, 0);
+			CFRelease(u);
+		}
+		if (r && password) {
+			CFTypeRef p = CFGetTypeID(password) == CFArrayGetTypeID() && CFArrayGetCount(password) ? CFArrayGetValueAtIndex(password, 0) : password;
+			if (!ODRecordChangePassword(r, 0, p, &e)) { ODRecordDelete(r, 0); [r release]; r = 0; }
+		}
+	}
 	if (error) *error = e; else if (e) CFRelease(e);
+	if (password) CFRelease(password);
+	if (attr) CFRelease(attr);
 	CFRelease(a); CFRelease(res); CFRelease(names);
 	return r;
 }
@@ -776,7 +858,7 @@ ODNodeCreateRecord(ODNodeRef n, CFStringRef type, CFStringRef name, CFDictionary
 /* ---- membership ---- */
 
 static _Bool
-member_change(struct __ODRecord *group, struct __ODRecord *member, int add, CFErrorRef *error)
+member_change(ODRecord *group, ODRecord *member, int add, CFErrorRef *error)
 {
 	CFArrayRef uid;
 	CFStringRef name;
@@ -822,7 +904,7 @@ EXPORT long long ODRecordSecondsUntilPasswordExpires(ODRecordRef r)
 EXPORT long long ODRecordSecondsUntilAuthenticationsExpire(ODRecordRef r)
 { return number(record_ask(r, "ODRecordSecondsUntilAuthenticationsExpire", 0, 0, 0, 0, CFSTR("expires_in"), 0), -1); }
 static _Bool
-will_expire(struct __ODRecord *r, const char *fn, unsigned long long within)
+will_expire(ODRecord *r, const char *fn, unsigned long long within)
 {
 	long long w = (long long)within;
 	CFNumberRef n = CFNumberCreate(0, 4, &w);
@@ -836,34 +918,20 @@ EXPORT _Bool ODRecordWillAuthenticationsExpire(ODRecordRef r, unsigned long long
 
 /* ---- queries ---- */
 
+static ODQuery *query_new(ODNode *, CFDictionaryRef);
 EXPORT ODQueryRef
 ODQueryCreateWithNode(CFAllocatorRef alloc, ODNodeRef node, CFTypeRef types, CFStringRef attribute, unsigned int match, CFTypeRef values, CFTypeRef returns, CFIndex max, CFErrorRef *error)
 {
-	struct __ODQuery *q;
+	CFMutableDictionaryRef args;
 	CFArrayRef ret;
 
 	if (error) *error = 0;
-	if (!node || !(q = object_new(alloc, 3, sizeof(*q)))) { set_error(error, E_PARAM, 0); return 0; }
+	if (!node) { set_error(error, E_PARAM, 0); return 0; }
 	ret = return_attributes(returns, 1);
-	q->node = (void *)CFRetain(node);
-	q->args = query_args(types, attribute, match, values, ret, max);
+	args = query_args(types, attribute, match, values, ret, max);
 	if (ret) CFRelease(ret);
-	return q;
+	return query_new(node, args);
 }
-EXPORT CFArrayRef
-ODQueryCopyResults(ODQueryRef q, _Bool partial, CFErrorRef *error)
-{
-	CFMutableArrayRef a;
-	CFErrorRef e = 0;
 
-	if (error) *error = 0;
-	if (!q) { set_error(error, E_PARAM, 0); return 0; }
-	a = CFArrayCreateMutable(0, 0, &kCFTypeArrayCallBacks);
-	query(q->node, q->args, ^(CFDictionaryRef res) {
-		struct __ODRecord *r = record_new(0, q->node, res, 0, CFDictionaryGetValue(q->args, CFSTR("returnattribs")));
-		if (r) { CFArrayAppendValue(a, r); CFRelease(r); }
-	}, &e);
-	if (e && !(partial && CFArrayGetCount(a))) { CFRelease(a); a = 0; }
-	if (error) *error = e; else if (e) CFRelease(e);
-	return a;
-}
+#include "ODMore.inc"
+#include "ODClasses.inc"

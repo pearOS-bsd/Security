@@ -11,15 +11,15 @@ CID=/System/Library/Frameworks/OpenDirectory.framework/Versions/A/Frameworks/CFO
 mkdir -p "$C/Versions/A" "$O/Versions/A"
 T="$(mktemp -d)"
 if [ -n "$MAC" ]; then
-	clang -fblocks -O1 -w -dynamiclib -install_name $CID -compatibility_version 1.0 -current_version 1.0 -o "$C/Versions/A/CFOpenDirectory" "$H/CFOpenDirectory.c" "$H/constants.c" -framework CoreFoundation
+	clang -fblocks -O1 -w -fno-objc-arc -dynamiclib -install_name $CID -compatibility_version 1.0 -current_version 1.0 -o "$C/Versions/A/CFOpenDirectory" "$H/CFOpenDirectory.m" "$H/constants.c" -framework CoreFoundation -lobjc
 	clang -O1 -w -dynamiclib -install_name $ID -compatibility_version 1.0 -current_version 1.0 -o "$O/Versions/A/OpenDirectory" "$H/OpenDirectory.c" -framework CoreFoundation -Wl,-reexport_library,"$C/Versions/A/CFOpenDirectory"
 else
 	CC="${CC:-/usr/local/llvm21/bin/clang}"; LD64="${LD64:-/usr/local/llvm21/bin/ld64.lld}"
-	for f in CFOpenDirectory constants OpenDirectory; do $CC --target=x86_64-apple-macosx14.0 -fblocks -O1 -ffreestanding -fno-builtin -fno-stack-protector -fvisibility=hidden -Wall -c "$H/$f.c" -o "$T/$f.o"; done
+	for f in CFOpenDirectory.m constants.c OpenDirectory.c; do $CC --target=x86_64-apple-macosx14.0 -fobjc-runtime=macosx-14.0 -fno-objc-arc -fblocks -O1 -ffreestanding -fno-builtin -fno-stack-protector -fvisibility=hidden -Wall -c "$H/$f" -o "$T/${f%.*}.o"; done
 	CF="$R/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation"
 	L="-arch x86_64 -platform_version macos 14.0 14.0 -dylib -compatibility_version 1.0 -current_version 1.0 -syslibroot $R"
 	# blocks, xpc and dispatch come from libSystem
-	"$LD64" $L -install_name $CID -o "$C/Versions/A/CFOpenDirectory" "$T/CFOpenDirectory.o" "$T/constants.o" "$CF" "$R/usr/lib/libSystem.B.dylib"
+	"$LD64" $L -install_name $CID -o "$C/Versions/A/CFOpenDirectory" "$T/CFOpenDirectory.o" "$T/constants.o" "$CF" "$R/usr/lib/libobjc.A.dylib" "$R/usr/lib/libSystem.B.dylib"
 	"$LD64" $L -install_name $ID -o "$O/Versions/A/OpenDirectory" "$T/OpenDirectory.o" -reexport_library "$C/Versions/A/CFOpenDirectory" "$CF" "$R/usr/lib/libSystem.B.dylib"
 fi
 rm -rf "$T"

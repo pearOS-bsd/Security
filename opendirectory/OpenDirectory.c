@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: BSD-2-Clause
- * OpenDirectory.framework: the umbrella.  It re-exports CFOpenDirectory (the C interface) and has these constants of its own.  The
- * Objective-C classes (ODSession, ODNode, ...) are not done: dyld reports the missing class to a program that wants them. */
+ * OpenDirectory.framework: the umbrella.  It re-exports CFOpenDirectory (the C interface and the classes) and has these constants of its
+ * own. */
 typedef const struct __CFString *CFStringRef;
 #define K(n, v) __attribute__((visibility("default"))) const CFStringRef n = (CFStringRef)__builtin___CFStringMakeConstantString(v);
 K(ODFrameworkErrorDomain, "com.apple.OpenDirectory")
