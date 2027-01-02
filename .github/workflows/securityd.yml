@@ -5,7 +5,7 @@ name: securityd
 # The extra source trees (libc++ headers, cctools, Libinfo, Libnotify, launchd, IOStorageFamily) come from securityd/fetch-sources.sh.
 on:
   push:
-    paths: ['securityd/**', 'src/securityd/**', 'tests/kclegacy.c', 'tests/securityd-run.sh', 'tests/build-kclegacy.sh', 'upstream/apple-Security/**', 'upstream/openbsm/**', 'install.sh', 'build.sh', 'build-secd.sh', 'src/secd/**', 'build-authd.sh', 'build-pam.sh', 'pam.d/**', 'src/authorizationhost/**', 'src/authd/**', 'flags.sh', 'launchd/**', 'tests/install-check.sh', 'build-stasher.sh', 'src/stasher/**', 'compat/**', 'tests/keybag-test.*', 'tests/kcfull.c', 'tests/build-kcfull.sh', 'tests/jobs-run.sh', 'tests/keychain-jobs-e2e.sh', 'tests/kclegacy.expected', 'tests/syskc.c', 'upstream/apple-security_systemkeychain/**', '.github/workflows/securityd.yml']
+    paths: ['securityd/**', 'src/securityd/**', 'tests/kclegacy.c', 'tests/securityd-run.sh', 'tests/build-kclegacy.sh', 'tests/keychaincheck.c', 'tests/build-keychaincheck.sh', 'upstream/apple-Security/**', 'upstream/openbsm/**', 'install.sh', 'build.sh', 'build-secd.sh', 'src/secd/**', 'build-authd.sh', 'build-pam.sh', 'pam.d/**', 'src/authorizationhost/**', 'src/authd/**', 'flags.sh', 'launchd/**', 'tests/install-check.sh', 'build-stasher.sh', 'src/stasher/**', 'compat/**', 'tests/keybag-test.*', 'tests/kcfull.c', 'tests/build-kcfull.sh', 'tests/jobs-run.sh', 'tests/keychain-jobs-e2e.sh', 'tests/kclegacy.expected', 'tests/syskc.c', 'upstream/apple-security_systemkeychain/**', '.github/workflows/securityd.yml']
   pull_request:
   workflow_dispatch:
 jobs:
@@ -41,6 +41,7 @@ jobs:
             /usr/local/llvm21/bin/llvm-objdump --macho --private-header out/securityd | grep -q EXECUTE
             sh Security/tests/build-kclegacy.sh "$PWD/out"
             sh Security/tests/build-kcfull.sh "$PWD/out"
+            sh Security/tests/build-keychaincheck.sh "$PWD/out"     # the keychain check of the image's boot test (iso)
             # what the image gets (iso/build.sh): trustd, secd, securityd and authd with their jobs, accounts and folders; install-check.sh must pass with all of them required
             sh Security/build.sh "$PWD/img"
             sh Security/build-secd.sh "$PWD/img"
@@ -67,4 +68,5 @@ jobs:
             out/tests/kclegacy
             out/tests/kcfull
             out/tests/kcfull-b
+            out/tests/keychaincheck
             img/KeychainStasher
