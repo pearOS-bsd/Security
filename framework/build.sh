@@ -4,8 +4,11 @@
 #   SRC=dir     the Security source tree (default upstream/apple-Security)
 #   SURVEY=1    compile every file that can be compiled, do not link; OUTDIR/failed.txt names what stops
 #   J=n         parallel compilers (default 4)
-H="$(cd "$(dirname "$0")/.." && pwd)"; O="${1:-$H/out-framework}"; W="${SDK_WORK:-/root/oss}"; I="$W/sdk/usr/include"
-mkdir -p "$O"; O="$(cd "$O" && pwd)"
+H="$(cd "$(dirname "$0")/.." && pwd)"; O="${1:-$H/out-framework}"; W="${SDK_WORK:-/root/oss}"
+mkdir -p "$O"; O="$(cd "$O" && pwd)"; I="$O/sdk/usr/include"
+# our copy of the header tree with the private and Mach headers that the framework's C++ needs on top, as securityd/build.sh does (dyld checked out next to
+# this repository; DYLD= another place).  Without them 479 files fail on xlocale_private.h alone.
+rm -rf "$O/sdk"; cp -R "$W/sdk" "$O/sdk"; sh "${DYLD:-$H/../dyld}/tools/sdk/extend-sdk.sh" "$W" "$I" || { echo "extend-sdk failed (dyld repository: DYLD=)"; exit 1; }
 S="${SRC:-$H/upstream/apple-Security}"; X="$S/OSX"; F="$H/framework"
 LLVM=$(ls -d /usr/local/llvm2* 2>/dev/null | tail -1); RES=$(ls -d $LLVM/lib/clang/*/include | tail -1); LD=$LLVM/bin/ld64.lld; CC="$LLVM/bin/clang"; CXX="$LLVM/bin/clang++"
 mkdir -p "$O/o" "$O/fw" "$O/mig" "$O/mach_pub/mach" "$O/mach_pub/servers"
