@@ -52,6 +52,7 @@ jobs:
             out/authorizationhost
             out/pam_opendirectory.so.2
             out/pam_permit.so.2
+            out/pam_deny.so.2
             out/pam_group.so.2
             out/pam_launchd.so.2
             out/pam_nologin.so.2
