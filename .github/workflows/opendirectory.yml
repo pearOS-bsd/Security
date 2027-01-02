@@ -8,8 +8,10 @@ on:
 jobs:
   mac:
     runs-on: macos-15-intel
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Our framework against Apple's (Apple's opendirectoryd)
         run: sh opendirectory/tests/test.sh "$RUNNER_TEMP/od"
+      - name: The whole interface and the classes, C and Objective-C
+        run: sh opendirectory/tests/calls.sh
